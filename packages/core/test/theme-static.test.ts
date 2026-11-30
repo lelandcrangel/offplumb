@@ -34,18 +34,18 @@ describe('theme-static-color', () => {
   it('passes once the aliases go through the semantic layer', () => {
     const report = check(configFor('fixed.css'));
     expect(report.findings).toEqual([]);
-    expect(report.stats).toEqual({ checked: 3, themeAware: 3, allowed: 0 });
+    expect(report.stats).toEqual({ checked: 3, themeAware: 3, consistent: 0, allowed: 0 });
     expect(healthScore(report)).toBe(100);
   });
 
-  it('ignores non-colours and theme-neutral keywords', () => {
+  it('ignores non-colors and theme-neutral keywords', () => {
     const report = check(configFor('broken.css'));
     const flagged = report.findings.map((finding) => finding.property);
     expect(flagged).not.toContain('--pf-focus-ring-width');
     expect(flagged).not.toContain('--pf-divider');
   });
 
-  it('honours allow entries and counts them toward health', () => {
+  it('honors allow entries and counts them toward health', () => {
     const report = check(
       configFor('broken.css', {
         allow: [{ name: '--pf-badge-neutral-*', reason: 'Testing the allow list' }],

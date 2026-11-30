@@ -1,0 +1,6 @@
+@import './tokens.css';
+
+:root {
+  --pf-badge-bg: var(--color-semantic-background-disabled);
+  --pf-badge-text: var(--color-semantic-text-muted);
+}

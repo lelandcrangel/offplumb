@@ -4,10 +4,105 @@ const HEX = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 /** Keywords that look the same in every theme on purpose. */
 const THEME_NEUTRAL = new Set(['transparent', 'currentcolor', 'inherit', 'initial', 'unset', 'none']);
 
-/** True when a resolved value is a single colour that a theme could reasonably change. */
+/** True when a resolved value is a single color that a theme could reasonably change. */
 export function isThemeableColor(value: string): boolean {
   const trimmed = value.trim();
   if (THEME_NEUTRAL.has(trimmed.toLowerCase())) return false;
   if (/^light-dark\(/i.test(trimmed)) return false; // switches with color-scheme on its own
   return HEX.test(trimmed) || COLOR_FUNCTION.test(trimmed);
+}
+
+type LinearRgb = [red: number, green: number, blue: number];
+
+const clamp = (value: number) => Math.min(1, Math.max(0, value));
+
+const toLinear = (channel: number) =>
+  channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+
+function parseHex(hex: string): LinearRgb | undefined {
+  let digits = hex.slice(1);
+  if (digits.length <= 4) digits = [...digits].map((digit) => digit + digit).join('');
+  if (digits.length === 8 && digits.slice(6).toLowerCase() !== 'ff') return undefined;
+  const channel = (at: number) => toLinear(parseInt(digits.slice(at, at + 2), 16) / 255);
+  return [channel(0), channel(2), channel(4)];
+}
+
+/** A number or percentage, scaled so that `whole` (or 100%) becomes 1. */
+function unit(part: string, whole: number): number {
+  return part.endsWith('%') ? parseFloat(part) / 100 : parseFloat(part) / whole;
+}
+
+const TURN: Record<string, number> = { deg: 360, grad: 400, rad: 2 * Math.PI, turn: 1 };
+
+function hueDegrees(part: string): number {
+  if (part === 'none') return 0;
+  const angle = part.match(/^([-+.\de]+?)(deg|grad|rad|turn)?$/i);
+  if (!angle) return NaN;
+  const degrees = (parseFloat(angle[1]!) / TURN[(angle[2] ?? 'deg').toLowerCase()]!) * 360;
+  return ((degrees % 360) + 360) % 360;
+}
+
+function hslToLinear(hue: number, saturation: number, lightness: number): LinearRgb {
+  const spread = saturation * Math.min(lightness, 1 - lightness);
+  const channel = (offset: number) => {
+    const k = (offset + hue / 30) % 12;
+    return toLinear(clamp(lightness - spread * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+  };
+  return [channel(0), channel(8), channel(4)];
+}
+
+function oklabToLinear(lightness: number, a: number, b: number): LinearRgb {
+  const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [
+    clamp(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+    clamp(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+    clamp(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
+  ];
+}
+
+function parseOpaque(value: string): LinearRgb | undefined {
+  const trimmed = value.trim().toLowerCase();
+  if (HEX.test(trimmed)) return parseHex(trimmed);
+
+  const call = trimmed.match(/^(rgb|hsl|oklab|oklch)a?\(([^()]*)\)$/);
+  if (!call) return undefined;
+  const parts = call[2]!.split(/[\s,/]+/).filter(Boolean);
+  if (parts.length < 3 || parts.length > 4) return undefined;
+  if (parts[3] !== undefined && unit(parts[3], 1) !== 1) return undefined;
+
+  const [first, second, third] = parts.map((part) => (part === 'none' ? '0' : part)) as [
+    string,
+    string,
+    string,
+  ];
+  let rgb: LinearRgb;
+  if (call[1] === 'rgb') {
+    rgb = [first, second, third].map((part) => toLinear(clamp(unit(part, 255)))) as LinearRgb;
+  } else if (call[1] === 'hsl') {
+    rgb = hslToLinear(hueDegrees(first), clamp(unit(second, 100)), clamp(unit(third, 100)));
+  } else if (call[1] === 'oklab') {
+    const axis = (part: string) => (part.endsWith('%') ? unit(part, 1) * 0.4 : parseFloat(part));
+    rgb = oklabToLinear(unit(first, 1), axis(second), axis(third));
+  } else {
+    const chroma = second.endsWith('%') ? unit(second, 1) * 0.4 : parseFloat(second);
+    const radians = (hueDegrees(third) * Math.PI) / 180;
+    rgb = oklabToLinear(unit(first, 1), chroma * Math.cos(radians), chroma * Math.sin(radians));
+  }
+  return rgb.every(Number.isFinite) ? rgb : undefined;
+}
+
+/**
+ * WCAG relative luminance, 0–1. Undefined when the value can't be known from the
+ * text alone: it's translucent, or in a form this doesn't parse.
+ */
+export function luminance(value: string): number | undefined {
+  const rgb = parseOpaque(value);
+  return rgb && 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+}
+
+/** WCAG contrast ratio of two luminances, 1–21. */
+export function contrast(a: number, b: number): number {
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }

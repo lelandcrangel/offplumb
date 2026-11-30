@@ -1,19 +1,32 @@
-import { isThemeableColor } from '../color.js';
+import { contrast, isThemeableColor, luminance } from '../color.js';
 import type { ThemeLayers } from '../css-vars.js';
 import { matchesAny } from '../match.js';
+import { findPairs } from '../pairs.js';
 import { ThemeResolver } from '../resolve.js';
-import type { DriftwardenConfig, Finding, Report } from '../types.js';
+import type { DriftwardenConfig, Finding, Report, ThemeConfig } from '../types.js';
 
 export const THEME_STATIC = 'theme-static-color';
 
+/** Below this, a pair is too close in lightness to say which way around it is. */
+const READABLE = 3;
+
+const isDark = (theme: ThemeConfig) =>
+  theme.scheme ? theme.scheme === 'dark' : /dark/i.test(theme.name);
+
 /**
- * Flags colour aliases that resolve to the same value in every theme.
+ * Flags color aliases that resolve to the same value in every theme.
  *
  * Every value is a token, so a token linter passes it, and contrast checks pass
  * too: dark text on a light chip is readable even on a dark page. It is still
  * wrong, because the alias skipped the semantic layer and pointed at a primitive,
  * and a primitive never moves between themes. This is the bug that left
  * PitchforkUI's neutral badges light in dark mode.
+ *
+ * A static foreground on a static background is softer, but only one way around.
+ * A tooltip is light on dark in a light theme: it was drawn against the page on
+ * purpose and reads the same in both themes, so it's a warning. The badge is also a
+ * static pair, but dark on light like the page it was drawn for. It only looks
+ * right in that theme, so it stays an error.
  */
 export function checkThemeStatic(layers: ThemeLayers, config: DriftwardenConfig): Report {
   const [base, ...others] = config.themes;
@@ -49,6 +62,36 @@ export function checkThemeStatic(layers: ThemeLayers, config: DriftwardenConfig)
   const changes = (values: Record<string, string>) =>
     new Set(Object.values(values)).size > 1;
 
+  const pairs = findPairs(names, config.pairs);
+  const isStaticColor = (name: string) => {
+    const values = valuesOf(name);
+    return isThemeableColor(values[base.name]!) && !changes(values);
+  };
+  /** True when a pair is drawn the opposite way around from the base theme's pages. */
+  const isInverted = (foreground: string, background: string) => {
+    const front = luminance(valuesOf(foreground)[base.name]!);
+    const back = luminance(valuesOf(background)[base.name]!);
+    if (front === undefined || back === undefined) return false;
+    return contrast(front, back) >= READABLE && front > back === !isDark(base);
+  };
+  /**
+   * The static other half of a property, and whether the whole pairing holds up. One
+   * themed partner is enough to break it: that text moves and its background doesn't.
+   */
+  const pairing = (name: string) => {
+    // A pattern in the config's pairs can take in sizes and shadows; only colors pair up.
+    const isColor = (partner: string) => isThemeableColor(valuesOf(partner)[base.name]!);
+    const backgrounds = pairs.backgroundsOf(name).filter(isColor);
+    const foregrounds = pairs.foregroundsOn(name).filter(isColor);
+    const partners = [...new Set([...backgrounds, ...foregrounds])];
+    const consistent =
+      partners.length > 0 &&
+      partners.every(isStaticColor) &&
+      backgrounds.every((background) => isInverted(name, background)) &&
+      foregrounds.every((foreground) => isInverted(foreground, name));
+    return { consistent, pairedWith: partners.filter(isStaticColor) };
+  };
+
   // Theme-aware properties outside the checked set, keyed by base value: the tokens
   // a static alias most likely meant to use instead.
   const themeAwareByValue = new Map<string, string[]>();
@@ -64,6 +107,7 @@ export function checkThemeStatic(layers: ThemeLayers, config: DriftwardenConfig)
   const findings: Finding[] = [];
   let checked = 0;
   let themeAware = 0;
+  let consistent = 0;
   let allowed = 0;
 
   for (const name of [...names].sort()) {
@@ -82,6 +126,9 @@ export function checkThemeStatic(layers: ThemeLayers, config: DriftwardenConfig)
       continue;
     }
 
+    const { consistent: isConsistent, pairedWith } = pairing(name);
+    if (isConsistent) consistent++;
+
     const declaration = resolver.declaration(name, base.name)!;
     const chain = [name, ...resolver.resolve(name, base.name).chain.filter((step) => step !== name)];
     const suggestions = (themeAwareByValue.get(baseValue.toLowerCase()) ?? [])
@@ -91,19 +138,27 @@ export function checkThemeStatic(layers: ThemeLayers, config: DriftwardenConfig)
 
     findings.push({
       rule: THEME_STATIC,
-      severity: 'error',
+      severity: isConsistent ? 'warning' : 'error',
       property: name,
-      message:
-        `${name} is ${baseValue} in every theme. Its chain (${chain.join(' → ')}) never ` +
-        `reaches a token that ${otherNames} overrides, so it can't follow the theme.` +
-        (suggestions.length ? ` Did you mean ${suggestions.join(' or ')}?` : ''),
+      message: isConsistent
+        ? `${name} is ${baseValue} in every theme, and so is ${pairedWith.join(', ')}, its other ` +
+          `half. ${isDark(base) ? 'Dark on light in a dark theme' : 'Light on dark in a light theme'} ` +
+          `looks like a deliberate inversion that stays readable everywhere. If it is, add it to ` +
+          `"allow" with a reason; if not, move both halves to semantic tokens together.`
+        : `${name} is ${baseValue} in every theme. Its chain (${chain.join(' → ')}) never ` +
+          `reaches a token that ${otherNames} overrides, so it can't follow the theme.` +
+          (suggestions.length ? ` Did you mean ${suggestions.join(' or ')}?` : '') +
+          (pairedWith.length
+            ? ` ${pairedWith.join(', ')} is static with it, so move them together.`
+            : ''),
       file: declaration.file,
       line: declaration.line,
       values,
       chain,
       suggestions,
+      pairedWith,
     });
   }
 
-  return { findings, stats: { checked, themeAware, allowed } };
+  return { findings, stats: { checked, themeAware, consistent, allowed } };
 }

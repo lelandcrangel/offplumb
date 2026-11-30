@@ -16,17 +16,21 @@ Options:
 
 function printText(report: Report) {
   const cwd = process.cwd();
-  for (const finding of report.findings) {
+  const errors = report.findings.filter((finding) => finding.severity === 'error');
+  const warnings = report.findings.filter((finding) => finding.severity === 'warning');
+  // Errors last, so they're what's on screen when the list is long.
+  for (const finding of [...warnings, ...errors]) {
     const where = `${relative(cwd, finding.file)}:${finding.line}`;
-    console.log(`\n✖ ${finding.property}  [${finding.rule}]`);
+    console.log(`\n${finding.severity === 'error' ? '✖' : '⚠'} ${finding.property}  [${finding.rule}]`);
     console.log(`  ${where}`);
     console.log(`  ${finding.message}`);
   }
   const { checked, themeAware, allowed } = report.stats;
-  const count = report.findings.length;
+  const count = (total: number, noun: string) => `${total} ${noun}${total === 1 ? '' : 's'}`;
   console.log(
-    `\n${count === 0 ? '✔' : '✖'} ${count} problem${count === 1 ? '' : 's'} · ` +
-      `${checked} colour aliases checked, ${themeAware} follow the theme, ${allowed} allowed · ` +
+    `\n${errors.length === 0 ? '✔' : '✖'} ${count(errors.length, 'problem')}, ` +
+      `${count(warnings.length, 'warning')} · ` +
+      `${checked} color aliases checked, ${themeAware} follow the theme, ${allowed} allowed · ` +
       `health ${healthScore(report)}/100`,
   );
 }

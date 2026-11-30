@@ -1,0 +1,35 @@
+@import './tokens.css';
+
+:root {
+  /* Light on dark in a light theme: drawn against the page on purpose. */
+  --pf-tooltip-bg: #0f172a;
+  --pf-tooltip-text: #ffffff;
+
+  /* One text token for a button and its hover. */
+  --pf-danger-button-bg: #d92d20;
+  --pf-danger-button-bg-hover: #b42318;
+  --pf-danger-button-text: #ffffff;
+
+  /* PitchforkUI's neutral badge: a static pair too, but drawn like the light page. */
+  --pf-badge-bg: #f1f5f9;
+  --pf-badge-text: #334155;
+
+  /* The background never moves, but some of its text does. */
+  --pf-player-bg: #0b0b0f;
+  --pf-player-text: #ffffff;
+  --pf-player-label: var(--color-semantic-text-muted);
+
+  /* Names that say nothing about what they sit on. */
+  --pf-code-bg: #0f172a;
+  --pf-code-text: #f1f5f9;
+  --pf-code-title: #ffffff;
+  --pf-code-padding: 12px;
+
+  /* Too close to call either way. */
+  --pf-faint-bg: #777777;
+  --pf-faint-text: #888888;
+
+  /* Lightness unknown: what's under it decides. */
+  --pf-scrim-bg: rgb(15 23 42 / 48%);
+  --pf-scrim-text: #ffffff;
+}

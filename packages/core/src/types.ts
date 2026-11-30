@@ -2,6 +2,16 @@
 export interface ThemeConfig {
   name: string;
   selector: string;
+  /** Whether its pages are light or dark. Default: dark if the name says so, else light. */
+  scheme?: 'light' | 'dark';
+}
+
+/** Says which background a foreground sits on, where the names alone don't. */
+export interface PairConfig {
+  /** A custom property name, or a pattern with `*` wildcards. */
+  foreground: string;
+  /** A custom property name. */
+  background: string;
 }
 
 export interface AllowEntry {
@@ -22,6 +32,8 @@ export interface DriftwardenConfig {
    */
   include?: string[];
   allow?: AllowEntry[];
+  /** Foregrounds whose background can't be told from their names. */
+  pairs?: PairConfig[];
 }
 
 export type Severity = 'error' | 'warning';
@@ -39,15 +51,19 @@ export interface Finding {
   chain: string[];
   /** Theme-aware properties that match this one's value in the base theme. */
   suggestions: string[];
+  /** The static foregrounds or backgrounds it's paired with. */
+  pairedWith: string[];
 }
 
 export interface Report {
   findings: Finding[];
   stats: {
-    /** Colour aliases checked. */
+    /** Color aliases checked. */
     checked: number;
     /** Of those, how many change between themes. */
     themeAware: number;
+    /** Same in every theme, but with their foreground or background, as one inverted pair. */
+    consistent: number;
     allowed: number;
   };
 }

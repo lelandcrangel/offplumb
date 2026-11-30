@@ -23,12 +23,20 @@ export function loadConfig(path: string): DriftwardenConfig {
   for (const entry of raw.allow ?? []) {
     if (!entry.reason?.trim()) throw new Error(`${path}: allow entry ${entry.name} has no reason.`);
   }
+  for (const pair of raw.pairs ?? []) {
+    if (!pair.foreground || !pair.background) {
+      throw new Error(`${path}: every "pairs" entry needs a foreground and a background.`);
+    }
+    if (pair.background.includes('*')) {
+      throw new Error(`${path}: the pair background ${pair.background} must be one property, not a pattern.`);
+    }
+  }
   return { ...raw, css: raw.css.map((file) => resolve(dirname(absolute), file)) };
 }
 
-/** Share of checked colour aliases that follow the theme, 0–100. */
+/** Share of checked color aliases that follow the theme, or have a reason not to, 0–100. */
 export function healthScore(report: Report): number {
-  const { checked, themeAware, allowed } = report.stats;
+  const { checked, themeAware, consistent, allowed } = report.stats;
   if (checked === 0) return 100;
-  return Math.round(((themeAware + allowed) / checked) * 100);
+  return Math.round(((themeAware + consistent + allowed) / checked) * 100);
 }
