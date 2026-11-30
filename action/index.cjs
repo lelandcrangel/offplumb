@@ -7986,6 +7986,17 @@ function checkStyles(styles, layers, config) {
   return { findings, stats };
 }
 function closest(name, names) {
+  const words2 = name.slice(2).split("-");
+  const longer = [...names].filter((candidate) => {
+    const theirs = candidate.slice(2).split("-");
+    let next = 0;
+    for (const word of theirs)
+      if (word === words2[next])
+        next++;
+    return next === words2.length;
+  });
+  if (words2.length > 1 && longer.length)
+    return longer.sort((a, b) => a.length - b.length)[0];
   const limit = Math.max(2, Math.floor(name.length / 6));
   let best;
   let bestDistance = limit + 1;

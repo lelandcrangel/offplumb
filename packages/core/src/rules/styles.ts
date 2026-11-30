@@ -323,8 +323,18 @@ export function checkStyles(
   return { findings, stats };
 }
 
-/** The declared name a misspelled one was probably meant to be. */
+/** The declared name a misspelled or half-remembered one was probably meant to be. */
 function closest(name: string, names: Set<string>): string | undefined {
+  // Every word is there, in order, with some left out: `--line-height-tight` for `--font-line-height-tight`.
+  const words = name.slice(2).split('-');
+  const longer = [...names].filter((candidate) => {
+    const theirs = candidate.slice(2).split('-');
+    let next = 0;
+    for (const word of theirs) if (word === words[next]) next++;
+    return next === words.length;
+  });
+  if (words.length > 1 && longer.length) return longer.sort((a, b) => a.length - b.length)[0];
+
   const limit = Math.max(2, Math.floor(name.length / 6));
   let best: string | undefined;
   let bestDistance = limit + 1;

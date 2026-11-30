@@ -85,6 +85,15 @@ describe('component styles', () => {
     expect(oneRule('font-size: 13px')).toHaveLength(1);
   });
 
+  it('knows a name with a word left out', () => {
+    const css = 'line-height: var(--height-normal); color: var(--color-text); gap: var(--spacing-huge)';
+    expect(oneRule(css).map((finding) => finding.suggestions)).toEqual([
+      ['--line-height-normal'],
+      ['--color-semantic-text'],
+      [],
+    ]);
+  });
+
   it('shows the alias that led to the wrong scale', () => {
     const [finding] = oneRule('gap: var(--pf-control-radius)');
     expect(finding!.message).toContain('radius token (--pf-control-radius → --radius-md)');
