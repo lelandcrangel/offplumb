@@ -1,0 +1,10 @@
+@import './tokens.css';
+
+/* The PitchforkUI bug: neutral aliases skip the semantic layer. */
+:root {
+  --pf-badge-neutral-background: var(--color-gray-100);
+  --pf-badge-neutral-foreground: var(--color-gray-700);
+  --pf-badge-success-background: var(--color-semantic-status-success-background);
+  --pf-focus-ring-width: 3px;
+  --pf-divider: transparent;
+}

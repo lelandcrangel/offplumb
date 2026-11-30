@@ -1,0 +1,9 @@
+{
+  "css": ["../../../pitchfork-ui/packages/tokens/dist/css/theme.css"],
+  "themes": [
+    { "name": "light", "selector": ":root" },
+    { "name": "dark", "selector": "[data-theme='dark']" }
+  ],
+  "include": ["--pf-*"],
+  "allow": []
+}

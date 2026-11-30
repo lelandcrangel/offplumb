@@ -1,0 +1,22 @@
+{
+  "name": "driftwarden-monorepo",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/core",
+    "packages/cli"
+  ],
+  "scripts": {
+    "build": "npm run build -w @driftwarden/core && npm run build -w driftwarden",
+    "test": "vitest run",
+    "check:pitchfork": "node packages/cli/dist/index.js check --config examples/pitchfork-ui/driftwarden.config.json"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@driftwarden/core",
+  "version": "0.1.0",
+  "description": "Rule engine for Driftwarden: resolves design-token CSS custom properties per theme and finds design-system drift.",
+  "license": "MIT",
+  "author": "Leland Rangel",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "postcss": "^8.5.0"
+  }
+}
