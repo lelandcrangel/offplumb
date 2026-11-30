@@ -8,6 +8,7 @@ export interface StyleDeclaration {
   value: string;
   file: string;
   line: number;
+  endLine: number;
   /** The at-rules around it, such as `media (prefers-reduced-motion: reduce)`. */
   context: string[];
 }
@@ -164,6 +165,7 @@ export function readStyles(paths: string[]): Styles {
           value: declaration.value.trim(),
           file,
           line: firstLine + (inline ? 1 : (declaration.source?.start?.line ?? 1)),
+          endLine: firstLine + (inline ? 1 : (declaration.source?.end?.line ?? 1)),
           context,
         });
       });
@@ -179,7 +181,8 @@ export function readStyles(paths: string[]): Styles {
       for (const { css, offset } of cssTemplates(code)) readCss(css, offset);
       for (const { property, value, offset } of jsxStyles(code)) {
         if (property.startsWith('--')) styles.declared.add(property);
-        styles.declarations.push({ property, value, file, line: lineAt(offset), context: [] });
+        const line = lineAt(offset);
+        styles.declarations.push({ property, value, file, line, endLine: line, context: [] });
       }
     } else {
       const markup = text.replace(/<!--[\s\S]*?-->/g, blank);

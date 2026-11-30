@@ -1,6 +1,6 @@
-import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import postcss, { type Rule } from 'postcss';
+import { disk, type FileView } from './files.js';
 import type { ThemeConfig } from './types.js';
 
 export interface Declaration {
@@ -8,6 +8,7 @@ export interface Declaration {
   value: string;
   file: string;
   line: number;
+  endLine: number;
 }
 
 /** Theme name → custom property → its last declaration in that theme's selector. */
@@ -18,14 +19,14 @@ const normalize = (selector: string) => selector.replace(/\s+/g, ' ').replace(/"
 const IMPORT = /^(?:url\()?\s*['"]?([^'")\s]+)['"]?\s*\)?/;
 
 /** Every custom property a set of CSS files declares, under any selector. */
-export function declaredIn(files: string[]): Set<string> {
+export function declaredIn(files: string[], view: FileView = disk): Set<string> {
   const names = new Set<string>();
   const visited = new Set<string>();
   const visit = (file: string) => {
     const path = resolve(file);
-    if (visited.has(path) || !existsSync(path)) return;
+    if (visited.has(path) || !view.exists(path)) return;
     visited.add(path);
-    const root = postcss.parse(readFileSync(path, 'utf8'), { from: path });
+    const root = postcss.parse(view.read(path), { from: path });
     root.walkAtRules('import', (rule) => {
       const target = rule.params.match(IMPORT)?.[1];
       if (target && !/^[a-z]+:/i.test(target)) visit(resolve(dirname(path), target));
@@ -44,7 +45,11 @@ export function declaredIn(files: string[]): Set<string> {
  * wins. Rules nested in `@media` or `@supports` are skipped: a theme here is a
  * selector, and a media-query variant would blur which theme a value belongs to.
  */
-export function loadThemeLayers(files: string[], themes: ThemeConfig[]): ThemeLayers {
+export function loadThemeLayers(
+  files: string[],
+  themes: ThemeConfig[],
+  view: FileView = disk,
+): ThemeLayers {
   const layers: ThemeLayers = new Map(themes.map((theme) => [theme.name, new Map()]));
   const bySelector = new Map(themes.flatMap((theme) => (theme.selector ? [[normalize(theme.selector), theme.name] as const] : [])));
   const visited = new Set<string>();
@@ -53,15 +58,15 @@ export function loadThemeLayers(files: string[], themes: ThemeConfig[]): ThemeLa
     const path = resolve(file);
     if (visited.has(path)) return;
     visited.add(path);
-    if (!existsSync(path)) throw new Error(`CSS file not found: ${path}`);
+    if (!view.exists(path)) throw new Error(`CSS file not found: ${path}`);
 
-    const root = postcss.parse(readFileSync(path, 'utf8'), { from: path });
+    const root = postcss.parse(view.read(path), { from: path });
 
     root.walkAtRules('import', (rule) => {
       const target = rule.params.match(IMPORT)?.[1];
       if (!target || /^[a-z]+:/i.test(target)) return;
       const imported = resolve(dirname(path), target);
-      if (existsSync(imported)) visit(imported);
+      if (view.exists(imported)) visit(imported);
     });
 
     root.walkRules((rule: Rule) => {
@@ -78,6 +83,7 @@ export function loadThemeLayers(files: string[], themes: ThemeConfig[]): ThemeLa
             value: node.value.trim(),
             file: path,
             line: node.source?.start?.line ?? 0,
+            endLine: node.source?.end?.line ?? 0,
           });
         });
       }

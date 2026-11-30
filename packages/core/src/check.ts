@@ -1,5 +1,7 @@
 import { dirname, resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { invisibleTo, onlyChanged, readDiff, type Before } from './diff.js';
+import { disk, type FileView } from './files.js';
 import { declaredIn, loadThemeLayers, type ThemeLayers } from './css-vars.js';
 import { checkStyles } from './rules/styles.js';
 import { checkThemeStatic } from './rules/theme-static.js';
@@ -7,9 +9,42 @@ import { readStyles } from './styles.js';
 import { loadTokenLayers } from './tokens.js';
 import type { OffplumbConfig, Report } from './types.js';
 
+export interface CheckOptions {
+  /** Report only what changed since this commit or branch. */
+  diff?: string;
+}
+
 /** Runs every rule the config gives something to check. */
-export function check(config: OffplumbConfig): Report {
+export function check(config: OffplumbConfig, options: CheckOptions = {}): Report {
   const layers = loadLayers(config);
+  const report = runRules(config, layers);
+  if (options.diff === undefined) return report;
+
+  const diff = readDiff(config.root ?? process.cwd(), options.diff);
+  let before: Before | undefined;
+  let baseUnreadable: string | undefined;
+  try {
+    const old = loadLayers(config, diff.view());
+    // Today's styles, so a difference can only come from the tokens.
+    const removed = diff.removedFrom(config.styles ?? []);
+    before = { layers: old, findings: runRules(config, old, { view: diff.view(), removed }).findings, removed };
+  } catch (error) {
+    baseUnreadable = error instanceof Error ? error.message : String(error);
+  }
+  const changed = onlyChanged(report, diff, layers, before);
+  const sources = [
+    ...(config.css ?? []),
+    ...(config.tokens ?? []),
+    ...config.themes.flatMap((theme) => theme.tokens ?? []),
+    ...(config.styles ?? []),
+  ];
+  changed.diff!.untracked = invisibleTo(diff, sources);
+  if (baseUnreadable) changed.diff!.baseUnreadable = baseUnreadable;
+  return changed;
+}
+
+/** With a diff, checks as if it hadn't happened to the tokens. */
+function runRules(config: OffplumbConfig, layers: ThemeLayers, before?: { view: FileView; removed: Set<string> }): Report {
   const themes =
     config.themes.length > 1
       ? checkThemeStatic(layers, config)
@@ -23,7 +58,8 @@ export function check(config: OffplumbConfig): Report {
   const defining = new Set((config.css ?? []).map((file) => resolve(file)));
   styles.declarations = styles.declarations.filter(({ file }) => !defining.has(file));
   const css = [...(config.css ?? []), ...config.styles.filter((path) => path.endsWith('.css'))];
-  for (const name of declaredIn(css)) styles.declared.add(name);
+  for (const name of declaredIn(css, before?.view)) styles.declared.add(name);
+  for (const name of before?.removed ?? []) styles.declared.add(name);
   const result = checkStyles(styles, layers, config);
   return {
     findings: [...themes.findings, ...result.findings],
@@ -33,11 +69,11 @@ export function check(config: OffplumbConfig): Report {
 }
 
 /** Every custom property, by theme, from the token files and then the CSS over them. */
-export function loadLayers(config: OffplumbConfig): ThemeLayers {
+export function loadLayers(config: OffplumbConfig, view: FileView = disk): ThemeLayers {
   const layers = config.tokens?.length || config.themes.some((theme) => theme.tokens?.length)
-    ? loadTokenLayers(config.tokens ?? [], config.themes, config.tokenPrefix)
+    ? loadTokenLayers(config.tokens ?? [], config.themes, config.tokenPrefix, view)
     : new Map(config.themes.map((theme) => [theme.name, new Map()]));
-  for (const [theme, declarations] of loadThemeLayers(config.css ?? [], config.themes)) {
+  for (const [theme, declarations] of loadThemeLayers(config.css ?? [], config.themes, view)) {
     for (const [name, declaration] of declarations) layers.get(theme)!.set(name, declaration);
   }
   // A theme nothing declares would make every alias look static, so it's a mistake in the config.

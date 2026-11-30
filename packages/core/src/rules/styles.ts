@@ -84,7 +84,7 @@ export function checkStyles(
   const stats = { checked: 0, errors: 0, warnings: 0, allowed: 0 };
 
   const checkOne = (declaration: StyleDeclaration) => {
-    const { property, value, file, line, context } = declaration;
+    const { property, value, file, line, endLine, context } = declaration;
     const path = relative(config.root ?? process.cwd(), file).split(sep).join('/');
     const parsed = valueParser(value);
     let checked = false;
@@ -115,6 +115,8 @@ export function checkStyles(
         message,
         file,
         line,
+        endLine,
+        token: name,
         values: {},
         chain: [],
         suggestions: [],

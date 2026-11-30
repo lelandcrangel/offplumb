@@ -1,3 +1,4 @@
+export { Diff, readDiff } from './diff.js';
 export { check, healthScore, loadConfig, loadLayers } from './check.js';
 export { loadThemeLayers, type Declaration, type ThemeLayers } from './css-vars.js';
 export { ThemeResolver, type Resolution } from './resolve.js';

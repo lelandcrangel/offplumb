@@ -88,6 +88,22 @@ node packages/cli/dist/index.js check --config path/to/offplumb.config.json
 
 Exits `1` when there are errors (warnings don't count), so it can gate CI. `--json` prints a machine-readable report with a health score.
 
+### Only what a change adds
+
+```sh
+offplumb check --diff origin/main
+```
+
+Reports what the branch is responsible for and leaves the rest, so an old codebase can turn it on without cleaning up first. It compares with where the branch started, and counts uncommitted and new files too. It reports:
+
+- a component style on a line that was added or changed
+- a token or alias whose value changed; moving or reformatting one doesn't count
+- anything that broke elsewhere because a token changed or went away, with the token's name
+
+A value already written in isn't blamed on a pull request that gives it a token.
+
+In CI, fetch the whole history (`fetch-depth: 0`), so there is a commit to compare with. List sources rather than build output: git doesn't track `dist`, so a diff can't show what changed in it. Git decides which lines changed, so when two similar blocks change at once it can count one that only shifted.
+
 ### Token files
 
 Neither token format says how a theme is stored, so the config does. Kept on each token:

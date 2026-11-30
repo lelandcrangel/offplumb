@@ -192,6 +192,7 @@ export function checkThemeStatic(
             : ''),
       file: declaration.file,
       line: declaration.line,
+      endLine: declaration.endLine,
       values,
       chain,
       suggestions,

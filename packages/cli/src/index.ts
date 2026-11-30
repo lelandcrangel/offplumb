@@ -6,10 +6,11 @@ import { check, healthScore, loadConfig, type Report } from '@offplumb/core';
 const HELP = `offplumb — catch design-system drift before it ships
 
 Usage:
-  offplumb check [--config <file>] [--json]
+  offplumb check [--config <file>] [--diff <base>] [--json]
 
 Options:
   --config <file>  Config file (default: offplumb.config.json)
+  --diff <base>    Report only what changed since a branch or commit
   --json           Print the report as JSON
   --help           Show this message
 `;
@@ -25,9 +26,28 @@ function printText(report: Report) {
     console.log(`\n${finding.severity === 'error' ? '✖' : '⚠'} ${what}  [${finding.rule}]`);
     console.log(`  ${where}`);
     console.log(`  ${finding.message}`);
+    if (finding.because) {
+      const cause = finding.because.join(', ') || 'a token it rests on';
+      console.log(`  This line didn't change, but this wasn't so before ${cause} did.`);
+    }
   }
   for (const { file, line, reason } of report.unreadable) {
     console.log(`\n? ${relative(cwd, file)}:${line} couldn't be read: ${reason}`);
+  }
+  const count = (total: number, noun: string) => `${total} ${noun}${total === 1 ? '' : 's'}`;
+  const result =
+    `\n${errors.length === 0 ? '✔' : '✖'} ${count(errors.length, 'problem')}, ` +
+    `${count(warnings.length, 'warning')}`;
+  if (report.diff) {
+    const { base, elsewhere, untracked, baseUnreadable } = report.diff;
+    if (baseUnreadable) {
+      console.log(`\n? The tokens at ${base} couldn't be read, so only changed lines were checked: ${baseUnreadable}`);
+    }
+    for (const file of untracked) {
+      console.log(`\n? git doesn't track ${relative(cwd, file)}, so changes to it can't be seen. List its source.`);
+    }
+    console.log(`${result} since ${base} · ${elsewhere} more not from this change`);
+    return;
   }
   const { checked, themeAware, styles } = report.stats;
   const allowed = report.stats.allowed + styles.allowed;
@@ -35,10 +55,8 @@ function printText(report: Report) {
     ...(checked ? [`${checked} color aliases checked, ${themeAware} follow the theme`] : []),
     ...(styles.checked ? [`${styles.checked} style declarations checked`] : []),
   ];
-  const count = (total: number, noun: string) => `${total} ${noun}${total === 1 ? '' : 's'}`;
   console.log(
-    `\n${errors.length === 0 ? '✔' : '✖'} ${count(errors.length, 'problem')}, ` +
-      `${count(warnings.length, 'warning')} · ` +
+    `${result} · ` +
       `${[...coverage, `${allowed} allowed`].join(', ')} · ` +
       `health ${healthScore(report)}/100`,
   );
@@ -55,14 +73,29 @@ function main(argv: string[]) {
     return 2;
   }
 
-  const configIndex = rest.indexOf('--config');
-  const configPath = configIndex === -1 ? 'offplumb.config.json' : rest[configIndex + 1];
+  const known = new Set(['--config', '--diff', '--json']);
+  const option = (name: string) => {
+    const index = rest.indexOf(name);
+    return index === -1 ? undefined : (rest[index + 1] ?? '');
+  };
+  const values = new Set([option('--config'), option('--diff')]);
+  const unknown = rest.find((arg) => !known.has(arg) && !values.has(arg));
+  if (unknown) {
+    console.error(`Unknown option: ${unknown}\n\n${HELP}`);
+    return 2;
+  }
+  const diff = option('--diff');
+  if (diff !== undefined && (!diff || diff.startsWith('-'))) {
+    console.error('--diff needs a branch or commit to compare with, such as origin/main.');
+    return 2;
+  }
+  const configPath = option('--config') ?? 'offplumb.config.json';
   if (!configPath || !existsSync(configPath)) {
     console.error(`Config not found: ${configPath ?? '(missing value)'}`);
     return 2;
   }
 
-  const report = check(loadConfig(configPath));
+  const report = check(loadConfig(configPath), { diff });
   if (rest.includes('--json')) {
     console.log(JSON.stringify({ ...report, health: healthScore(report) }, null, 2));
   } else {

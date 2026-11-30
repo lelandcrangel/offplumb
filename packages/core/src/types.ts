@@ -93,6 +93,12 @@ export interface Finding {
   message: string;
   file: string;
   line: number;
+  /** Where the declaration ends, when it runs over several lines. */
+  endLine: number;
+  /** The token a component style names, for the rules about one. */
+  token?: string;
+  /** In a diff, the tokens it changed that led to this on a line it didn't. */
+  because?: string[];
   /** The fully resolved value in each theme. */
   values: Record<string, string>;
   /** Every custom property the base theme's value passed through, in order. */
@@ -122,4 +128,14 @@ export interface Report {
   };
   /** Styles that couldn't be read. */
   unreadable: { file: string; line: number; reason: string }[];
+  /** When only a diff is checked: what it's against, and what was left out. */
+  diff?: {
+    base: string;
+    /** Findings the diff has nothing to do with. */
+    elsewhere: number;
+    /** Files git doesn't track, whose changes a diff can't show. */
+    untracked: string[];
+    /** Why the tokens at the base couldn't be read, if they couldn't. */
+    baseUnreadable?: string;
+  };
 }

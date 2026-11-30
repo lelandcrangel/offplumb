@@ -1,7 +1,7 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 import { getNodeValue, parseTree, printParseErrorCode, type Node, type ParseError } from 'jsonc-parser';
 import { cssColor, isColorObject } from './color.js';
+import { disk, type FileView } from './files.js';
 import type { Declaration, ThemeLayers } from './css-vars.js';
 import { ThemeResolver } from './resolve.js';
 import type { ThemeConfig } from './types.js';
@@ -15,6 +15,7 @@ interface Token {
   document: unknown;
   file: string;
   line: number;
+  endLine: number;
 }
 
 interface Group {
@@ -46,28 +47,25 @@ export function cssName(path: string[], prefix?: string): string {
 }
 
 /** Files as given, and every JSON file under a directory. */
-function expand(paths: string[]): string[] {
+function expand(paths: string[], view: FileView): string[] {
   return paths.flatMap((given) => {
     const path = resolve(given);
-    if (!existsSync(path)) throw new Error(`Token file not found: ${path}`);
-    if (!statSync(path).isDirectory()) return [path];
-    return readdirSync(path, { withFileTypes: true })
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .flatMap((entry) => {
-        const child = join(path, entry.name);
-        if (entry.isDirectory()) return expand([child]);
-        // Tokens Studio's `$themes.json` and resolver documents aren't tokens.
-        const isTokens = /\.jsonc?$/.test(entry.name) && !/^\$|\.resolver\.json$/.test(entry.name);
-        return isTokens ? [child] : [];
-      });
+    const files = view.list(path);
+    if (!files) throw new Error(`Token file not found: ${path}`);
+    if (files.length === 1 && files[0] === path) return files;
+    return files.filter((file) => {
+      // Tokens Studio's `$themes.json` and resolver documents aren't tokens.
+      const name = basename(file);
+      return /\.jsonc?$/.test(name) && !/^\$|\.resolver\.json$/.test(name);
+    });
   });
 }
 
-function readFile(file: string): Group {
+function readFile(file: string, view: FileView): Group {
   if (basename(file).endsWith('.resolver.json')) {
     throw new Error(`${file}: resolver documents aren't supported yet. List the token files themselves.`);
   }
-  const text = readFileSync(file, 'utf8');
+  const text = view.read(file);
   const errors: ParseError[] = [];
   const tree = parseTree(text, errors, { allowTrailingComma: true });
   const lineAt = (offset: number) => text.slice(0, offset).split('\n').length;
@@ -117,7 +115,8 @@ function readFile(file: string): Group {
       }
       const raw = getNodeValue(valueNode) as Record<string, unknown>;
       const value = valueKey in raw ? raw[valueKey] : { $ref: raw.$ref };
-      group.children.set(key, { kind: 'token', raw, value, document, file, line });
+      const endLine = lineAt(valueNode.offset + valueNode.length);
+      group.children.set(key, { kind: 'token', raw, value, document, file, line, endLine });
     }
     return group;
   };
@@ -134,9 +133,9 @@ function merge(into: Group, from: Group) {
   }
 }
 
-function readSet(files: string[]): Group {
+function readSet(files: string[], view: FileView): Group {
   const root: Group = { kind: 'group', children: new Map(), file: files[0] ?? '', line: 1 };
-  for (const file of expand(files)) merge(root, readFile(file));
+  for (const file of expand(files, view)) merge(root, readFile(file, view));
   return root;
 }
 
@@ -215,12 +214,13 @@ export function loadTokenLayers(
   files: string[],
   themes: ThemeConfig[],
   prefix?: string,
+  view: FileView = disk,
 ): ThemeLayers {
   const [base, ...others] = themes;
   const layers: ThemeLayers = new Map(themes.map((theme) => [theme.name, new Map()]));
   if (!base) return layers;
 
-  const baseRoot = readSet([...files, ...(base.tokens ?? [])]);
+  const baseRoot = readSet([...files, ...(base.tokens ?? [])], view);
   applyExtends(baseRoot, undefined);
   const baseEntries = flatten(baseRoot);
   const baseNames = new Map<string, string>();
@@ -294,6 +294,7 @@ export function loadTokenLayers(
       value: css(value),
       file: token.file,
       line: token.line,
+      endLine: token.endLine,
     };
     layers.get(theme)!.set(declaration.name, declaration);
   };
@@ -310,7 +311,7 @@ export function loadTokenLayers(
       }
     }
     if (theme.tokens?.length) {
-      const root = readSet(theme.tokens);
+      const root = readSet(theme.tokens, view);
       applyExtends(root, baseRoot);
       const entries = flatten(root);
       const names = new Map<string, string>();
