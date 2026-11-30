@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 import { existsSync } from 'node:fs';
 import { relative } from 'node:path';
-import { check, healthScore, loadConfig, type Report } from '@driftwarden/core';
+import { check, healthScore, loadConfig, type Report } from '@offplumb/core';
 
-const HELP = `driftwarden — catch design-system drift before it ships
+const HELP = `offplumb — catch design-system drift before it ships
 
 Usage:
-  driftwarden check [--config <file>] [--json]
+  offplumb check [--config <file>] [--json]
 
 Options:
-  --config <file>  Config file (default: driftwarden.config.json)
+  --config <file>  Config file (default: offplumb.config.json)
   --json           Print the report as JSON
   --help           Show this message
 `;
@@ -47,7 +47,7 @@ function main(argv: string[]) {
   }
 
   const configIndex = rest.indexOf('--config');
-  const configPath = configIndex === -1 ? 'driftwarden.config.json' : rest[configIndex + 1];
+  const configPath = configIndex === -1 ? 'offplumb.config.json' : rest[configIndex + 1];
   if (!configPath || !existsSync(configPath)) {
     console.error(`Config not found: ${configPath ?? '(missing value)'}`);
     return 2;

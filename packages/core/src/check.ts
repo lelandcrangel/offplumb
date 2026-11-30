@@ -2,18 +2,18 @@ import { dirname, resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { loadThemeLayers } from './css-vars.js';
 import { checkThemeStatic } from './rules/theme-static.js';
-import type { DriftwardenConfig, Report } from './types.js';
+import type { OffplumbConfig, Report } from './types.js';
 
 /** Runs every rule. Today that is one; this is where the next ones plug in. */
-export function check(config: DriftwardenConfig): Report {
+export function check(config: OffplumbConfig): Report {
   const layers = loadThemeLayers(config.css, config.themes);
   return checkThemeStatic(layers, config);
 }
 
 /** Loads a JSON config, resolving its CSS paths relative to the config file. */
-export function loadConfig(path: string): DriftwardenConfig {
+export function loadConfig(path: string): OffplumbConfig {
   const absolute = resolve(path);
-  const raw = JSON.parse(readFileSync(absolute, 'utf8')) as DriftwardenConfig;
+  const raw = JSON.parse(readFileSync(absolute, 'utf8')) as OffplumbConfig;
   if (!Array.isArray(raw.css) || raw.css.length === 0) {
     throw new Error(`${path}: "css" must list at least one file.`);
   }

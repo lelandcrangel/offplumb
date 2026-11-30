@@ -4,11 +4,11 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { check, contrast, findPairs, healthScore, loadConfig, luminance } from '../src/index.js';
-import type { DriftwardenConfig } from '../src/index.js';
+import type { OffplumbConfig } from '../src/index.js';
 
 const fixture = (name: string) => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
 
-const configFor = (file: string, extra: Partial<DriftwardenConfig> = {}): DriftwardenConfig => ({
+const configFor = (file: string, extra: Partial<OffplumbConfig> = {}): OffplumbConfig => ({
   css: [fixture(file)],
   themes: [
     { name: 'light', selector: ':root' },
@@ -18,7 +18,7 @@ const configFor = (file: string, extra: Partial<DriftwardenConfig> = {}): Driftw
   ...extra,
 });
 
-const severities = (config: DriftwardenConfig) =>
+const severities = (config: OffplumbConfig) =>
   Object.fromEntries(check(config).findings.map((finding) => [finding.property, finding.severity]));
 
 describe('theme-static-color, in pairs', () => {
@@ -136,7 +136,7 @@ describe('luminance', () => {
 
 describe('loadConfig', () => {
   const write = (pairs: unknown) => {
-    const path = join(mkdtempSync(join(tmpdir(), 'driftwarden-')), 'driftwarden.config.json');
+    const path = join(mkdtempSync(join(tmpdir(), 'offplumb-')), 'offplumb.config.json');
     const themes = [
       { name: 'light', selector: ':root' },
       { name: 'dark', selector: '.dark' },

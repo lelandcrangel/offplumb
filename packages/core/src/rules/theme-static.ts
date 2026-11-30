@@ -3,7 +3,7 @@ import type { ThemeLayers } from '../css-vars.js';
 import { matchesAny } from '../match.js';
 import { findPairs } from '../pairs.js';
 import { ThemeResolver } from '../resolve.js';
-import type { DriftwardenConfig, Finding, Report, ThemeConfig } from '../types.js';
+import type { OffplumbConfig, Finding, Report, ThemeConfig } from '../types.js';
 
 export const THEME_STATIC = 'theme-static-color';
 
@@ -28,7 +28,7 @@ const isDark = (theme: ThemeConfig) =>
  * static pair, but dark on light like the page it was drawn for. It only looks
  * right in that theme, so it stays an error.
  */
-export function checkThemeStatic(layers: ThemeLayers, config: DriftwardenConfig): Report {
+export function checkThemeStatic(layers: ThemeLayers, config: OffplumbConfig): Report {
   const [base, ...others] = config.themes;
   if (!base || others.length === 0) {
     throw new Error('theme-static-color needs at least two themes: a base and one override.');

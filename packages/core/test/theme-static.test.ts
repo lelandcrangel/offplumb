@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { check, healthScore, isThemeableColor, ThemeResolver, loadThemeLayers } from '../src/index.js';
-import type { DriftwardenConfig } from '../src/index.js';
+import type { OffplumbConfig } from '../src/index.js';
 
 const fixture = (name: string) => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
 
@@ -10,7 +10,7 @@ const themes = [
   { name: 'dark', selector: "[data-theme='dark']" },
 ];
 
-const configFor = (file: string, extra: Partial<DriftwardenConfig> = {}): DriftwardenConfig => ({
+const configFor = (file: string, extra: Partial<OffplumbConfig> = {}): OffplumbConfig => ({
   css: [fixture(file)],
   themes,
   include: ['--pf-*'],

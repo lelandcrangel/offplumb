@@ -21,7 +21,7 @@ export interface AllowEntry {
   reason: string;
 }
 
-export interface DriftwardenConfig {
+export interface OffplumbConfig {
   /** CSS files that declare the tokens and aliases. `@import`s are followed. */
   css: string[];
   /** The first theme is the base; every other theme inherits from it and overrides. */

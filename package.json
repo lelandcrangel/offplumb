@@ -1,5 +1,5 @@
 {
-  "name": "driftwarden-monorepo",
+  "name": "offplumb-monorepo",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -7,9 +7,9 @@
     "packages/cli"
   ],
   "scripts": {
-    "build": "npm run build -w @driftwarden/core && npm run build -w driftwarden",
+    "build": "npm run build -w @offplumb/core && npm run build -w offplumb",
     "test": "vitest run",
-    "check:pitchfork": "node packages/cli/dist/index.js check --config examples/pitchfork-ui/driftwarden.config.json"
+    "check:pitchfork": "node packages/cli/dist/index.js check --config examples/pitchfork-ui/offplumb.config.json"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

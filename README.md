@@ -1,8 +1,8 @@
-# Driftwarden
+# Offplumb
 
 Catch design-system drift before it ships, whether a person or an AI agent wrote the code.
 
-Token linters catch a hex color where a token belongs. Driftwarden catches the drift they can't see: code where every value is a token and the UI is still wrong.
+Token linters catch a hex color where a token belongs. Offplumb catches the drift they can't see: code where every value is a token and the UI is still wrong.
 
 ## The first rule: `theme-static-color`
 
@@ -21,7 +21,7 @@ It works on CSS custom properties, which is what every token pipeline emits (Sty
 
 ### Static pairs
 
-Some things are meant to look the same in every theme. A tooltip that is light on dark in a light theme was drawn against the page on purpose, and it stays readable when the page turns dark. Driftwarden reports that pair as a warning, which doesn't fail the check.
+Some things are meant to look the same in every theme. A tooltip that is light on dark in a light theme was drawn against the page on purpose, and it stays readable when the page turns dark. Offplumb reports that pair as a warning, which doesn't fail the check.
 
 A neutral badge is a static pair too, but dark on light, like the light page it was drawn for. It only looks right there, so it stays an error. The finding names the other half, because moving just one leaves unreadable text.
 
@@ -29,12 +29,12 @@ A pair is told by its names (`--pf-tooltip-text` on `--pf-tooltip-bg`), with a s
 
 ## Usage
 
-Driftwarden isn't on npm yet, so run it from a clone of this repo:
+Offplumb isn't on npm yet, so run it from a clone of this repo:
 
 ```sh
 npm ci
 npm run build
-node packages/cli/dist/index.js check --config path/to/driftwarden.config.json
+node packages/cli/dist/index.js check --config path/to/offplumb.config.json
 ```
 
 ```json
@@ -66,8 +66,8 @@ Exits `1` when there are errors (warnings don't count), so it can gate CI. `--js
 
 | Package | What it is |
 | --- | --- |
-| `@driftwarden/core` | CSS loader, per-theme resolver, rules |
-| `driftwarden` | The CLI |
+| `@offplumb/core` | CSS loader, per-theme resolver, rules |
+| `offplumb` | The CLI |
 
 ## Develop
 
