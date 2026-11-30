@@ -116,7 +116,7 @@ describe('a value a theme sets again', () => {
 
   it('counts toward health', () => {
     const report = check({ tokens: [fixture('dtcg')], themes, include: ['--color-button-*', '--color-badge-*'] });
-    expect(report.stats).toEqual({ checked: 5, themeAware: 2, consistent: 0, restated: 1, allowed: 0 });
+    expect(report.stats).toMatchObject({ checked: 5, themeAware: 2, consistent: 0, restated: 1, allowed: 0 });
     expect(healthScore(report)).toBe(60);
   });
 

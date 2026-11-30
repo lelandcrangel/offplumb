@@ -1,0 +1,13 @@
+.badge {
+  color: var(--color-semantic-text);
+  background: var(--color-semantic-surface);
+  padding: var(--space-2) var(--pf-control-gap);
+  gap: var(--space-2);
+  margin: calc(-1 * var(--space-4)) 0 1px;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  transition: opacity var(--duration-fast) var(--easing-standard);
+  box-shadow: var(--shadow-sm);
+  border-color: var(--color-semantic-text);
+}

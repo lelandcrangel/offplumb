@@ -31,6 +31,20 @@ A pair is told by its names (`--pf-tooltip-text` on `--pf-tooltip-bg`), with a s
 
 When a theme sets an alias to the same thing the base does, as with white text on an action color, someone chose it. That is a warning, and allowing the one token that sets it covers everything that uses it. Two cases don't count: a primitive, which is expected to be the same everywhere, and a theme that is mostly a copy of the base.
 
+## Rules for component styles
+
+List your components under `styles` and their values are checked against the tokens: CSS files, `` css`…` `` templates (Lit, Stencil), JSX `style` objects, and styles in HTML, Vue, Svelte and Astro.
+
+| Rule | What it finds | Severity |
+| --- | --- | --- |
+| `raw-color` | A color written in: `color: #334155` | Error |
+| `primitive-color` | A token that is the same in every theme, used directly: `background: var(--color-gray-100)` | Error |
+| `wrong-scale` | A token from the wrong scale: `padding: var(--radius-md)`, also through an alias. The value may be right today, until that scale changes | Error |
+| `off-scale` | Spacing, radius, font size, weight, line height, duration, easing or shadow written in | Error when a token has that value, warning when none does |
+| `unknown-token` | A `var()` that nothing declares and that has no fallback | Error |
+
+They stay quiet about things that aren't a step on a scale: `0`, a 1px hairline, `line-height: 1`, percentages and `em`, math in `calc()`, positions and sizes, a color in a mask, a `var()` fallback, and anything under `prefers-reduced-motion`. A scale with no tokens isn't checked.
+
 ## Usage
 
 Offplumb isn't on npm yet, so run it from a clone of this repo:
@@ -65,9 +79,12 @@ node packages/cli/dist/index.js check --config path/to/offplumb.config.json
   - `selector` — where the CSS declares the theme.
   - `valueAt` — where each token keeps this theme's value, as a key or a path of keys.
   - `tokens` — token files that hold this theme's values.
-- `include` — properties to check. Default: every alias (any property whose value uses `var()`).
+- `include` — properties the theme rule checks. Default: every alias (any property whose value uses `var()`).
+- `styles` — component styles to check, as files or directories. Tests, stories, `dist` and `node_modules` are skipped.
+- `scales` — the names of the tokens on a scale, where the usual ones don't fit: `{ "space": ["--gutter-*"] }`. The scales are `space`, `radius`, `fontSize`, `fontWeight`, `lineHeight`, `duration`, `easing`, `shadow` and `zIndex`.
+- `rem` — how many pixels a rem is. Default: 16.
 - `pairs` — which background a foreground sits on, where the names don't show it. Replaces the names' answer for the foregrounds it matches.
-- `allow` — intentional exceptions. Each needs a `reason`, so it explains itself in review.
+- `allow` — intentional exceptions, by `name` (a token), `rule`, `file`, `value`, or any of them together. Each needs a `reason`, so it explains itself in review.
 
 Exits `1` when there are errors (warnings don't count), so it can gate CI. `--json` prints a machine-readable report with a health score.
 
@@ -103,7 +120,7 @@ Names follow Style Dictionary's `name/kebab`: `color.action.primaryHover` is `--
 
 | Package | What it is |
 | --- | --- |
-| `@offplumb/core` | CSS loader, per-theme resolver, rules |
+| `@offplumb/core` | CSS, token and style readers, per-theme resolver, rules |
 | `offplumb` | The CLI |
 
 ## Develop

@@ -1,13 +1,35 @@
 import { dirname, resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
-import { loadThemeLayers, type ThemeLayers } from './css-vars.js';
+import { declaredIn, loadThemeLayers, type ThemeLayers } from './css-vars.js';
+import { checkStyles } from './rules/styles.js';
 import { checkThemeStatic } from './rules/theme-static.js';
+import { readStyles } from './styles.js';
 import { loadTokenLayers } from './tokens.js';
 import type { OffplumbConfig, Report } from './types.js';
 
-/** Runs every rule. Today that is one; this is where the next ones plug in. */
+/** Runs every rule the config gives something to check. */
 export function check(config: OffplumbConfig): Report {
-  return checkThemeStatic(loadLayers(config), config);
+  const layers = loadLayers(config);
+  const themes =
+    config.themes.length > 1
+      ? checkThemeStatic(layers, config)
+      : { findings: [], stats: { checked: 0, themeAware: 0, consistent: 0, restated: 0, allowed: 0 } };
+  if (!config.styles?.length) {
+    const stats = { checked: 0, errors: 0, warnings: 0, allowed: 0 };
+    return { findings: themes.findings, stats: { ...themes.stats, styles: stats }, unreadable: [] };
+  }
+  const styles = readStyles(config.styles);
+  // The files that define the tokens are where raw values belong.
+  const defining = new Set((config.css ?? []).map((file) => resolve(file)));
+  styles.declarations = styles.declarations.filter(({ file }) => !defining.has(file));
+  const css = [...(config.css ?? []), ...config.styles.filter((path) => path.endsWith('.css'))];
+  for (const name of declaredIn(css)) styles.declared.add(name);
+  const result = checkStyles(styles, layers, config);
+  return {
+    findings: [...themes.findings, ...result.findings],
+    stats: { ...themes.stats, styles: result.stats },
+    unreadable: styles.unreadable,
+  };
 }
 
 /** Every custom property, by theme, from the token files and then the CSS over them. */
@@ -33,7 +55,7 @@ export function loadLayers(config: OffplumbConfig): ThemeLayers {
 export function loadConfig(path: string): OffplumbConfig {
   const absolute = resolve(path);
   const raw = JSON.parse(readFileSync(absolute, 'utf8')) as OffplumbConfig;
-  for (const key of ['css', 'tokens'] as const) {
+  for (const key of ['css', 'tokens', 'styles'] as const) {
     if (raw[key] !== undefined && !Array.isArray(raw[key])) {
       throw new Error(`${path}: "${key}" must be a list of files.`);
     }
@@ -41,11 +63,16 @@ export function loadConfig(path: string): OffplumbConfig {
   if (!raw.css?.length && !raw.tokens?.length && !raw.themes?.some?.((theme) => theme.tokens?.length)) {
     throw new Error(`${path}: list at least one file under "css" or "tokens".`);
   }
-  if (!Array.isArray(raw.themes) || raw.themes.length < 2) {
-    throw new Error(`${path}: "themes" needs a base theme and at least one override.`);
+  if (!Array.isArray(raw.themes) || raw.themes.length === 0) {
+    throw new Error(`${path}: "themes" needs at least the base theme.`);
+  }
+  if (raw.themes.length < 2 && !raw.styles?.length) {
+    throw new Error(`${path}: with one theme there is only "styles" to check, and it lists none.`);
   }
   for (const entry of raw.allow ?? []) {
-    if (!entry.reason?.trim()) throw new Error(`${path}: allow entry ${entry.name} has no reason.`);
+    const what = entry.name ?? entry.value ?? entry.file ?? entry.rule;
+    if (!what) throw new Error(`${path}: an allow entry needs a name, rule, file or value.`);
+    if (!entry.reason?.trim()) throw new Error(`${path}: allow entry ${what} has no reason.`);
   }
   for (const pair of raw.pairs ?? []) {
     if (!pair.foreground || !pair.background) {
@@ -60,13 +87,18 @@ export function loadConfig(path: string): OffplumbConfig {
     ...raw,
     css: files(raw.css),
     tokens: files(raw.tokens),
+    styles: files(raw.styles),
+    root: dirname(absolute),
     themes: raw.themes.map((theme) => ({ ...theme, tokens: files(theme.tokens) })),
   };
 }
 
-/** Share of checked color aliases that follow the theme, or have a reason not to, 0–100. */
+/** Share of checked aliases and declarations that aren't errors, 0–100. */
 export function healthScore(report: Report): number {
   const { checked, themeAware, consistent, restated, allowed } = report.stats;
-  if (checked === 0) return 100;
-  return Math.round(((themeAware + consistent + restated + allowed) / checked) * 100);
+  const { styles } = report.stats;
+  const total = checked + styles.checked;
+  if (total === 0) return 100;
+  const good = themeAware + consistent + restated + allowed + styles.checked - styles.errors;
+  return Math.round((good / total) * 100);
 }

@@ -10,6 +10,7 @@
     }
   ],
   "include": ["--pf-*"],
+  "styles": ["../../../pitchfork-ui/packages/elements/src"],
   "pairs": [{ "foreground": "--pf-code-snippet-*", "background": "--pf-code-snippet-bg" }],
   "allow": []
 }

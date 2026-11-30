@@ -1,0 +1,321 @@
+import { relative, sep } from 'node:path';
+import valueParser, { type FunctionNode, type Node } from 'postcss-value-parser';
+import { isAllowed } from '../allow.js';
+import { colorKey, isThemeableColor } from '../color.js';
+import type { ThemeLayers } from '../css-vars.js';
+import { NAMED_COLORS } from '../named-colors.js';
+import { ThemeResolver } from '../resolve.js';
+import { measure, SCALE_LABEL, Scales, scalesOf } from '../scales.js';
+import type { StyleDeclaration, Styles } from '../styles.js';
+import type { Finding, OffplumbConfig, Report, ScaleName, Severity } from '../types.js';
+
+export const RAW_COLOR = 'raw-color';
+export const PRIMITIVE_COLOR = 'primitive-color';
+export const OFF_SCALE = 'off-scale';
+export const WRONG_SCALE = 'wrong-scale';
+export const UNKNOWN_TOKEN = 'unknown-token';
+
+// Not `mask`, which only reads a color's alpha.
+const COLOR_PROPERTY =
+  /^(?:color|background(?:-color|-image)?|border(?:-\w+)*(?:-color)?|outline(?:-color)?|fill|stroke|box-shadow|text-shadow|filter|caret-color|accent-color|text-decoration(?:-color)?|text-emphasis-color|column-rule(?:-color)?|stop-color|flood-color|scrollbar-color)$/;
+
+const COLOR_CALL = /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)$/i;
+const KEYWORD_PARENT = /^(?:var|url|env|attr|calc|min|max|clamp)$/i;
+
+/** Values that mean "none" or "a hairline" rather than a step on a scale. */
+const isTrivial = (scale: ScaleName, amount: number) => {
+  if (amount === 0) return true;
+  if (scale === 'space' || scale === 'radius') return Math.abs(amount) === 1;
+  if (scale === 'lineHeight') return amount === 1;
+  if (scale === 'zIndex') return Math.abs(amount) === 1;
+  return false;
+};
+
+/** Which kind of number each scale is made of. */
+const KIND: Partial<Record<ScaleName, 'length' | 'time' | 'number'>> = {
+  space: 'length',
+  radius: 'length',
+  fontSize: 'length',
+  fontWeight: 'number',
+  lineHeight: 'number',
+  duration: 'time',
+  zIndex: 'number',
+};
+
+const unique = <T>(items: T[]) => [...new Set(items)];
+const either = (names: string[]) => names.join(' or ');
+
+/** Checks component styles against the tokens. */
+export function checkStyles(
+  styles: Styles,
+  layers: ThemeLayers,
+  config: OffplumbConfig,
+): { findings: Finding[]; stats: Report['stats']['styles'] } {
+  const base = config.themes[0]!.name;
+  const themes = config.themes.map((theme) => theme.name);
+  const resolver = new ThemeResolver(layers, base);
+  const names = new Set([...layers.values()].flatMap((layer) => [...layer.keys()]));
+  const scales = new Scales(names, resolver, base, config.scales, config.rem);
+  const allow = config.allow ?? [];
+
+  const valuesOf = (name: string) =>
+    Object.fromEntries(themes.map((theme) => [theme, resolver.resolve(name, theme).value]));
+  const moves = (name: string) => new Set(Object.values(valuesOf(name))).size > 1;
+  const isPrimitive = (name: string) =>
+    !!resolver.declaration(name, base) && !resolver.declaration(name, base)!.value.includes('var(');
+
+  // The tokens a literal color most likely meant, the ones that change with the theme first.
+  const byColor = new Map<string, string[]>();
+  for (const name of names) {
+    const value = resolver.resolve(name, base).value;
+    if (!isThemeableColor(value)) continue;
+    const key = colorKey(value);
+    byColor.set(key, [...(byColor.get(key) ?? []), name]);
+  }
+  const rank = (name: string) => Number(moves(name)) * 2 + Number(name.includes('semantic'));
+  const tokensFor = (color: string) =>
+    (byColor.get(colorKey(color)) ?? []).sort((a, b) => rank(b) - rank(a)).slice(0, 3);
+  const themedFor = (color: string) => tokensFor(color).filter(moves);
+
+  const known = (name: string) => names.has(name) || styles.declared.has(name);
+
+  const findings: Finding[] = [];
+  const stats = { checked: 0, errors: 0, warnings: 0, allowed: 0 };
+
+  const checkOne = (declaration: StyleDeclaration) => {
+    const { property, value, file, line, context } = declaration;
+    const path = relative(config.root ?? process.cwd(), file).split(sep).join('/');
+    const parsed = valueParser(value);
+    let checked = false;
+    let worst: Severity | 'allowed' | undefined;
+    const reported = new Set<string>();
+
+    const report = (
+      rule: string,
+      severity: Severity,
+      written: string,
+      message: string,
+      extra: Partial<Pick<Finding, 'values' | 'chain' | 'suggestions'>> = {},
+      name?: string,
+    ) => {
+      checked = true;
+      if (reported.has(`${rule} ${written}`)) return;
+      reported.add(`${rule} ${written}`);
+      if (isAllowed(allow, { rule, file: path, value: written, name })) {
+        worst ??= 'allowed';
+        return;
+      }
+      if (worst !== 'error') worst = severity;
+      findings.push({
+        rule,
+        severity,
+        property,
+        value: written,
+        message,
+        file,
+        line,
+        values: {},
+        chain: [],
+        suggestions: [],
+        pairedWith: [],
+        restated: [],
+        ...extra,
+      });
+    };
+
+    /** Every `var()` in the value, with its fallback if it has one. */
+    const references: { name: string; hasFallback: boolean; node: FunctionNode }[] = [];
+    parsed.walk((node) => {
+      if (node.type !== 'function' || node.value.toLowerCase() !== 'var') return;
+      const name = node.nodes.find((part) => part.type === 'word')?.value;
+      if (name) references.push({ name, hasFallback: node.nodes.some((part) => part.type === 'div'), node });
+    });
+
+    // --- unknown-token
+    for (const { name, hasFallback } of references) {
+      if (known(name)) {
+        checked = true;
+      } else if (!hasFallback) {
+        const near = closest(name, names);
+        report(
+          UNKNOWN_TOKEN,
+          'error',
+          `var(${name})`,
+          `${name} isn't declared anywhere, so ${property} gets no value from it.` +
+            (near ? ` Did you mean ${near}?` : ''),
+          { suggestions: near ? [near] : [] },
+          name,
+        );
+      }
+    }
+
+    // --- raw-color, and primitive-color
+    if (COLOR_PROPERTY.test(property) || property.startsWith('--')) {
+      const flagRaw = (written: string) => {
+        if (!isThemeableColor(written) && !NAMED_COLORS.has(written.toLowerCase())) return;
+        const themed = themedFor(written);
+        const any = themed.length ? themed : tokensFor(written);
+        report(
+          RAW_COLOR,
+          'error',
+          written,
+          `${property} has the color ${written} written in, so it can't follow the theme or a ` +
+            `change to the palette. ` +
+            (any.length ? `The same color is ${either(any)}.` : `No token has this color.`),
+          { suggestions: any },
+        );
+      };
+      const walk = (nodes: Node[]) => {
+        for (const node of nodes) {
+          if (node.type === 'function') {
+            if (COLOR_CALL.test(node.value)) {
+              const hasReference = valueParser.stringify(node.nodes).includes('var(');
+              if (!hasReference) flagRaw(valueParser.stringify(node));
+            } else if (!KEYWORD_PARENT.test(node.value)) walk(node.nodes);
+          } else if (node.type === 'word') {
+            if (node.value.startsWith('#')) flagRaw(node.value);
+            // A bare word in a custom property could be anything, so only a whole value counts.
+            else if (NAMED_COLORS.has(node.value.toLowerCase())) {
+              if (!property.startsWith('--') || value === node.value) flagRaw(node.value);
+            }
+          }
+        }
+      };
+      walk(parsed.nodes);
+
+      if (themes.length > 1) {
+        for (const { name } of references) {
+          // A static alias is the theme rule's to report, once, where it's declared.
+          if (!isPrimitive(name) || moves(name)) continue;
+          const color = resolver.resolve(name, base).value;
+          if (!isThemeableColor(color)) continue;
+          const themed = themedFor(color).filter((token) => token !== name);
+          report(
+            PRIMITIVE_COLOR,
+            'error',
+            `var(${name})`,
+            `${property} uses ${name} directly. It is ${color} in every theme, so this can't follow ` +
+              `the theme.` + (themed.length ? ` Did you mean ${either(themed)}?` : ''),
+            { suggestions: themed, values: valuesOf(name), chain: [name] },
+            name,
+          );
+        }
+      }
+    }
+
+    // --- off-scale, and wrong-scale
+    const expected = scalesOf(property).filter((scale) => scales.on(scale).length > 0);
+    if (expected.length && !context.some((rule) => /prefers-reduced-motion/.test(rule))) {
+      for (const { name } of references) {
+        const chain = resolver.declaration(name, base) ? resolver.resolve(name, base).chain : [name];
+        const on = unique(chain.flatMap((step) => scales.of(step)));
+        if (on.length === 0) continue;
+        checked = true;
+        if (on.some((scale) => scalesOf(property).includes(scale))) continue;
+        // A box-shadow is made of lengths, so a token of another scale belongs inside one.
+        if (property === 'box-shadow') continue;
+        const { value: resolved } = resolver.resolve(name, base);
+        const same = expected.flatMap((scale) => scales.matching(scale, resolved).map((token) => token.name));
+        report(
+          WRONG_SCALE,
+          'error',
+          `var(${name})`,
+          `${property} uses ${name}, which is a ${either(on.map((scale) => SCALE_LABEL[scale]))} token` +
+            (chain.length > 1 ? ` (${chain.join(' → ')})` : '') +
+            `. The value may look right today, but changing that scale would change this too. ` +
+            (same.length
+              ? `The ${SCALE_LABEL[expected[0]!]} token with the same value is ${either(same)}.`
+              : `Use a ${either(expected.map((scale) => SCALE_LABEL[scale]))} token.`),
+          { suggestions: same, chain },
+          name,
+        );
+      }
+
+      for (const node of parsed.nodes) checkLiteral(node, expected);
+
+      if (expected.includes('shadow') && references.length === 0 && value !== 'none') {
+        const same = scales.matching('shadow', value).map((token) => token.name);
+        if (same.length) {
+          report(
+            OFF_SCALE,
+            'error',
+            value,
+            `${property} writes out the value of ${either(same)}. Use the token.`,
+            { suggestions: same },
+          );
+        }
+      }
+    }
+
+    function checkLiteral(node: Node, on: ScaleName[]) {
+      if (node.type !== 'word' && !(node.type === 'function' && node.value === 'cubic-bezier')) return;
+      const written = valueParser.stringify(node);
+      const size = measure(written, config.rem);
+      for (const scale of on) {
+        if (scale === 'easing' ? node.type !== 'function' : !size || size.kind !== KIND[scale]) continue;
+        if (size && isTrivial(scale, size.amount)) continue;
+        checked = true;
+        const label = SCALE_LABEL[scale];
+        const same = scales.matching(scale, written).map((token) => token.name);
+        if (same.length) {
+          const negative = written.startsWith('-') && scale !== 'zIndex';
+          const use = negative ? `calc(-1 * var(${same[0]}))` : either(same);
+          report(
+            OFF_SCALE,
+            'error',
+            written,
+            `${property} has ${written} written in, which is the ${label} token ${same[0]}'s value. ` +
+              `It won't move when the token does. Use ${use}.`,
+            { suggestions: same },
+          );
+          continue;
+        }
+        // An endless animation's pace is its own, not a step on the scale for transitions.
+        if (scale === 'duration' && property.startsWith('animation')) continue;
+        const near = scales.nearest(scale, written);
+        report(
+          OFF_SCALE,
+          'warning',
+          written,
+          `${property} is ${written}, which isn't on the ${label} scale.` +
+            (near ? ` The nearest is ${near.name} (${near.value}).` : ''),
+          { suggestions: near ? [near.name] : [] },
+        );
+      }
+    }
+
+    if (!checked) return;
+    stats.checked++;
+    if (worst === 'error') stats.errors++;
+    else if (worst === 'warning') stats.warnings++;
+    else if (worst === 'allowed') stats.allowed++;
+  };
+
+  styles.declarations.forEach(checkOne);
+  return { findings, stats };
+}
+
+/** The declared name a misspelled one was probably meant to be. */
+function closest(name: string, names: Set<string>): string | undefined {
+  const limit = Math.max(2, Math.floor(name.length / 6));
+  let best: string | undefined;
+  let bestDistance = limit + 1;
+  for (const candidate of names) {
+    if (Math.abs(candidate.length - name.length) >= bestDistance) continue;
+    const found = distance(name, candidate);
+    if (found < bestDistance) [best, bestDistance] = [candidate, found];
+  }
+  return best;
+}
+
+function distance(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      next[j] = Math.min(row[j]! + 1, next[j - 1]! + 1, row[j - 1]! + Number(a[i - 1] !== b[j - 1]));
+    }
+    row = next;
+  }
+  return row[b.length]!;
+}

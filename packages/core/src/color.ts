@@ -113,6 +113,7 @@ function oklabToLinear(lightness: number, a: number, b: number): LinearRgb {
 
 function parseOpaque(value: string): LinearRgb | undefined {
   const trimmed = value.trim().toLowerCase();
+  if (trimmed === 'white' || trimmed === 'black') return parseHex(trimmed === 'white' ? '#fff' : '#000');
   if (HEX.test(trimmed)) return parseHex(trimmed);
 
   const call = trimmed.match(/^(rgb|hsl|oklab|oklch)a?\(([^()]*)\)$/);
@@ -140,6 +141,14 @@ function parseOpaque(value: string): LinearRgb | undefined {
     rgb = oklabToLinear(unit(first, 1), chroma * Math.cos(radians), chroma * Math.sin(radians));
   }
   return rgb.every(Number.isFinite) ? rgb : undefined;
+}
+
+/** One spelling for every way of writing an opaque color, to tell when two are the same. */
+export function colorKey(value: string): string {
+  const rgb = parseOpaque(value);
+  return rgb
+    ? rgb.map((channel) => channel.toFixed(3)).join(' ')
+    : value.toLowerCase().replace(/\s+/g, '');
 }
 
 /**

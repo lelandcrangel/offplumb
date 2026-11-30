@@ -1,0 +1,29 @@
+/* Nothing here is drift. */
+.quiet {
+  --local: 3px;
+  color: currentColor;
+  background: transparent url('data:image/svg+xml,#fff') no-repeat;
+  border: 1px solid transparent;
+  mask: linear-gradient(#000, transparent);
+  width: 37px;
+  inset: 3px;
+  padding: 0 0.5em 10%;
+  margin: -1px auto;
+  gap: calc(10px + 1vw);
+  line-height: 1;
+  font-size: inherit;
+  z-index: 1000;
+  top: var(--local);
+  left: var(--set-by-script, 0px);
+  fill: var(--nothing, #123456);
+  animation: spin 0.65s linear infinite;
+  box-shadow: 0 0 0 var(--space-2) var(--color-semantic-text);
+  outline: 2px solid color-mix(in srgb, var(--color-semantic-text) 35%, transparent);
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiet {
+    transition-duration: 1ms;
+  }
+}

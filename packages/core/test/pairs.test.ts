@@ -75,7 +75,7 @@ describe('theme-static-color, in pairs', () => {
 
   it('counts warnings as healthy and errors as not', () => {
     const report = check(configFor('pairs.css', { include: ['--pf-tooltip-*', '--pf-badge-*'] }));
-    expect(report.stats).toEqual({ checked: 4, themeAware: 0, consistent: 2, restated: 0, allowed: 0 });
+    expect(report.stats).toMatchObject({ checked: 4, themeAware: 0, consistent: 2, restated: 0, allowed: 0 });
     expect(healthScore(report)).toBe(50);
   });
 

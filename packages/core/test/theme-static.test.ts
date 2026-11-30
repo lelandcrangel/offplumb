@@ -34,7 +34,7 @@ describe('theme-static-color', () => {
   it('passes once the aliases go through the semantic layer', () => {
     const report = check(configFor('fixed.css'));
     expect(report.findings).toEqual([]);
-    expect(report.stats).toEqual({ checked: 3, themeAware: 3, consistent: 0, restated: 0, allowed: 0 });
+    expect(report.stats).toMatchObject({ checked: 3, themeAware: 3, consistent: 0, restated: 0, allowed: 0 });
     expect(healthScore(report)).toBe(100);
   });
 

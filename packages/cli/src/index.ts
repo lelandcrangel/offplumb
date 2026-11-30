@@ -21,16 +21,25 @@ function printText(report: Report) {
   // Errors last, so they're what's on screen when the list is long.
   for (const finding of [...warnings, ...errors]) {
     const where = `${relative(cwd, finding.file)}:${finding.line}`;
-    console.log(`\n${finding.severity === 'error' ? '✖' : '⚠'} ${finding.property}  [${finding.rule}]`);
+    const what = finding.value === undefined ? finding.property : `${finding.property}: ${finding.value}`;
+    console.log(`\n${finding.severity === 'error' ? '✖' : '⚠'} ${what}  [${finding.rule}]`);
     console.log(`  ${where}`);
     console.log(`  ${finding.message}`);
   }
-  const { checked, themeAware, allowed } = report.stats;
+  for (const { file, line, reason } of report.unreadable) {
+    console.log(`\n? ${relative(cwd, file)}:${line} couldn't be read: ${reason}`);
+  }
+  const { checked, themeAware, styles } = report.stats;
+  const allowed = report.stats.allowed + styles.allowed;
+  const coverage = [
+    ...(checked ? [`${checked} color aliases checked, ${themeAware} follow the theme`] : []),
+    ...(styles.checked ? [`${styles.checked} style declarations checked`] : []),
+  ];
   const count = (total: number, noun: string) => `${total} ${noun}${total === 1 ? '' : 's'}`;
   console.log(
     `\n${errors.length === 0 ? '✔' : '✖'} ${count(errors.length, 'problem')}, ` +
       `${count(warnings.length, 'warning')} · ` +
-      `${checked} color aliases checked, ${themeAware} follow the theme, ${allowed} allowed · ` +
+      `${[...coverage, `${allowed} allowed`].join(', ')} · ` +
       `health ${healthScore(report)}/100`,
   );
 }

@@ -22,9 +22,27 @@ export interface PairConfig {
   background: string;
 }
 
+export type ScaleName =
+  | 'space'
+  | 'radius'
+  | 'fontSize'
+  | 'fontWeight'
+  | 'lineHeight'
+  | 'duration'
+  | 'easing'
+  | 'shadow'
+  | 'zIndex';
+
+/** An exception. Every part given has to match. */
 export interface AllowEntry {
   /** A custom property name, or a pattern with `*` wildcards. */
-  name: string;
+  name?: string;
+  /** A rule's name. */
+  rule?: string;
+  /** A file's path from the config, or a pattern with `*` wildcards. */
+  file?: string;
+  /** The value as written, or a pattern with `*` wildcards. */
+  value?: string;
   /** Why this is intentional. Required, so an exception explains itself in review. */
   reason: string;
 }
@@ -47,6 +65,17 @@ export interface OffplumbConfig {
    */
   include?: string[];
   allow?: AllowEntry[];
+  /**
+   * Component styles to check, as files or directories: CSS, css`` templates, JSX
+   * `style` objects, and styles in HTML, Vue, Svelte and Astro.
+   */
+  styles?: string[];
+  /** The names of the tokens on each scale, where the usual names don't fit. */
+  scales?: Partial<Record<ScaleName, string[]>>;
+  /** How many pixels a rem is. Default: 16. */
+  rem?: number;
+  /** Where `allow`'s file patterns start from. `loadConfig` sets it to the config's directory. */
+  root?: string;
   /** Foregrounds whose background can't be told from their names. */
   pairs?: PairConfig[];
 }
@@ -56,7 +85,10 @@ export type Severity = 'error' | 'warning';
 export interface Finding {
   rule: string;
   severity: Severity;
+  /** The custom property, or for component styles the CSS property. */
   property: string;
+  /** For component styles, the value as written. */
+  value?: string;
   message: string;
   file: string;
   line: number;
@@ -84,5 +116,9 @@ export interface Report {
     /** Same in every theme because a theme says so: it sets an alias to the base's value again. */
     restated: number;
     allowed: number;
+    /** Component style declarations a rule had something to say about, good or bad. */
+    styles: { checked: number; errors: number; warnings: number; allowed: number };
   };
+  /** Styles that couldn't be read. */
+  unreadable: { file: string; line: number; reason: string }[];
 }

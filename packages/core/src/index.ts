@@ -4,5 +4,8 @@ export { ThemeResolver, type Resolution } from './resolve.js';
 export { checkThemeStatic, THEME_STATIC } from './rules/theme-static.js';
 export { contrast, isThemeableColor, luminance } from './color.js';
 export { findPairs, type Pairs } from './pairs.js';
+export { checkStyles } from './rules/styles.js';
+export { readStyles, type StyleDeclaration, type Styles } from './styles.js';
+export { DEFAULT_SCALES, measure, scalesOf } from './scales.js';
 export { cssName, loadTokenLayers } from './tokens.js';
 export type * from './types.js';

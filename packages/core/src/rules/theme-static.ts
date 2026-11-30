@@ -1,3 +1,4 @@
+import { isAllowed } from '../allow.js';
 import { contrast, isThemeableColor, luminance } from '../color.js';
 import type { ThemeLayers } from '../css-vars.js';
 import { matchesAny } from '../match.js';
@@ -28,7 +29,10 @@ const isDark = (theme: ThemeConfig) =>
  * static pair, but dark on light like the page it was drawn for. It only looks
  * right in that theme, so it stays an error.
  */
-export function checkThemeStatic(layers: ThemeLayers, config: OffplumbConfig): Report {
+export function checkThemeStatic(
+  layers: ThemeLayers,
+  config: OffplumbConfig,
+): { findings: Finding[]; stats: Omit<Report['stats'], 'styles'> } {
   const [base, ...others] = config.themes;
   if (!base || others.length === 0) {
     throw new Error('theme-static-color needs at least two themes: a base and one override.');
@@ -149,8 +153,7 @@ export function checkThemeStatic(layers: ThemeLayers, config: OffplumbConfig): R
       continue;
     }
     const restatedSteps = restatedOn(name);
-    const allowedNames = allow.map((entry) => entry.name);
-    if ([name, ...restatedSteps].some((step) => matchesAny(step, allowedNames))) {
+    if ([name, ...restatedSteps].some((step) => isAllowed(allow, { rule: THEME_STATIC, name: step }))) {
       allowed++;
       continue;
     }

@@ -1,0 +1,28 @@
+:root {
+  --space-0: 0rem;
+  --space-2: 0.5rem;
+  --space-4: 1rem;
+  --radius-md: 0.5rem;
+  --radius-full: 9999px;
+  --font-size-sm: 0.875rem;
+  --font-weight-semibold: 600;
+  --line-height-normal: 1.5;
+  --duration-fast: 120ms;
+  --easing-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.08);
+  --color-white: #ffffff;
+  --color-gray-100: #f1f5f9;
+  --color-gray-700: #334155;
+  --color-gray-800: #1e293b;
+  --color-gray-200: #e2e8f0;
+  --color-semantic-surface: var(--color-gray-100);
+  --color-semantic-text: var(--color-gray-700);
+  --pf-control-radius: var(--radius-md);
+  --pf-control-gap: var(--space-2);
+  --pf-chip-bg: var(--color-gray-100);
+}
+
+[data-theme='dark'] {
+  --color-semantic-surface: var(--color-gray-800);
+  --color-semantic-text: var(--color-gray-200);
+}

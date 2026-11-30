@@ -17,6 +17,26 @@ const normalize = (selector: string) => selector.replace(/\s+/g, ' ').replace(/"
 
 const IMPORT = /^(?:url\()?\s*['"]?([^'")\s]+)['"]?\s*\)?/;
 
+/** Every custom property a set of CSS files declares, under any selector. */
+export function declaredIn(files: string[]): Set<string> {
+  const names = new Set<string>();
+  const visited = new Set<string>();
+  const visit = (file: string) => {
+    const path = resolve(file);
+    if (visited.has(path) || !existsSync(path)) return;
+    visited.add(path);
+    const root = postcss.parse(readFileSync(path, 'utf8'), { from: path });
+    root.walkAtRules('import', (rule) => {
+      const target = rule.params.match(IMPORT)?.[1];
+      if (target && !/^[a-z]+:/i.test(target)) visit(resolve(dirname(path), target));
+    });
+    root.walkAtRules('property', (rule) => void names.add(rule.params.trim()));
+    root.walkDecls(/^--/, (declaration) => void names.add(declaration.prop));
+  };
+  files.forEach(visit);
+  return names;
+}
+
 /**
  * Reads custom-property declarations from CSS, grouped by theme.
  *
