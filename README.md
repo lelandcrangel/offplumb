@@ -132,19 +132,80 @@ Kept in a file of its own:
 
 Names follow Style Dictionary's `name/kebab`: `color.action.primaryHover` is `--color-action-primary-hover`. Aliases (`{color.gray.100}`), `$ref` within a file, `$extends`, `$root` and color objects are supported. A reference to a missing token, a cycle, or two tokens with one name stops the check and says where. Resolver documents and a `$ref` into another file aren't supported yet.
 
+## For coding agents
+
+`@offplumb/mcp-server` is an MCP server, so an agent can check its own work while it writes. From a clone, after `npm ci && npm run build`:
+
+```sh
+claude mcp add offplumb -- node /path/to/offplumb/packages/mcp-server/dist/bin.js
+```
+
+Or in any client's MCP config:
+
+```json
+{
+  "mcpServers": {
+    "offplumb": {
+      "command": "node",
+      "args": ["/path/to/offplumb/packages/mcp-server/dist/bin.js"]
+    }
+  }
+}
+```
+
+It finds `offplumb.config.json` in the directory it starts in or above it, or takes `--config`. It only reads.
+
+| Tool | What it does |
+| --- | --- |
+| `find_token` | Finds the token for a value, a property or a name |
+| `check_code` | Checks code before it's written to disk |
+| `check_changes` | Checks uncommitted work, or a whole branch |
+| `check_files` | Checks whole files |
+
+## GitHub Action
+
+```yaml
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  offplumb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: lelandcrangel/offplumb@main
+```
+
+It checks what the pull request adds, marks the lines, writes a summary, and fails on errors. It needs no token and no install. There's no tagged release yet, so pin a commit rather than `@main` if you need it to stay put.
+
+| Input | Default | |
+| --- | --- | --- |
+| `config` | `offplumb.config.json` | The config file |
+| `base` | | What to compare with. A pull request is compared with its base and a push with the commit before it. `none` checks everything |
+| `fail-on` | `error` | `error`, `warning` or `never` |
+| `working-directory` | `.` | Where the config is |
+
+Its outputs are `errors`, `warnings` and `report`, the whole report as JSON.
+
 ## Packages
 
 | Package | What it is |
 | --- | --- |
 | `@offplumb/core` | CSS, token and style readers, per-theme resolver, rules |
 | `offplumb` | The CLI |
+| `@offplumb/mcp-server` | The MCP server |
+| `@offplumb/action` | The source of the GitHub Action, bundled into `/action` |
 
 ## Develop
 
 ```sh
 npm install
 npm run build
-npm test
+npm test   # builds first
 npm run check:pitchfork   # runs against ../pitchfork-ui's token sources
 ```
 

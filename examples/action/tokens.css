@@ -1,0 +1,11 @@
+:root {
+  --space-2: 0.5rem;
+  --radius-md: 0.5rem;
+  --gray-100: #f1f5f9;
+  --gray-800: #1e293b;
+  --surface: var(--gray-100);
+}
+
+[data-theme='dark'] {
+  --surface: var(--gray-800);
+}

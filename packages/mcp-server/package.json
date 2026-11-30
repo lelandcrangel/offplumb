@@ -1,0 +1,20 @@
+{
+  "name": "@offplumb/mcp-server",
+  "version": "0.1.0",
+  "description": "Lets coding agents check their own UI against the design system as they write it.",
+  "license": "MIT",
+  "author": "Leland Rangel",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": { "offplumb-mcp": "./dist/bin.js" },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@offplumb/core": "0.1.0",
+    "zod": "^4.0.0"
+  }
+}

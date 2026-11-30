@@ -126,81 +126,94 @@ function jsxStyles(text: string): { property: string; value: string; offset: num
   return found;
 }
 
+/** Reads one file's text into `styles`. */
+function readText(file: string, text: string, styles: Styles) {
+  const lineAt = (offset: number) => text.slice(0, offset).split('\n').length;
+
+  const readCss = (css: string, offset: number, inline = false) => {
+    const firstLine = lineAt(offset) - 1;
+    let root;
+    try {
+      root = postcss.parse(css);
+    } catch (error) {
+      const { line = 1, reason = String(error) } = error as { line?: number; reason?: string };
+      styles.unreadable.push({ file, line: firstLine + line, reason });
+      return;
+    }
+    root.walkAtRules('property', (rule) => void styles.declared.add(rule.params.trim()));
+    root.walkDecls((declaration) => {
+      if (declaration.prop.startsWith('--')) styles.declared.add(declaration.prop);
+      const context: string[] = [];
+      let parent: Container | Document | undefined = declaration.parent;
+      while (parent && parent.type !== 'root') {
+        if (parent.type === 'atrule') {
+          const { name, params } = parent as AtRule;
+          context.push(`${name} ${params}`.trim());
+        }
+        parent = parent.parent as Container | Document | undefined;
+      }
+      styles.declarations.push({
+        property: declaration.prop.startsWith('--') ? declaration.prop : declaration.prop.toLowerCase(),
+        value: declaration.value.trim(),
+        file,
+        line: firstLine + (inline ? 1 : (declaration.source?.start?.line ?? 1)),
+        endLine: firstLine + (inline ? 1 : (declaration.source?.end?.line ?? 1)),
+        context,
+      });
+    });
+  };
+
+  const extension = extname(file);
+  if (extension === '.css') {
+    readCss(text, 0);
+  } else if (SCRIPT.has(extension)) {
+    // Naming a property in quotes is how a script sets one.
+    const code = withoutComments(text);
+    for (const match of code.matchAll(/(['"`])(--[\w-]+)\1/g)) styles.declared.add(match[2]!);
+    for (const { css, offset } of cssTemplates(code)) readCss(css, offset);
+    for (const { property, value, offset } of jsxStyles(code)) {
+      if (property.startsWith('--')) styles.declared.add(property);
+      const line = lineAt(offset);
+      styles.declarations.push({ property, value, file, line, endLine: line, context: [] });
+    }
+  } else {
+    const markup = text.replace(/<!--[\s\S]*?-->/g, blank);
+    for (const block of markup.matchAll(/<style\b([^>]*)>([\s\S]*?)<\/style>/gi)) {
+      const offset = block.index + block[0].indexOf('>') + 1;
+      if (/\blang=["'](?!css|postcss)/.test(block[1]!)) {
+        styles.unreadable.push({ file, line: lineAt(offset), reason: 'only plain CSS is read' });
+      } else readCss(block[2]!, offset);
+    }
+    const outside = markup
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, blank)
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, blank);
+    // `:style`, `[style]` and `style={…}` are code; a plain attribute is CSS.
+    for (const match of outside.matchAll(/(?<![:\w.[-])style=(["'])([^"'{}]*)\1/g)) {
+      readCss(match[2]!, match.index + match[0].indexOf(match[1]!) + 1, true);
+    }
+    for (const match of markup.matchAll(/(['"`])(--[\w-]+)\1/g)) styles.declared.add(match[2]!);
+  }
+}
+
+const empty = (): Styles => ({ declarations: [], declared: new Set(), unreadable: [] });
+
 /**
  * Reads component styles: CSS files, css`…` templates (Lit, Stencil), JSX `style`
  * objects, and `<style>` blocks and `style` attributes in HTML, Vue, Svelte and
  * Astro. A value built at run time can't be read, so it isn't reported on.
  */
 export function readStyles(paths: string[]): Styles {
-  const styles: Styles = { declarations: [], declared: new Set(), unreadable: [] };
+  const styles = empty();
+  for (const file of expand(paths)) readText(file, readFileSync(file, 'utf8'), styles);
+  return styles;
+}
 
-  for (const file of expand(paths)) {
-    const text = readFileSync(file, 'utf8');
-    const lineAt = (offset: number) => text.slice(0, offset).split('\n').length;
-
-    const readCss = (css: string, offset: number, inline = false) => {
-      const firstLine = lineAt(offset) - 1;
-      let root;
-      try {
-        root = postcss.parse(css);
-      } catch (error) {
-        const { line = 1, reason = String(error) } = error as { line?: number; reason?: string };
-        styles.unreadable.push({ file, line: firstLine + line, reason });
-        return;
-      }
-      root.walkAtRules('property', (rule) => void styles.declared.add(rule.params.trim()));
-      root.walkDecls((declaration) => {
-        if (declaration.prop.startsWith('--')) styles.declared.add(declaration.prop);
-        const context: string[] = [];
-        let parent: Container | Document | undefined = declaration.parent;
-        while (parent && parent.type !== 'root') {
-          if (parent.type === 'atrule') {
-            const { name, params } = parent as AtRule;
-            context.push(`${name} ${params}`.trim());
-          }
-          parent = parent.parent as Container | Document | undefined;
-        }
-        styles.declarations.push({
-          property: declaration.prop.startsWith('--') ? declaration.prop : declaration.prop.toLowerCase(),
-          value: declaration.value.trim(),
-          file,
-          line: firstLine + (inline ? 1 : (declaration.source?.start?.line ?? 1)),
-          endLine: firstLine + (inline ? 1 : (declaration.source?.end?.line ?? 1)),
-          context,
-        });
-      });
-    };
-
-    const extension = extname(file);
-    if (extension === '.css') {
-      readCss(text, 0);
-    } else if (SCRIPT.has(extension)) {
-      // Naming a property in quotes is how a script sets one.
-      const code = withoutComments(text);
-      for (const match of code.matchAll(/(['"`])(--[\w-]+)\1/g)) styles.declared.add(match[2]!);
-      for (const { css, offset } of cssTemplates(code)) readCss(css, offset);
-      for (const { property, value, offset } of jsxStyles(code)) {
-        if (property.startsWith('--')) styles.declared.add(property);
-        const line = lineAt(offset);
-        styles.declarations.push({ property, value, file, line, endLine: line, context: [] });
-      }
-    } else {
-      const markup = text.replace(/<!--[\s\S]*?-->/g, blank);
-      for (const block of markup.matchAll(/<style\b([^>]*)>([\s\S]*?)<\/style>/gi)) {
-        const offset = block.index + block[0].indexOf('>') + 1;
-        if (/\blang=["'](?!css|postcss)/.test(block[1]!)) {
-          styles.unreadable.push({ file, line: lineAt(offset), reason: 'only plain CSS is read' });
-        } else readCss(block[2]!, offset);
-      }
-      const outside = markup
-        .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, blank)
-        .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, blank);
-      // `:style`, `[style]` and `style={…}` are code; a plain attribute is CSS.
-      for (const match of outside.matchAll(/(?<![:\w.[-])style=(["'])([^"'{}]*)\1/g)) {
-        readCss(match[2]!, match.index + match[0].indexOf(match[1]!) + 1, true);
-      }
-      for (const match of markup.matchAll(/(['"`])(--[\w-]+)\1/g)) styles.declared.add(match[2]!);
-    }
+/** Reads styles from text. The file's name says which kind it is. */
+export function readStyleText(file: string, text: string): Styles {
+  if (!isStyleFile(file)) {
+    throw new Error(`${file}: styles are read from CSS, JavaScript, TypeScript, HTML, Vue, Svelte and Astro.`);
   }
+  const styles = empty();
+  readText(file, text, styles);
   return styles;
 }

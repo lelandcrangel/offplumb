@@ -5,7 +5,7 @@ import { disk, type FileView } from './files.js';
 import { declaredIn, loadThemeLayers, type ThemeLayers } from './css-vars.js';
 import { checkStyles } from './rules/styles.js';
 import { checkThemeStatic } from './rules/theme-static.js';
-import { readStyles } from './styles.js';
+import { readStyles, readStyleText, type Styles } from './styles.js';
 import { loadTokenLayers } from './tokens.js';
 import type { OffplumbConfig, Report } from './types.js';
 
@@ -53,17 +53,38 @@ function runRules(config: OffplumbConfig, layers: ThemeLayers, before?: { view: 
     const stats = { checked: 0, errors: 0, warnings: 0, allowed: 0 };
     return { findings: themes.findings, stats: { ...themes.stats, styles: stats }, unreadable: [] };
   }
-  const styles = readStyles(config.styles);
+  const styles = projectStyles(config, before);
   // The files that define the tokens are where raw values belong.
   const defining = new Set((config.css ?? []).map((file) => resolve(file)));
   styles.declarations = styles.declarations.filter(({ file }) => !defining.has(file));
-  const css = [...(config.css ?? []), ...config.styles.filter((path) => path.endsWith('.css'))];
-  for (const name of declaredIn(css, before?.view)) styles.declared.add(name);
-  for (const name of before?.removed ?? []) styles.declared.add(name);
   const result = checkStyles(styles, layers, config);
   return {
     findings: [...themes.findings, ...result.findings],
     stats: { ...themes.stats, styles: result.stats },
+    unreadable: styles.unreadable,
+  };
+}
+
+/** The component styles, and every custom property anything in the project declares. */
+function projectStyles(config: OffplumbConfig, before?: { view: FileView; removed: Set<string> }): Styles {
+  const paths = config.styles ?? [];
+  const styles = readStyles(paths);
+  const css = [...(config.css ?? []), ...paths.filter((path) => path.endsWith('.css'))];
+  for (const name of declaredIn(css, before?.view)) styles.declared.add(name);
+  for (const name of before?.removed ?? []) styles.declared.add(name);
+  return styles;
+}
+
+/** Checks component code that may not be written to disk yet. */
+export function checkCode(config: OffplumbConfig, file: string, code: string): Report {
+  const layers = loadLayers(config);
+  const path = resolve(config.root ?? process.cwd(), file);
+  const styles = readStyleText(path, code);
+  for (const name of projectStyles(config).declared) styles.declared.add(name);
+  const { findings, stats } = checkStyles(styles, layers, config);
+  return {
+    findings,
+    stats: { checked: 0, themeAware: 0, consistent: 0, restated: 0, allowed: 0, styles: stats },
     unreadable: styles.unreadable,
   };
 }

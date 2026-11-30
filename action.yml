@@ -1,0 +1,34 @@
+name: Offplumb
+description: Catch design-system drift in a pull request, whether a person or an AI agent wrote it.
+author: Leland Rangel
+branding:
+  icon: crosshair
+  color: gray-dark
+
+inputs:
+  config:
+    description: The config file, from working-directory.
+    default: offplumb.config.json
+  base:
+    description: >-
+      The branch or commit to compare with. By default a pull request is compared with its base, and a push
+      with the commit before it. Use "none" to check everything.
+    default: ''
+  fail-on:
+    description: 'What fails the job: error, warning, or never.'
+    default: error
+  working-directory:
+    description: Where the config is, from the repository's root.
+    default: .
+
+outputs:
+  errors:
+    description: How many errors were found.
+  warnings:
+    description: How many warnings were found.
+  report:
+    description: The whole report as JSON. Left out when it is over about 900 KB.
+
+runs:
+  using: node24
+  main: action/index.cjs

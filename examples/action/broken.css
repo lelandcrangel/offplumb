@@ -1,0 +1,5 @@
+.card {
+  background: #f1f5f9;
+  padding: var(--radius-md);
+  gap: 8px 3px;
+}

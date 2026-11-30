@@ -112,6 +112,11 @@ export class Scales {
     return this.tokens.get(scale) ?? [];
   }
 
+  /** The name patterns of every scale. */
+  all(): Record<ScaleName, string[]> {
+    return this.patterns;
+  }
+
   /** The scales a token is on. */
   of(name: string): ScaleName[] {
     return (Object.keys(this.patterns) as ScaleName[]).filter((scale) =>

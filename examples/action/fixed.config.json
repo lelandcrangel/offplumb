@@ -1,0 +1,8 @@
+{
+  "css": ["tokens.css"],
+  "themes": [
+    { "name": "light", "selector": ":root" },
+    { "name": "dark", "selector": "[data-theme='dark']" }
+  ],
+  "styles": ["fixed.css"]
+}

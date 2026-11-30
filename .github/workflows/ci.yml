@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      # GitHub runs the bundle in the repository, so it has to be the one this source makes.
+      - if: matrix.node == 24
+        name: Check the bundled action is current
+        run: git diff --exit-code -- action
+
+  action:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: A stylesheet that has drifted
+        id: broken
+        uses: ./
+        with:
+          config: examples/action/broken.config.json
+          base: none
+          fail-on: never
+      - name: It is found
+        env:
+          ERRORS: ${{ steps.broken.outputs.errors }}
+          WARNINGS: ${{ steps.broken.outputs.warnings }}
+          REPORT: ${{ steps.broken.outputs.report }}
+        run: |
+          test "$ERRORS" = 3
+          test "$WARNINGS" = 1
+          jq -e '.findings | length == 4' <<< "$REPORT"
+      - name: The same one, fixed
+        uses: ./
+        with:
+          config: examples/action/fixed.config.json
+          base: none
+          fail-on: warning
+      - name: A failure fails
+        id: failing
+        continue-on-error: true
+        uses: ./
+        with:
+          config: examples/action/broken.config.json
+          base: none
+      - run: test "${{ steps.failing.outcome }}" = failure
+
+  # The way a project would use it, on this repository's own pull requests and pushes.
+  diff:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: ./
+        with:
+          config: examples/action/fixed.config.json
