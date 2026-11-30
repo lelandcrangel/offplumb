@@ -5,9 +5,9 @@ Open-source design-system drift checker.
 ## Layout
 
 - npm workspaces, Node ≥ 20, TypeScript (NodeNext, ESM), Vitest.
-- `packages/core` — `css-vars.ts` loads custom properties per theme selector (follows `@import`, skips rules inside `@media`/`@supports`); `resolve.ts` resolves `var()` chains per theme with fallbacks and cycle detection; `color.ts` does luminance and contrast; `pairs.ts` works out which text sits on which background; `rules/` holds one file per rule; `check.ts` runs them.
+- `packages/core` — `css-vars.ts` loads custom properties per theme selector (follows `@import`, skips rules inside `@media`/`@supports`); `tokens.ts` reads DTCG and Style Dictionary JSON into the same layers, writing each alias as the `var()` a build would; `check.ts`'s `loadLayers` puts the CSS over them; `resolve.ts` resolves `var()` chains per theme with fallbacks and cycle detection; `color.ts` does luminance and contrast; `pairs.ts` works out which text sits on which background; `rules/` holds one file per rule; `check.ts` runs them.
 - `packages/cli` — `offplumb check`. Thin; logic belongs in core.
-- `examples/pitchfork-ui` — config that runs against `../pitchfork-ui`'s built tokens. PitchforkUI is the real-world test bed: it is now Web Components and has a hand-rolled ancestor of this rule in `scripts/check-token-modes.mjs`.
+- `examples/pitchfork-ui` — config that runs against `../pitchfork-ui`'s token sources, with no build. Its built CSS gives the same findings. PitchforkUI is the real-world test bed: it is now Web Components and has a hand-rolled ancestor of this rule in `scripts/check-token-modes.mjs`.
 
 ## Commands
 
@@ -25,7 +25,7 @@ npm 10.9 crashes resolving vitest 4's peers (`Cannot read properties of null (re
 ## Roadmap
 
 1. Done: pair-aware `theme-static-color`. A static pair drawn the opposite way around from the base theme (light on dark in a light theme: tooltips) is a warning. One drawn the same way around (the neutral badge, dark on light) is the original bug and stays an error, so never skip a pair just because both halves are static.
-2. Read Style Dictionary / DTCG JSON directly (incl. `$extensions` dark values) as a second input besides CSS.
+2. Done: reads Style Dictionary and DTCG JSON (`tokens`, `valueAt`, per-theme files). Left for when someone needs it: resolver documents and cross-file `$ref`. A value a theme sets again is a warning, with two guards (primitives, full-copy themes) that keep the badge bug an error in builds that repeat every token per theme.
 3. Code rules: raw colors and off-token values in component styles (CSS, Lit/Stencil `css\`\``, inline styles).
 4. Forward-only mode: check only lines a PR adds (`--diff <base>`).
 5. `@offplumb/mcp-server` so agents check their own output; then a GitHub Action.

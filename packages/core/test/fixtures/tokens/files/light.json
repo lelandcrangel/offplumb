@@ -1,0 +1,4 @@
+{
+  "surface": { "$value": "{gray.100}" },
+  "badge": { "$value": "{gray.100}" }
+}

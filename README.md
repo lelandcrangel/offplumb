@@ -17,7 +17,7 @@ A color alias that resolves to the same value in every theme. It used a token, s
   Did you mean --color-semantic-background-disabled?
 ```
 
-It works on CSS custom properties, which is what every token pipeline emits (Style Dictionary, Tokens Studio, Figma variables export) and what every framework consumes (Web Components, React, Angular, Vue).
+It reads CSS custom properties, which is what every token pipeline emits and what every framework consumes (Web Components, React, Angular, Vue). It also reads the design tokens themselves, in DTCG or Style Dictionary JSON, so nothing has to be built first.
 
 ### Static pairs
 
@@ -26,6 +26,10 @@ Some things are meant to look the same in every theme. A tooltip that is light o
 A neutral badge is a static pair too, but dark on light, like the light page it was drawn for. It only looks right there, so it stays an error. The finding names the other half, because moving just one leaves unreadable text.
 
 A pair is told by its names (`--pf-tooltip-text` on `--pf-tooltip-bg`), with a state such as `-hover` falling back to the plain name. List the rest under `pairs`. A pair with a translucent color, or with less than 3:1 contrast, stays an error, and so does a background where any of the text follows the theme.
+
+### Values a theme sets again
+
+When a theme sets an alias to the same thing the base does, as with white text on an action color, someone chose it. That is a warning, and allowing the one token that sets it covers everything that uses it. Two cases don't count: a primitive, which is expected to be the same everywhere, and a theme that is mostly a copy of the base.
 
 ## Usage
 
@@ -55,12 +59,45 @@ node packages/cli/dist/index.js check --config path/to/offplumb.config.json
 ```
 
 - `css` — files declaring tokens and aliases. Relative `@import`s are followed.
+- `tokens` — design-token JSON, as files or directories. Use it with `css`, or instead of it. Where both declare a name, the CSS wins.
+- `tokenPrefix` — the prefix your build puts on token names.
 - `themes` — the first is the base; the rest override it. A theme is dark if its name says so; otherwise set `"scheme": "dark"`.
+  - `selector` — where the CSS declares the theme.
+  - `valueAt` — where each token keeps this theme's value, as a key or a path of keys.
+  - `tokens` — token files that hold this theme's values.
 - `include` — properties to check. Default: every alias (any property whose value uses `var()`).
 - `pairs` — which background a foreground sits on, where the names don't show it. Replaces the names' answer for the foregrounds it matches.
 - `allow` — intentional exceptions. Each needs a `reason`, so it explains itself in review.
 
 Exits `1` when there are errors (warnings don't count), so it can gate CI. `--json` prints a machine-readable report with a health score.
+
+### Token files
+
+Neither token format says how a theme is stored, so the config does. Kept on each token:
+
+```json
+{
+  "tokens": ["src/tokens"],
+  "themes": [
+    { "name": "light" },
+    { "name": "dark", "valueAt": ["$extensions", "mode", "dark"] }
+  ]
+}
+```
+
+Kept in a file of its own:
+
+```json
+{
+  "tokens": ["tokens/primitives.json"],
+  "themes": [
+    { "name": "light", "tokens": ["tokens/light.json"] },
+    { "name": "dark", "tokens": ["tokens/dark.json"] }
+  ]
+}
+```
+
+Names follow Style Dictionary's `name/kebab`: `color.action.primaryHover` is `--color-action-primary-hover`. Aliases (`{color.gray.100}`), `$ref` within a file, `$extends`, `$root` and color objects are supported. A reference to a missing token, a cycle, or two tokens with one name stops the check and says where. Resolver documents and a `$ref` into another file aren't supported yet.
 
 ## Packages
 
@@ -75,7 +112,7 @@ Exits `1` when there are errors (warnings don't count), so it can gate CI. `--js
 npm install
 npm run build
 npm test
-npm run check:pitchfork   # runs against ../pitchfork-ui's built tokens
+npm run check:pitchfork   # runs against ../pitchfork-ui's token sources
 ```
 
 ## License

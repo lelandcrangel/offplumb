@@ -62,6 +62,32 @@ export function checkThemeStatic(layers: ThemeLayers, config: OffplumbConfig): R
   const changes = (values: Record<string, string>) =>
     new Set(Object.values(values)).size > 1;
 
+  // A theme that repeats most of the base is a full copy, so repeating one more says nothing.
+  const isSame = (theme: string, name: string) =>
+    layers.get(theme)!.get(name)?.value === layers.get(base.name)!.get(name)?.value;
+  const isCopy = new Map(
+    others.map(({ name }) => {
+      const set = [...layers.get(name)!.keys()];
+      return [name, set.filter((property) => isSame(name, property)).length > set.length / 2];
+    }),
+  );
+  /**
+   * The aliases on the way that another theme sets to what they already were. That
+   * reached the layer where themes differ, and someone chose not to. Only aliases
+   * count: a primitive is expected to be the same everywhere.
+   */
+  const restatedOn = (name: string) => [
+    ...new Set(
+      others
+        .filter((theme) => !isCopy.get(theme.name))
+        .flatMap((theme) =>
+          resolver
+            .resolve(name, theme.name)
+            .chain.filter((step) => layers.get(theme.name)!.get(step)?.value.includes('var(')),
+        ),
+    ),
+  ];
+
   const pairs = findPairs(names, config.pairs);
   const isStaticColor = (name: string) => {
     const values = valuesOf(name);
@@ -108,6 +134,7 @@ export function checkThemeStatic(layers: ThemeLayers, config: OffplumbConfig): R
   let checked = 0;
   let themeAware = 0;
   let consistent = 0;
+  let restated = 0;
   let allowed = 0;
 
   for (const name of [...names].sort()) {
@@ -121,30 +148,39 @@ export function checkThemeStatic(layers: ThemeLayers, config: OffplumbConfig): R
       themeAware++;
       continue;
     }
-    if (matchesAny(name, allow.map((entry) => entry.name))) {
+    const restatedSteps = restatedOn(name);
+    const allowedNames = allow.map((entry) => entry.name);
+    if ([name, ...restatedSteps].some((step) => matchesAny(step, allowedNames))) {
       allowed++;
       continue;
     }
 
     const { consistent: isConsistent, pairedWith } = pairing(name);
+    const isRestated = !isConsistent && restatedSteps.length > 0;
     if (isConsistent) consistent++;
+    else if (isRestated) restated++;
 
     const declaration = resolver.declaration(name, base.name)!;
     const chain = [name, ...resolver.resolve(name, base.name).chain.filter((step) => step !== name)];
     const suggestions = (themeAwareByValue.get(baseValue.toLowerCase()) ?? [])
       .sort((a, b) => Number(b.includes('semantic')) - Number(a.includes('semantic')))
       .slice(0, 3);
+    const setAgain = restatedSteps.at(-1);
     const otherNames = others.map((theme) => theme.name).join(' or ');
 
     findings.push({
       rule: THEME_STATIC,
-      severity: isConsistent ? 'warning' : 'error',
+      severity: isConsistent || isRestated ? 'warning' : 'error',
       property: name,
       message: isConsistent
         ? `${name} is ${baseValue} in every theme, and so is ${pairedWith.join(', ')}, its other ` +
           `half. ${isDark(base) ? 'Dark on light in a dark theme' : 'Light on dark in a light theme'} ` +
           `looks like a deliberate inversion that stays readable everywhere. If it is, add it to ` +
           `"allow" with a reason; if not, move both halves to semantic tokens together.`
+        : isRestated
+        ? `${name} is ${baseValue} in every theme, because ${setAgain === name ? 'it' : setAgain} is set ` +
+          `again in ${otherNames} and comes to the same value. That looks like a decision. If it ` +
+          `is, add ${setAgain} to "allow" with a reason; if not, give it its own value there.`
         : `${name} is ${baseValue} in every theme. Its chain (${chain.join(' → ')}) never ` +
           `reaches a token that ${otherNames} overrides, so it can't follow the theme.` +
           (suggestions.length ? ` Did you mean ${suggestions.join(' or ')}?` : '') +
@@ -157,8 +193,9 @@ export function checkThemeStatic(layers: ThemeLayers, config: OffplumbConfig): R
       chain,
       suggestions,
       pairedWith,
+      restated: restatedSteps,
     });
   }
 
-  return { findings, stats: { checked, themeAware, consistent, allowed } };
+  return { findings, stats: { checked, themeAware, consistent, restated, allowed } };
 }

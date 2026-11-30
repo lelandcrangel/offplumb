@@ -1,0 +1,10 @@
+{
+  "color": {
+    "gray": {
+      "100": { "value": "#f1f5f9", "comment": "Cards" },
+      "800": { "value": "#1e293b" }
+    },
+    "surface": { "value": "{color.gray.100.value}", "darkValue": "{color.gray.800.value}" },
+    "badge": { "value": "{color.gray.100.value}" }
+  }
+}

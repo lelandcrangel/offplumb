@@ -1,7 +1,15 @@
 /** A theme is a selector whose custom-property declarations override the base theme's. */
 export interface ThemeConfig {
   name: string;
-  selector: string;
+  /** Where `css` declares it, e.g. `[data-theme='dark']`. */
+  selector?: string;
+  /**
+   * Where a token in `tokens` keeps this theme's value, as a key or a path of keys:
+   * `["$extensions", "mode", "dark"]`.
+   */
+  valueAt?: string | string[];
+  /** Token files that hold this theme's values. */
+  tokens?: string[];
   /** Whether its pages are light or dark. Default: dark if the name says so, else light. */
   scheme?: 'light' | 'dark';
 }
@@ -23,7 +31,14 @@ export interface AllowEntry {
 
 export interface OffplumbConfig {
   /** CSS files that declare the tokens and aliases. `@import`s are followed. */
-  css: string[];
+  css?: string[];
+  /**
+   * Design-token JSON, as files or directories: DTCG or Style Dictionary. Where `css`
+   * declares the same name, the CSS wins.
+   */
+  tokens?: string[];
+  /** The prefix the build puts on every token's name. */
+  tokenPrefix?: string;
   /** The first theme is the base; every other theme inherits from it and overrides. */
   themes: ThemeConfig[];
   /**
@@ -53,6 +68,8 @@ export interface Finding {
   suggestions: string[];
   /** The static foregrounds or backgrounds it's paired with. */
   pairedWith: string[];
+  /** The aliases on the way that a theme sets again, to the same thing. */
+  restated: string[];
 }
 
 export interface Report {
@@ -64,6 +81,8 @@ export interface Report {
     themeAware: number;
     /** Same in every theme, but with their foreground or background, as one inverted pair. */
     consistent: number;
+    /** Same in every theme because a theme says so: it sets an alias to the base's value again. */
+    restated: number;
     allowed: number;
   };
 }

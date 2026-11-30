@@ -1,8 +1,13 @@
 {
-  "css": ["../../../pitchfork-ui/packages/tokens/dist/css/theme.css"],
+  "tokens": ["../../../pitchfork-ui/packages/tokens/src/tokens"],
+  "css": ["../../../pitchfork-ui/packages/tokens/src/theme.css"],
   "themes": [
     { "name": "light", "selector": ":root" },
-    { "name": "dark", "selector": "[data-theme='dark']" }
+    {
+      "name": "dark",
+      "selector": "[data-theme='dark']",
+      "valueAt": ["$extensions", "pitchfork.dark"]
+    }
   ],
   "include": ["--pf-*"],
   "pairs": [{ "foreground": "--pf-code-snippet-*", "background": "--pf-code-snippet-bg" }],

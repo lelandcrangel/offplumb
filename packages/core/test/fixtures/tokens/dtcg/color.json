@@ -1,0 +1,50 @@
+{
+  "color": {
+    "base": { "white": { "$value": "#ffffff", "$type": "color" } },
+    "gray": {
+      "$type": "color",
+      "100": { "$value": { "colorSpace": "srgb", "components": [0.9451, 0.9608, 0.9765] } },
+      "700": { "$value": "#334155" },
+      "800": { "$value": "#1e293b" },
+      "200": { "$value": "#e2e8f0" }
+    },
+    "semantic": {
+      "backgroundDisabled": {
+        "$value": "{color.gray.100}",
+        "$extensions": { "pitchfork.dark": "{color.gray.800}" }
+      },
+      "textMuted": {
+        "$value": "{color.gray.700}",
+        "$extensions": { "pitchfork.dark": "{color.gray.200}" }
+      },
+      // Set again in dark, to the same white: a decision, not an oversight.
+      "actionText": {
+        "$value": "{color.base.white}",
+        "$extensions": { "pitchfork.dark": "{color.base.white}" }
+      }
+    },
+    "badge": {
+      "neutral": {
+        "background": { "$value": "{color.gray.100}" },
+        "foreground": { "$ref": "#/color/gray/700" }
+      },
+      "fixed": {
+        "background": { "$value": "{color.semantic.backgroundDisabled}" },
+        "foreground": { "$value": "{color.semantic.textMuted}" }
+      }
+    },
+    "button": { "text": { "$value": "{color.semantic.actionText}" } }
+  },
+  "shadow": {
+    "sm": {
+      "$type": "shadow",
+      "$value": {
+        "color": "rgb(15 23 42 / 8%)",
+        "offsetX": { "value": 0, "unit": "px" },
+        "offsetY": { "value": 1, "unit": "px" },
+        "blur": "{size.sm}"
+      }
+    },
+  },
+  "size": { "sm": { "$type": "dimension", "$value": { "value": 2, "unit": "px" } } }
+}

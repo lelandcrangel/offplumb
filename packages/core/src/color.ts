@@ -9,7 +9,56 @@ export function isThemeableColor(value: string): boolean {
   const trimmed = value.trim();
   if (THEME_NEUTRAL.has(trimmed.toLowerCase())) return false;
   if (/^light-dark\(/i.test(trimmed)) return false; // switches with color-scheme on its own
-  return HEX.test(trimmed) || COLOR_FUNCTION.test(trimmed);
+  return HEX.test(trimmed) || (COLOR_FUNCTION.test(trimmed) && isOneCall(trimmed));
+}
+
+/** True when the first call closes at the end, so `rgb(0 0 0) 0 1px 2px` isn't a color. */
+function isOneCall(value: string): boolean {
+  let depth = 0;
+  for (let index = value.indexOf('('); index < value.length; index++) {
+    if (value[index] === '(') depth++;
+    else if (value[index] === ')' && --depth === 0) return index === value.length - 1;
+  }
+  return false;
+}
+
+interface ColorObject {
+  colorSpace: string;
+  components: unknown[];
+  alpha?: unknown;
+}
+
+/** The DTCG color module's object form. */
+export function isColorObject(value: unknown): value is ColorObject {
+  const object = value as Partial<ColorObject> | null;
+  return typeof object?.colorSpace === 'string' && Array.isArray(object.components);
+}
+
+/** Writes a DTCG color as CSS: hex when it's plain sRGB, which is how people know it. */
+export function cssColor({ colorSpace, components, alpha = 1 }: ColorObject): string {
+  const parts = components.map((part) => (typeof part === 'number' ? part : 'none'));
+  const suffix = alpha === 1 ? '' : ` / ${String(alpha)}`;
+  const call = (name: string, values: unknown[]) => `${name}(${values.join(' ')}${suffix})`;
+  const percent = (part: unknown) => (typeof part === 'number' ? `${part}%` : part);
+
+  switch (colorSpace) {
+    case 'srgb': {
+      const bytes = parts.map((part) => (typeof part === 'number' ? Math.round(part * 255) : part));
+      const inGamut = bytes.every((byte) => typeof byte === 'number' && byte >= 0 && byte <= 255);
+      if (!inGamut || alpha !== 1) return call('rgb', bytes);
+      return `#${bytes.map((byte) => byte.toString(16).padStart(2, '0')).join('')}`;
+    }
+    case 'hsl':
+    case 'hwb':
+      return call(colorSpace, [parts[0], percent(parts[1]), percent(parts[2])]);
+    case 'lab':
+    case 'lch':
+    case 'oklab':
+    case 'oklch':
+      return call(colorSpace, parts);
+    default:
+      return call('color', [colorSpace, ...parts]);
+  }
 }
 
 type LinearRgb = [red: number, green: number, blue: number];

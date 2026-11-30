@@ -26,7 +26,7 @@ const IMPORT = /^(?:url\()?\s*['"]?([^'")\s]+)['"]?\s*\)?/;
  */
 export function loadThemeLayers(files: string[], themes: ThemeConfig[]): ThemeLayers {
   const layers: ThemeLayers = new Map(themes.map((theme) => [theme.name, new Map()]));
-  const bySelector = new Map(themes.map((theme) => [normalize(theme.selector), theme.name]));
+  const bySelector = new Map(themes.flatMap((theme) => (theme.selector ? [[normalize(theme.selector), theme.name] as const] : [])));
   const visited = new Set<string>();
 
   const visit = (file: string) => {
