@@ -182,6 +182,11 @@ export class Diff {
     return false;
   }
 
+  /** The files that changed and are still there, as full paths. */
+  changed(): string[] {
+    return [...this.before.keys()].filter((file) => disk.exists(file)).sort();
+  }
+
   private changes(file: string): FileChanges {
     let changes = this.files.get(file);
     if (!changes) {
@@ -287,6 +292,12 @@ export function readDiff(directory: string, base: string): Diff {
   return diff;
 }
 
+/** The changed files that are among these files and directories, which is what a check covers. */
+export function coveredBy(diff: Diff, sources: string[]): string[] {
+  const places = sources.map(real);
+  return diff.changed().filter((file) => places.some((place) => file === place || file.startsWith(`${place}/`)));
+}
+
 /** The files git ignores or that are outside its repository, so a diff never shows them. */
 export function invisibleTo(diff: Diff, files: string[]): string[] {
   return files.filter((file) => {
@@ -365,6 +376,11 @@ export function onlyChanged(
   return {
     ...report,
     findings,
-    diff: { base: diff.base, elsewhere: report.findings.length - findings.length, untracked: [] },
+    diff: {
+      base: diff.base,
+      elsewhere: report.findings.length - findings.length,
+      untracked: [],
+      files: [],
+    },
   };
 }

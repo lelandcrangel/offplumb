@@ -1,0 +1,25 @@
+@import './tokens.css';
+
+:root {
+  --color-semantic-track: var(--color-gray-200);
+
+  /* The track is its own color in light, and the card's in dark. */
+  --pf-meter-bg: var(--color-semantic-background-disabled);
+  --pf-meter-track-bg: var(--color-semantic-track);
+  --pf-meter-bg-hover: var(--color-semantic-track);
+
+  /* Apart in both. */
+  --pf-panel-bg: var(--color-semantic-background-disabled);
+  --pf-panel-row-bg: var(--color-semantic-status-success-background);
+
+  /* The same in both, which is a decision. */
+  --pf-list-bg: var(--color-semantic-background-disabled);
+  --pf-list-item-bg: var(--color-semantic-background-disabled);
+
+  /* Not one on the other. */
+  --pf-metered-bg: var(--color-semantic-track);
+}
+
+[data-theme='dark'] {
+  --color-semantic-track: var(--color-gray-800);
+}

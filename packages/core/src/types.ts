@@ -133,6 +133,8 @@ export interface Report {
     base: string;
     /** Findings the diff has nothing to do with. */
     elsewhere: number;
+    /** The changed files that were checked. */
+    files: string[];
     /** Files git doesn't track, whose changes a diff can't show. */
     untracked: string[];
     /** Why the tokens at the base couldn't be read, if they couldn't. */

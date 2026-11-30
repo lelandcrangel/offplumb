@@ -1,6 +1,7 @@
 import { colorKey, isThemeableColor } from './color.js';
 import { loadLayers } from './check.js';
-import { matches } from './match.js';
+import { matches, matchesAny } from './match.js';
+import { roleOfProperty, roleOfToken, stateOfToken, suits } from './roles.js';
 import { ThemeResolver } from './resolve.js';
 import { Scales, scalesOf } from './scales.js';
 import { NAMED_COLORS } from './named-colors.js';
@@ -24,6 +25,8 @@ export interface TokenMatch {
   followsTheme: boolean;
   /** False when nothing has the value asked for and this is only the nearest. */
   exact: boolean;
+  /** Why its name says it's for something else, if it does: `a border token`. */
+  misfit?: string;
 }
 
 /** Finds the tokens that fit a value, a property or a name, the best first. */
@@ -34,16 +37,29 @@ export function findTokens(config: OffplumbConfig, query: TokenQuery): TokenMatc
   const names = [...new Set([...layers.values()].flatMap((layer) => [...layer.keys()]))];
   const scales = new Scales(names, resolver, base, config.scales, config.rem);
 
+  const role = query.property ? roleOfProperty(query.property) : undefined;
+  const state = query.property?.startsWith('--') ? stateOfToken(query.property) : undefined;
+  const isColor = (name: string) => isThemeableColor(resolver.resolve(name, base).value);
+
   const describe = (name: string, exact: boolean): TokenMatch => {
     const values = Object.fromEntries(
       config.themes.map((theme) => [theme.name, resolver.resolve(name, theme.name).value]),
     );
+    const own = roleOfToken(name);
+    const ownState = stateOfToken(name);
+    const misfit =
+      role && own && own !== role && isColor(name)
+        ? `a ${own} token`
+        : query.property && ownState && ownState !== state
+          ? `for the ${ownState} state`
+          : undefined;
     return {
       name,
       values,
       scales: scales.of(name),
       followsTheme: new Set(Object.values(values)).size > 1,
       exact,
+      misfit,
     };
   };
 
@@ -52,7 +68,9 @@ export function findTokens(config: OffplumbConfig, query: TokenQuery): TokenMatc
   const named = (name: string) => {
     if (!search) return true;
     const lower = name.toLowerCase();
-    return search.includes('*') ? matches(lower, search) : lower.includes(search);
+    // Names start with dashes, which nobody types: `size-*` means any name with that in it.
+    if (!search.includes('*')) return lower.includes(search);
+    return matches(lower, search.startsWith('--') || search.startsWith('*') ? search : `*${search}`);
   };
 
   let found: TokenMatch[];
@@ -66,7 +84,7 @@ export function findTokens(config: OffplumbConfig, query: TokenQuery): TokenMatc
       })
       .map((name) => describe(name, true));
   } else if (value) {
-    const on = wanted.length ? wanted : (Object.keys(scales.all()) as ScaleName[]);
+    const on = query.property ? wanted : (Object.keys(scales.all()) as ScaleName[]);
     found = on.flatMap((scale) => scales.matching(scale, value).map((token) => describe(token.name, true)));
     if (found.length === 0) {
       found = wanted.flatMap((scale) => {
@@ -74,14 +92,21 @@ export function findTokens(config: OffplumbConfig, query: TokenQuery): TokenMatc
         return near ? [describe(near.name, false)] : [];
       });
     }
-  } else if (wanted.length) {
+  } else if (role) {
+    found = names.filter(isColor).map((name) => describe(name, true));
+  } else if (query.property) {
     found = wanted.flatMap((scale) => scales.on(scale).map((token) => describe(token.name, true)));
   } else {
     found = names.map((name) => describe(name, true));
   }
 
+  // A component's alias is its own, so a token anything can use comes before it.
+  const isAlias = (name: string) => !!config.include?.length && matchesAny(name, config.include);
   const rank = (match: TokenMatch) =>
-    Number(match.followsTheme) * 2 + Number(match.name.includes('semantic'));
+    suits(match.name, role, state) * 2 +
+    Number(match.followsTheme) * 2 +
+    Number(match.name.includes('semantic')) -
+    Number(isAlias(match.name)) * 20;
   const seen = new Set<string>();
   return found
     .filter((match) => named(match.name) && !seen.has(match.name) && seen.add(match.name))

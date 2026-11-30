@@ -3,6 +3,7 @@ import { contrast, isThemeableColor, luminance } from '../color.js';
 import type { ThemeLayers } from '../css-vars.js';
 import { matchesAny } from '../match.js';
 import { findPairs } from '../pairs.js';
+import { roleOfToken, stateOfToken, suits } from '../roles.js';
 import { ThemeResolver } from '../resolve.js';
 import type { OffplumbConfig, Finding, Report, ThemeConfig } from '../types.js';
 
@@ -165,8 +166,12 @@ export function checkThemeStatic(
 
     const declaration = resolver.declaration(name, base.name)!;
     const chain = [name, ...resolver.resolve(name, base.name).chain.filter((step) => step !== name)];
+    const role = roleOfToken(name);
+    const state = stateOfToken(name);
+    const rank = (token: string) => suits(token, role, state) * 2 + Number(token.includes('semantic'));
     const suggestions = (themeAwareByValue.get(baseValue.toLowerCase()) ?? [])
-      .sort((a, b) => Number(b.includes('semantic')) - Number(a.includes('semantic')))
+      .filter((token) => suits(token, role, state) >= 0)
+      .sort((a, b) => rank(b) - rank(a))
       .slice(0, 3);
     const setAgain = restatedSteps.at(-1);
     const otherNames = others.map((theme) => theme.name).join(' or ');

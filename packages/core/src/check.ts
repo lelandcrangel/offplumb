@@ -1,9 +1,10 @@
 import { dirname, resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
-import { invisibleTo, onlyChanged, readDiff, type Before } from './diff.js';
+import { coveredBy, invisibleTo, onlyChanged, readDiff, type Before } from './diff.js';
 import { disk, type FileView } from './files.js';
 import { declaredIn, loadThemeLayers, type ThemeLayers } from './css-vars.js';
 import { checkStyles } from './rules/styles.js';
+import { checkThemeCollapse } from './rules/theme-collapse.js';
 import { checkThemeStatic } from './rules/theme-static.js';
 import { readStyles, readStyleText, type Styles } from './styles.js';
 import { loadTokenLayers } from './tokens.js';
@@ -39,15 +40,21 @@ export function check(config: OffplumbConfig, options: CheckOptions = {}): Repor
     ...(config.styles ?? []),
   ];
   changed.diff!.untracked = invisibleTo(diff, sources);
+  changed.diff!.files = coveredBy(diff, sources);
   if (baseUnreadable) changed.diff!.baseUnreadable = baseUnreadable;
   return changed;
+}
+
+function themeRules(layers: ThemeLayers, config: OffplumbConfig) {
+  const { findings, stats } = checkThemeStatic(layers, config);
+  return { findings: [...findings, ...checkThemeCollapse(layers, config)], stats };
 }
 
 /** With a diff, checks as if it hadn't happened to the tokens. */
 function runRules(config: OffplumbConfig, layers: ThemeLayers, before?: { view: FileView; removed: Set<string> }): Report {
   const themes =
     config.themes.length > 1
-      ? checkThemeStatic(layers, config)
+      ? themeRules(layers, config)
       : { findings: [], stats: { checked: 0, themeAware: 0, consistent: 0, restated: 0, allowed: 0 } };
   if (!config.styles?.length) {
     const stats = { checked: 0, errors: 0, warnings: 0, allowed: 0 };

@@ -5,7 +5,7 @@ Open-source design-system drift checker.
 ## Layout
 
 - npm workspaces, Node ≥ 20, TypeScript (NodeNext, ESM), Vitest.
-- `packages/core` — `css-vars.ts` loads custom properties per theme selector (follows `@import`, skips rules inside `@media`/`@supports`); `tokens.ts` reads DTCG and Style Dictionary JSON into the same layers, writing each alias as the `var()` a build would; `diff.ts` reads a git diff and the files as they were (`files.ts` is the view both loaders read through); `check.ts`'s `loadLayers` puts the CSS over them; `resolve.ts` resolves `var()` chains per theme with fallbacks and cycle detection; `color.ts` does luminance and contrast; `pairs.ts` works out which text sits on which background; `styles.ts` reads component styles; `scales.ts` knows which tokens are on which scale and which properties take them; `rules/theme-static.ts` checks the aliases and `rules/styles.ts` the components; `check.ts` runs them.
+- `packages/core` — `css-vars.ts` loads custom properties per theme selector (follows `@import`, skips rules inside `@media`/`@supports`); `tokens.ts` reads DTCG and Style Dictionary JSON into the same layers, writing each alias as the `var()` a build would; `diff.ts` reads a git diff and the files as they were (`files.ts` is the view both loaders read through); `check.ts`'s `loadLayers` puts the CSS over them; `resolve.ts` resolves `var()` chains per theme with fallbacks and cycle detection; `color.ts` does luminance and contrast; `pairs.ts` works out which text sits on which background; `styles.ts` reads component styles; `scales.ts` knows which tokens are on which scale and which properties take them; `roles.ts` says what a color is for from its name, for ranking suggestions; `rules/theme-static.ts` and `rules/theme-collapse.ts` check the aliases and `rules/styles.ts` the components; `check.ts` runs them.
 - `packages/cli` — `offplumb check`. Thin; logic belongs in core.
 - `packages/mcp-server` — MCP over stdio; `createServer` is the server without a transport. `packages/action` — the GitHub Action's source, bundled into `/action`. `examples/action` is what CI runs it on.
 - `examples/pitchfork-ui` — config that runs against `../pitchfork-ui`'s token sources, with no build. Its built CSS gives the same findings. PitchforkUI is the real-world test bed: it is now Web Components and has a hand-rolled ancestor of this rule in `scripts/check-token-modes.mjs`.
@@ -22,6 +22,10 @@ npm 10.9 crashes resolving vitest 4's peers (`Cannot read properties of null (re
 - Messages say what's wrong, why it matters, and what to use instead, in one plain paragraph.
 - American English in code, messages and docs (color, not colour).
 - Exceptions go in `allow` with a required `reason`.
+
+## Testing the MCP server
+
+Run it with real agents, not only a client: give the same task to some with it and some without, and compare what they wrote, in every theme. The first time (2026-11-30) the agents with it did worse: `find_token` ranked by value, so one put a track on a card in the same dark color. That is where `roles.ts` and `theme-collapse` come from. A rule that a token's role must fit its property was tried then and left out: 38 hits on PitchforkUI, nearly all fine.
 
 ## Roadmap
 

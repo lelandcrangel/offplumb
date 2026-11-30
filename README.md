@@ -31,6 +31,14 @@ A pair is told by its names (`--pf-tooltip-text` on `--pf-tooltip-bg`), with a s
 
 When a theme sets an alias to the same thing the base does, as with white text on an action color, someone chose it. That is a warning, and allowing the one token that sets it covers everything that uses it. Two cases don't count: a primitive, which is expected to be the same everywhere, and a theme that is mostly a copy of the base.
 
+## `theme-collapse`
+
+Two of a component's backgrounds that are told apart in one theme and are the same color in another: a meter's track that becomes its card's color in dark mode, or a hover that becomes the resting color. Both follow the theme, so each is fine alone. It happens when a token is picked for its value in one theme. A part lost on its container is an error, and a state that can't be seen is a warning. Which background sits on which comes from the names: `--pf-meter-track-bg` is on `--pf-meter-bg`.
+
+## Suggestions
+
+A suggested token has the right value and a name that fits. A border token with a background's color is left out, and so is one for a state such as `disabled`: they match today, and may not in the next theme.
+
 ## Rules for component styles
 
 List your components under `styles` and their values are checked against the tokens: CSS files, `` css`…` `` templates (Lit, Stencil), JSX `style` objects, and styles in HTML, Vue, Svelte and Astro.

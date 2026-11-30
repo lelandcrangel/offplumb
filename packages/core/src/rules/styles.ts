@@ -5,6 +5,7 @@ import { colorKey, isThemeableColor } from '../color.js';
 import type { ThemeLayers } from '../css-vars.js';
 import { NAMED_COLORS } from '../named-colors.js';
 import { ThemeResolver } from '../resolve.js';
+import { roleOfProperty, roleOfToken, stateOfToken, suits, type Role } from '../roles.js';
 import { measure, SCALE_LABEL, Scales, scalesOf } from '../scales.js';
 import type { StyleDeclaration, Styles } from '../styles.js';
 import type { Finding, OffplumbConfig, Report, ScaleName, Severity } from '../types.js';
@@ -73,10 +74,24 @@ export function checkStyles(
     const key = colorKey(value);
     byColor.set(key, [...(byColor.get(key) ?? []), name]);
   }
-  const rank = (name: string) => Number(moves(name)) * 2 + Number(name.includes('semantic'));
-  const tokensFor = (color: string) =>
-    (byColor.get(colorKey(color)) ?? []).sort((a, b) => rank(b) - rank(a)).slice(0, 3);
-  const themedFor = (color: string) => tokensFor(color).filter(moves);
+  const rank = (name: string, role?: Role) =>
+    suits(name, role) * 2 + Number(moves(name)) * 2 + Number(name.includes('semantic'));
+  const colored = (color: string) => byColor.get(colorKey(color)) ?? [];
+  /** The tokens with this color that are for this, the best first. */
+  const tokensFor = (color: string, role?: Role) =>
+    colored(color)
+      .filter((name) => suits(name, role) >= 0)
+      .sort((a, b) => rank(b, role) - rank(a, role));
+  const themedFor = (color: string, role?: Role) => tokensFor(color, role).filter(moves);
+  /** A token with the color that's for something else, to say why it isn't the answer. */
+  const misfit = (color: string, role?: Role) => {
+    const name = colored(color).filter(moves).sort((a, b) => rank(b) - rank(a))[0];
+    if (!name) return '';
+    const own = roleOfToken(name);
+    const state = stateOfToken(name);
+    const why = own && role && own !== role ? `a ${own} token` : state ? `for the ${state} state` : '';
+    return why && ` ${name} has the same value today, but it's ${why}.`;
+  };
 
   const known = (name: string) => names.has(name) || styles.declared.has(name);
 
@@ -156,15 +171,20 @@ export function checkStyles(
     if (COLOR_PROPERTY.test(property) || property.startsWith('--')) {
       const flagRaw = (written: string) => {
         if (!isThemeableColor(written) && !NAMED_COLORS.has(written.toLowerCase())) return;
-        const themed = themedFor(written);
-        const any = themed.length ? themed : tokensFor(written);
+        const role = roleOfProperty(property);
+        const themed = themedFor(written, role);
+        const any = (themed.length ? themed : tokensFor(written, role)).slice(0, 3);
         report(
           RAW_COLOR,
           'error',
           written,
           `${property} has the color ${written} written in, so it can't follow the theme or a ` +
             `change to the palette. ` +
-            (any.length ? `The same color is ${either(any)}.` : `No token has this color.`),
+            (any.length
+              ? `The same color is ${either(any)}.`
+              : colored(written).length
+                ? `No ${role ? `${role} ` : ''}token that follows the theme has this color.${misfit(written, role)}`
+                : `No token has this color.`),
           { suggestions: any },
         );
       };
@@ -192,13 +212,14 @@ export function checkStyles(
           if (!isPrimitive(name) || moves(name)) continue;
           const color = resolver.resolve(name, base).value;
           if (!isThemeableColor(color)) continue;
-          const themed = themedFor(color).filter((token) => token !== name);
+          const role = roleOfProperty(property);
+          const themed = themedFor(color, role).filter((token) => token !== name).slice(0, 3);
           report(
             PRIMITIVE_COLOR,
             'error',
             `var(${name})`,
             `${property} uses ${name} directly. It is ${color} in every theme, so this can't follow ` +
-              `the theme.` + (themed.length ? ` Did you mean ${either(themed)}?` : ''),
+              `the theme.` + (themed.length ? ` Did you mean ${either(themed)}?` : misfit(color, role)),
             { suggestions: themed, values: valuesOf(name), chain: [name] },
             name,
           );

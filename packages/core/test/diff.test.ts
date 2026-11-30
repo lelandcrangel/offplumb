@@ -68,7 +68,7 @@ describe('--diff, on the lines that changed', () => {
   it('reports nothing when nothing changed, and counts what it left out', () => {
     const report = run();
     expect(report.findings).toEqual([]);
-    expect(report.diff).toEqual({ base: 'main', elsewhere: 3, untracked: [] });
+    expect(report.diff).toEqual({ base: 'main', elsewhere: 3, untracked: [], files: [] });
   });
 
   it('reports what a new line adds, and not what was there', () => {
@@ -99,6 +99,14 @@ describe('--diff, on the lines that changed', () => {
     expect(found()).toEqual([[1, 'raw-color', '#333333']]);
     commit();
     expect(found()).toEqual([[1, 'raw-color', '#333333']]);
+  });
+
+  it('lists the changed files it covers', () => {
+    write('src/new.css', '.new { top: 0 }\n');
+    write('README.md', 'Not a style.\n');
+    write('src/badge.css', BADGE.replace('#111111', '#222222'));
+    const names = run().diff!.files.map((file) => file.split('/').slice(-2).join('/'));
+    expect(names).toEqual(['src/badge.css', 'src/new.css']);
   });
 
   it('does not count reindenting', () => {

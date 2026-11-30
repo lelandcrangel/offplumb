@@ -64,7 +64,7 @@ describe('theme-static-color, from token JSON', () => {
       '--pf-badge-neutral-foreground',
     ]);
     expect(report.findings[0]!.file).toBe(fixture('aliases.css'));
-    expect(report.findings[0]!.suggestions[0]).toBe('--color-semantic-background-disabled');
+    expect(report.findings[0]!.suggestions).toContain('--color-semantic-background-disabled');
   });
 
   it('reads the older Style Dictionary format', () => {

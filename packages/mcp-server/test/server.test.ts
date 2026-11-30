@@ -110,7 +110,7 @@ describe('the server', () => {
 describe('check_code', () => {
   it('checks code that is not on disk', async () => {
     const { text } = await call('check_code', {
-      code: '.badge {\n  color: #f1f5f9;\n  padding: var(--radius-md) 8px;\n}\n',
+      code: '.badge {\n  background: #f1f5f9;\n  padding: var(--radius-md) 8px;\n}\n',
       path: 'src/badge.css',
     });
     expect(text).toContain('3 errors, 0 warnings.');
@@ -153,9 +153,10 @@ describe('check_code', () => {
 
 describe('check_changes', () => {
   it('reports uncommitted work and leaves the rest alone', async () => {
-    expect((await call('check_changes')).text).toContain('No drift in what changed since HEAD.');
+    expect((await call('check_changes')).text).toContain('Nothing the config covers has changed since HEAD.');
     write('src/new.css', '.new { gap: 8px }\n');
     const { text } = await call('check_changes');
+    expect(text).toContain('Checked 1 changed file, new ones included: src/new.css.');
     expect(text).toContain('src/new.css:1');
     expect(text).not.toContain('old.css');
     expect(text).toContain('1 other finding not from this change. Leave them alone.');
@@ -208,22 +209,61 @@ describe('find_token', () => {
       'var(--radius-md): 0.5rem (radius)',
     );
     expect((await call('find_token', { value: '15px', property: 'gap' })).text).toBe(
-      'var(--space-4): 1rem (nearest, not exact, space)',
+      'var(--space-4): 1rem (nearest, not exact: 1px more, space)\n' +
+        'Nothing has 15px. Change the design to fit, or give 15px an alias of its own.',
     );
   });
 
   it('puts the colors that follow the theme first, and marks the ones that do not', async () => {
     const { text } = await call('find_token', { value: 'rgb(241 245 249)', property: 'background' });
     const lines = text.split('\n');
-    expect(lines[0]).toMatch(/^var\(--(?:surface|card)\): light #f1f5f9, dark #1e293b$/);
+    expect(lines[0]).toBe('var(--surface): light #f1f5f9, dark #1e293b');
     expect(lines.at(-1)).toBe('var(--gray-100): #f1f5f9 (same in every theme)');
+  });
+
+  it('puts what is named for the job before what only has the value', async () => {
+    write(
+      'tokens.css',
+      TOKENS.replace(
+        '  --card:',
+        '  --border-muted: var(--gray-100);\n  --background-disabled: var(--gray-100);\n  --text-link: var(--gray-100);\n  --card:',
+      ).replace(
+        '  --surface: var(--gray-800);',
+        '  --surface: var(--gray-800);\n  --border-muted: #111111;\n  --background-disabled: #222222;\n  --text-link: #333333;',
+      ),
+    );
+    const { text } = await call('find_token', { value: '#f1f5f9', property: 'background' });
+    const lines = text.split('\n');
+    expect(lines[0]).toContain('var(--surface)');
+    expect(lines.find((line) => line.includes('--border-muted'))).toContain('(a border token)');
+    expect(lines.find((line) => line.includes('--background-disabled'))).toContain('(for the disabled state)');
+    const border = await call('find_token', { value: '#f1f5f9', property: 'border-color' });
+    expect(border.text.split('\n')[0]).toContain('--border-muted');
+    const code = await call('check_code', { code: '.a { background: #f1f5f9 }' });
+    expect(code.text).toContain('--surface');
+    expect(code.text).not.toMatch(/--border-muted|--text-link/);
+  });
+
+  it('says why nothing was found', async () => {
+    const ask = async (args: Record<string, unknown>) => (await call('find_token', args)).text;
+    expect(await ask({ value: '#e2e8f0 border-color', property: '' })).toContain("isn't one value");
+    expect(await ask({ value: '6px', property: 'height' })).toContain("height doesn't take its value from a scale");
+    expect(await ask({ property: 'height' })).toContain("doesn't take its value from a scale");
+    expect(await ask({ value: '#abcdef', property: 'color' })).toBe(
+      'No token has the value #abcdef for color. Ask for the property alone to see what there is.',
+    );
+  });
+
+  it('shows only colors for a color', async () => {
+    expect((await call('find_token', { property: 'background' })).text).not.toContain('--space');
   });
 
   it('shows a scale, searches names, and says when nothing fits', async () => {
     expect((await call('find_token', { property: 'gap' })).text.split('\n')).toHaveLength(2);
     expect((await call('find_token', { search: 'GRAY' })).text.split('\n')).toHaveLength(2);
     expect((await call('find_token', { search: '--space-*' })).text.split('\n')).toHaveLength(2);
-    expect((await call('find_token', { search: 'zebra' })).text).toBe('No token fits.');
+    expect((await call('find_token', { search: 'space-*' })).text.split('\n')).toHaveLength(2);
+    expect((await call('find_token', { search: 'zebra' })).text).toBe("No token's name has zebra in it.");
     expect((await call('find_token', {})).isError).toBe(true);
   });
 });

@@ -7126,6 +7126,10 @@ var Diff = class {
     }
     return false;
   }
+  /** The files that changed and are still there, as full paths. */
+  changed() {
+    return [...this.before.keys()].filter((file) => disk.exists(file)).sort();
+  }
   changes(file) {
     let changes = this.files.get(file);
     if (!changes) {
@@ -7211,6 +7215,10 @@ function readDiff(directory, base) {
   }
   return diff;
 }
+function coveredBy(diff, sources) {
+  const places = sources.map(real);
+  return diff.changed().filter((file) => places.some((place) => file === place || file.startsWith(`${place}/`)));
+}
 function invisibleTo(diff, files) {
   return files.filter((file) => {
     const path = real(file);
@@ -7258,7 +7266,12 @@ function onlyChanged(report, diff, after, before) {
   return {
     ...report,
     findings,
-    diff: { base: diff.base, elsewhere: report.findings.length - findings.length, untracked: [] }
+    diff: {
+      base: diff.base,
+      elsewhere: report.findings.length - findings.length,
+      untracked: [],
+      files: []
+    }
   };
 }
 
@@ -7601,6 +7614,47 @@ var ThemeResolver = class {
   }
 };
 
+// packages/core/dist/roles.js
+var ROLES = [
+  [/^(?:text|foreground|fg|label|icon|link)$/, "text"],
+  [/^(?:background|bg|surface|canvas)$/, "background"],
+  [/^(?:border|outline|divider)$/, "border"]
+];
+var STATE = /^(?:disabled|hover|active|pressed|selected|focus|focused|invalid|checked|visited|inverse)$/;
+var words = (name) => name.replace(/^--/, "").replace(/([a-z\d])([A-Z])/g, "$1-$2").toLowerCase().split("-");
+function roleOfToken(name) {
+  let role;
+  for (const word of words(name))
+    role = ROLES.find(([pattern]) => pattern.test(word))?.[1] ?? role;
+  return role;
+}
+function stateOfToken(name) {
+  return words(name).find((word) => STATE.test(word));
+}
+function roleOfProperty(property) {
+  const name = property.toLowerCase();
+  if (name.startsWith("--"))
+    return roleOfToken(name);
+  if (/^(?:color|caret-color|text-decoration(?:-color)?|text-emphasis-color)$/.test(name))
+    return "text";
+  if (/^background(?:-color|-image)?$/.test(name))
+    return "background";
+  if (/^(?:border(?:-\w+)*|outline|column-rule)(?:-color)?$/.test(name) && !/radius|width|style|spacing/.test(name)) {
+    return "border";
+  }
+  return void 0;
+}
+function suits(name, role, state) {
+  const own = roleOfToken(name);
+  let score = 0;
+  if (role && own)
+    score += own === role ? 4 : -4;
+  const ownState = stateOfToken(name);
+  if (ownState && ownState !== state)
+    score -= 3;
+  return score;
+}
+
 // packages/core/dist/scales.js
 var DEFAULT_SCALES = {
   space: ["--space-*", "--spacing-*"],
@@ -7759,9 +7813,19 @@ function checkStyles(styles, layers, config) {
     const key2 = colorKey(value);
     byColor.set(key2, [...byColor.get(key2) ?? [], name]);
   }
-  const rank = (name) => Number(moves(name)) * 2 + Number(name.includes("semantic"));
-  const tokensFor = (color) => (byColor.get(colorKey(color)) ?? []).sort((a, b) => rank(b) - rank(a)).slice(0, 3);
-  const themedFor = (color) => tokensFor(color).filter(moves);
+  const rank = (name, role) => suits(name, role) * 2 + Number(moves(name)) * 2 + Number(name.includes("semantic"));
+  const colored = (color) => byColor.get(colorKey(color)) ?? [];
+  const tokensFor = (color, role) => colored(color).filter((name) => suits(name, role) >= 0).sort((a, b) => rank(b, role) - rank(a, role));
+  const themedFor = (color, role) => tokensFor(color, role).filter(moves);
+  const misfit = (color, role) => {
+    const name = colored(color).filter(moves).sort((a, b) => rank(b) - rank(a))[0];
+    if (!name)
+      return "";
+    const own = roleOfToken(name);
+    const state = stateOfToken(name);
+    const why = own && role && own !== role ? `a ${own} token` : state ? `for the ${state} state` : "";
+    return why && ` ${name} has the same value today, but it's ${why}.`;
+  };
   const known = (name) => names.has(name) || styles.declared.has(name);
   const findings = [];
   const stats = { checked: 0, errors: 0, warnings: 0, allowed: 0 };
@@ -7821,9 +7885,10 @@ function checkStyles(styles, layers, config) {
       const flagRaw = (written) => {
         if (!isThemeableColor(written) && !NAMED_COLORS.has(written.toLowerCase()))
           return;
-        const themed = themedFor(written);
-        const any = themed.length ? themed : tokensFor(written);
-        report(RAW_COLOR, "error", written, `${property} has the color ${written} written in, so it can't follow the theme or a change to the palette. ` + (any.length ? `The same color is ${either(any)}.` : `No token has this color.`), { suggestions: any });
+        const role = roleOfProperty(property);
+        const themed = themedFor(written, role);
+        const any = (themed.length ? themed : tokensFor(written, role)).slice(0, 3);
+        report(RAW_COLOR, "error", written, `${property} has the color ${written} written in, so it can't follow the theme or a change to the palette. ` + (any.length ? `The same color is ${either(any)}.` : colored(written).length ? `No ${role ? `${role} ` : ""}token that follows the theme has this color.${misfit(written, role)}` : `No token has this color.`), { suggestions: any });
       };
       const walk = (nodes) => {
         for (const node of nodes) {
@@ -7852,8 +7917,9 @@ function checkStyles(styles, layers, config) {
           const color = resolver.resolve(name, base).value;
           if (!isThemeableColor(color))
             continue;
-          const themed = themedFor(color).filter((token) => token !== name);
-          report(PRIMITIVE_COLOR, "error", `var(${name})`, `${property} uses ${name} directly. It is ${color} in every theme, so this can't follow the theme.` + (themed.length ? ` Did you mean ${either(themed)}?` : ""), { suggestions: themed, values: valuesOf(name), chain: [name] }, name);
+          const role = roleOfProperty(property);
+          const themed = themedFor(color, role).filter((token) => token !== name).slice(0, 3);
+          report(PRIMITIVE_COLOR, "error", `var(${name})`, `${property} uses ${name} directly. It is ${color} in every theme, so this can't follow the theme.` + (themed.length ? ` Did you mean ${either(themed)}?` : misfit(color, role)), { suggestions: themed, values: valuesOf(name), chain: [name] }, name);
         }
       }
     }
@@ -7944,11 +8010,76 @@ function distance(a, b) {
   return row[b.length];
 }
 
+// packages/core/dist/rules/theme-collapse.js
+var THEME_COLLAPSE = "theme-collapse";
+var BACKGROUND = /^(--.+?)-(?:background|bg|surface)(?:-(hover|active|pressed|selected|checked|focus))?$/;
+function checkThemeCollapse(layers, config) {
+  const [base, ...others] = config.themes;
+  const resolver = new ThemeResolver(layers, base.name);
+  const allow = config.allow ?? [];
+  const backgrounds = [...layers.get(base.name).keys()].flatMap((name) => {
+    if (config.include?.length ? !matchesAny(name, config.include) : !resolver.declaration(name, base.name).value.includes("var(")) {
+      return [];
+    }
+    const match = name.match(BACKGROUND);
+    if (!match || !isThemeableColor(resolver.resolve(name, base.name).value))
+      return [];
+    return [{ name, stem: match[1], state: match[2] }];
+  });
+  const byStem = /* @__PURE__ */ new Map();
+  for (const background of backgrounds) {
+    byStem.set(background.stem, [...byStem.get(background.stem) ?? [], background]);
+  }
+  const against = ({ stem, state }) => {
+    const plain3 = (of) => byStem.get(of)?.find((candidate) => !candidate.state);
+    if (state)
+      return plain3(stem);
+    for (let cut = stem.lastIndexOf("-"); cut > 2; cut = stem.lastIndexOf("-", cut - 1)) {
+      const container = plain3(stem.slice(0, cut));
+      if (container)
+        return container;
+    }
+    return void 0;
+  };
+  return backgrounds.flatMap((background) => {
+    const under = against(background);
+    if (!under)
+      return [];
+    const value = (name, theme2) => resolver.resolve(name, theme2).value.toLowerCase();
+    if (value(background.name, base.name) === value(under.name, base.name))
+      return [];
+    const lost = others.filter(({ name }) => value(background.name, name) === value(under.name, name));
+    if (lost.length === 0)
+      return [];
+    if (isAllowed(allow, { rule: THEME_COLLAPSE, name: background.name }))
+      return [];
+    const declaration = resolver.declaration(background.name, base.name);
+    const theme = lost[0].name;
+    const shared = value(background.name, theme);
+    return [
+      {
+        rule: THEME_COLLAPSE,
+        severity: background.state ? "warning" : "error",
+        property: background.name,
+        message: `${background.name} and ${under.name} are different in ${base.name} and both ${shared} in ${lost.map(({ name }) => name).join(" and ")}, so ` + (background.state ? `its ${background.state} state can't be seen there. ` : `it can't be seen on it there. `) + `Pick a token that stays apart from ${under.name} in every theme.`,
+        file: declaration.file,
+        line: declaration.line,
+        endLine: declaration.endLine,
+        values: Object.fromEntries(config.themes.map(({ name }) => [name, resolver.resolve(background.name, name).value])),
+        chain: resolver.resolve(background.name, theme).chain,
+        suggestions: [],
+        pairedWith: [under.name],
+        restated: []
+      }
+    ];
+  });
+}
+
 // packages/core/dist/pairs.js
 var FOREGROUND = "text-color|text|foreground|fg|label|icon";
-var BACKGROUND = "background-color|bg-color|background|bg|surface";
-var STATE = "hover|active|pressed|focus|selected|disabled";
-var ROLE = new RegExp(`^(--(?:.+-)?)(?:(${FOREGROUND})|(${BACKGROUND}))(?:-(${STATE}))?$`);
+var BACKGROUND2 = "background-color|bg-color|background|bg|surface";
+var STATE2 = "hover|active|pressed|focus|selected|disabled";
+var ROLE = new RegExp(`^(--(?:.+-)?)(?:(${FOREGROUND})|(${BACKGROUND2}))(?:-(${STATE2}))?$`);
 function findPairs(names, configured = []) {
   const all = [...names];
   const backgroundsOf = /* @__PURE__ */ new Map();
@@ -8117,7 +8248,10 @@ function checkThemeStatic(layers, config) {
       restated++;
     const declaration = resolver.declaration(name, base.name);
     const chain = [name, ...resolver.resolve(name, base.name).chain.filter((step) => step !== name)];
-    const suggestions = (themeAwareByValue.get(baseValue.toLowerCase()) ?? []).sort((a, b) => Number(b.includes("semantic")) - Number(a.includes("semantic"))).slice(0, 3);
+    const role = roleOfToken(name);
+    const state = stateOfToken(name);
+    const rank = (token) => suits(token, role, state) * 2 + Number(token.includes("semantic"));
+    const suggestions = (themeAwareByValue.get(baseValue.toLowerCase()) ?? []).filter((token) => suits(token, role, state) >= 0).sort((a, b) => rank(b) - rank(a)).slice(0, 3);
     const setAgain = restatedSteps.at(-1);
     const otherNames = others.map((theme) => theme.name).join(" or ");
     findings.push({
@@ -9270,8 +9404,8 @@ var at = (place) => `${place.file}:${place.line}`;
 var isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function cssName(path, prefix) {
   const named = path.at(-1) === "$root" ? path.slice(0, -1) : path;
-  const words = [...prefix ? [prefix] : [], ...named].join(" ").replace(new RegExp("([\\p{Ll}\\d])(\\p{Lu})", "gu"), "$1 $2").replace(new RegExp("(\\p{Lu})(\\p{Lu}\\p{Ll})", "gu"), "$1 $2").split(/[^\p{L}\d]+/u).filter(Boolean);
-  return `--${words.join("-").toLowerCase()}`;
+  const words2 = [...prefix ? [prefix] : [], ...named].join(" ").replace(new RegExp("([\\p{Ll}\\d])(\\p{Lu})", "gu"), "$1 $2").replace(new RegExp("(\\p{Lu})(\\p{Lu}\\p{Ll})", "gu"), "$1 $2").split(/[^\p{L}\d]+/u).filter(Boolean);
+  return `--${words2.join("-").toLowerCase()}`;
 }
 function expand2(paths, view) {
   return paths.flatMap((given) => {
@@ -9543,12 +9677,17 @@ function check(config, options = {}) {
     ...config.styles ?? []
   ];
   changed.diff.untracked = invisibleTo(diff, sources);
+  changed.diff.files = coveredBy(diff, sources);
   if (baseUnreadable)
     changed.diff.baseUnreadable = baseUnreadable;
   return changed;
 }
+function themeRules(layers, config) {
+  const { findings, stats } = checkThemeStatic(layers, config);
+  return { findings: [...findings, ...checkThemeCollapse(layers, config)], stats };
+}
 function runRules(config, layers, before) {
-  const themes = config.themes.length > 1 ? checkThemeStatic(layers, config) : { findings: [], stats: { checked: 0, themeAware: 0, consistent: 0, restated: 0, allowed: 0 } };
+  const themes = config.themes.length > 1 ? themeRules(layers, config) : { findings: [], stats: { checked: 0, themeAware: 0, consistent: 0, restated: 0, allowed: 0 } };
   if (!config.styles?.length) {
     const stats = { checked: 0, errors: 0, warnings: 0, allowed: 0 };
     return { findings: themes.findings, stats: { ...themes.stats, styles: stats }, unreadable: [] };
