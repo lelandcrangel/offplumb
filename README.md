@@ -29,8 +29,12 @@ A pair is told by its names (`--pf-tooltip-text` on `--pf-tooltip-bg`), with a s
 
 ## Usage
 
+Driftwarden isn't on npm yet, so run it from a clone of this repo:
+
 ```sh
-npx driftwarden check --config driftwarden.config.json
+npm ci
+npm run build
+node packages/cli/dist/index.js check --config path/to/driftwarden.config.json
 ```
 
 ```json
