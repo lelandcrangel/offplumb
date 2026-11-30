@@ -13,6 +13,8 @@ Open-source design-system drift checker.
 
 `npm run build`, `npm test`, `npm run check:pitchfork`.
 
+npm 10.9 crashes resolving vitest 4's peers (`Cannot read properties of null (reading 'edgesOut')`). To change dependencies, use `npx npm@11 install`; `npm ci` is fine on either.
+
 ## Conventions
 
 - Every rule ships with a fixture that reproduces a real bug and a fixture with the fix.
