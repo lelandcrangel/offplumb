@@ -25,7 +25,7 @@ npm 10.9 crashes resolving vitest 4's peers (`Cannot read properties of null (re
 
 ## Testing the MCP server
 
-Run it with real agents, not only a client: give the same task to some with it and some without, and compare what they wrote, in every theme. The first time (2026-11-30) the agents with it did worse: `find_token` ranked by value, so one put a track on a card in the same dark color. That is where `roles.ts` and `theme-collapse` come from. A rule that a token's role must fit its property was tried then and left out: 38 hits on PitchforkUI, nearly all fine.
+Run it with real agents, not only a client: give the same task to some with it and some without, and compare what they wrote, in every theme. The first time (2026-11-30) the agents with it did worse: `find_token` ranked by value, so one put a track on a card in the same dark color. That is where `roles.ts` and `theme-collapse` come from. Installed natively in Claude Code and never mentioned in the task, both of two agents used it unprompted; one had invented two token names, and `check_changes` caught them. A rule that a token's role must fit its property was tried then and left out: 38 hits on PitchforkUI, nearly all fine.
 
 ## Roadmap
 

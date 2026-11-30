@@ -15,7 +15,9 @@ const MAX_CODE = 1_000_000;
 
 const INSTRUCTIONS = `Checks UI code against this project's design system.
 
-Before writing styles, use find_token to get the token for a value, and check_code on what you are about to write. Pick a token for what it is for, not only for its value: two that match in one theme can differ in another. Before finishing, use check_changes and fix every error it reports. A warning is a judgment call: say so if you leave one.
+Before writing styles, use find_token for the values and colors you need, rather than guessing a token's name. Pick a token for what it is for, not only for its value: two that match in one theme can differ in another.
+
+After writing, use check_changes and fix every error it reports, then run it again. Use check_code only for code that isn't on disk. A warning is a judgment call: say so if you leave one.
 
 Fix the code rather than the config. An exception (an "allow" entry) is for the person to decide, with a reason.
 
