@@ -157,5 +157,6 @@ export function healthScore(report: Report): number {
   const total = checked + styles.checked;
   if (total === 0) return 100;
   const good = themeAware + consistent + restated + allowed + styles.checked - styles.errors;
-  return Math.round((good / total) * 100);
+  // Rounded down, so 100 means there are no errors.
+  return Math.floor((good / total) * 100);
 }

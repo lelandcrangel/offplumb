@@ -132,6 +132,12 @@ describe('component styles', () => {
     expect(report.stats.styles.checked).toBe(0);
   });
 
+  it('never calls a project with an error healthy', () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'offplumb-')), 'a.css');
+    writeFileSync(path, `${'.a { gap: var(--space-2) }\n'.repeat(500)}.b { gap: 8px }\n`);
+    expect(healthScore(check(configFor('', { styles: [path] })))).toBe(99);
+  });
+
   it('counts a declaration once, by its worst finding', () => {
     const report = check(configFor('broken.css'));
     expect(report.stats.styles).toEqual({ checked: 11, errors: 9, warnings: 2, allowed: 0 });

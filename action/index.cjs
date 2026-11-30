@@ -9635,7 +9635,7 @@ function healthScore(report) {
   if (total === 0)
     return 100;
   const good = themeAware + consistent + restated + allowed + styles.checked - styles.errors;
-  return Math.round(good / total * 100);
+  return Math.floor(good / total * 100);
 }
 
 // packages/action/src/base.ts
