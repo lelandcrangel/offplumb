@@ -5,6 +5,9 @@
   --radius-md: 0.5rem;
   --radius-full: 9999px;
   --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --size-icon-sm: 1rem;
+  --size-icon-lg: 1.5rem;
   --font-weight-semibold: 600;
   --line-height-normal: 1.5;
   --duration-fast: 120ms;

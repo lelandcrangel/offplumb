@@ -75,6 +75,16 @@ describe('component styles', () => {
     expect(oneRule('margin: -1rem')[0]!.message).toContain('calc(-1 * var(--space-4))');
   });
 
+  it('knows an icon size from a text size', () => {
+    const [both] = oneRule('font-size: 16px');
+    expect(both!.suggestions).toEqual(['--font-size-md', '--size-icon-sm']);
+    expect(both!.message).toContain('whichever this is');
+    expect(oneRule('font-size: 24px')[0]!.suggestions).toEqual(['--size-icon-lg']);
+    expect(oneRule('font-size: var(--size-icon-sm)')).toEqual([]);
+    expect(oneRule('padding: var(--size-icon-sm)')[0]!.rule).toBe('wrong-scale');
+    expect(oneRule('font-size: 13px')).toHaveLength(1);
+  });
+
   it('shows the alias that led to the wrong scale', () => {
     const [finding] = oneRule('gap: var(--pf-control-radius)');
     expect(finding!.message).toContain('radius token (--pf-control-radius → --radius-md)');

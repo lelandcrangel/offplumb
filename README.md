@@ -81,7 +81,7 @@ node packages/cli/dist/index.js check --config path/to/offplumb.config.json
   - `tokens` — token files that hold this theme's values.
 - `include` — properties the theme rule checks. Default: every alias (any property whose value uses `var()`).
 - `styles` — component styles to check, as files or directories. Tests, stories, `dist` and `node_modules` are skipped.
-- `scales` — the names of the tokens on a scale, where the usual ones don't fit: `{ "space": ["--gutter-*"] }`. The scales are `space`, `radius`, `fontSize`, `fontWeight`, `lineHeight`, `duration`, `easing`, `shadow` and `zIndex`.
+- `scales` — the names of the tokens on a scale, where the usual ones don't fit: `{ "space": ["--gutter-*"] }`. The scales are `space`, `radius`, `fontSize`, `iconSize`, `fontWeight`, `lineHeight`, `duration`, `easing`, `shadow` and `zIndex`.
 - `rem` — how many pixels a rem is. Default: 16.
 - `pairs` — which background a foreground sits on, where the names don't show it. Replaces the names' answer for the foregrounds it matches.
 - `allow` — intentional exceptions, by `name` (a token), `rule`, `file`, `value`, or any of them together. Each needs a `reason`, so it explains itself in review.

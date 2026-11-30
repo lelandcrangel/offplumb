@@ -36,6 +36,7 @@ const KIND: Partial<Record<ScaleName, 'length' | 'time' | 'number'>> = {
   space: 'length',
   radius: 'length',
   fontSize: 'length',
+  iconSize: 'length',
   fontWeight: 'number',
   lineHeight: 'number',
   duration: 'time',
@@ -251,37 +252,41 @@ export function checkStyles(
       if (node.type !== 'word' && !(node.type === 'function' && node.value === 'cubic-bezier')) return;
       const written = valueParser.stringify(node);
       const size = measure(written, config.rem);
-      for (const scale of on) {
-        if (scale === 'easing' ? node.type !== 'function' : !size || size.kind !== KIND[scale]) continue;
-        if (size && isTrivial(scale, size.amount)) continue;
-        checked = true;
-        const label = SCALE_LABEL[scale];
-        const same = scales.matching(scale, written).map((token) => token.name);
-        if (same.length) {
-          const negative = written.startsWith('-') && scale !== 'zIndex';
-          const use = negative ? `calc(-1 * var(${same[0]}))` : either(same);
-          report(
-            OFF_SCALE,
-            'error',
-            written,
-            `${property} has ${written} written in, which is the ${label} token ${same[0]}'s value. ` +
-              `It won't move when the token does. Use ${use}.`,
-            { suggestions: same },
-          );
-          continue;
-        }
-        // An endless animation's pace is its own, not a step on the scale for transitions.
-        if (scale === 'duration' && property.startsWith('animation')) continue;
-        const near = scales.nearest(scale, written);
+      const fits = on.filter((scale) =>
+        scale === 'easing' ? node.type === 'function' : size && size.kind === KIND[scale],
+      );
+      const [first] = fits;
+      if (!first || (size && isTrivial(first, size.amount))) return;
+      checked = true;
+
+      const labels = either(fits.map((scale) => SCALE_LABEL[scale]));
+      const same = fits.flatMap((scale) => scales.matching(scale, written).map((token) => token.name));
+      if (same.length) {
+        const negative = written.startsWith('-') && first !== 'zIndex';
+        const use = negative ? `calc(-1 * var(${same[0]}))` : either(same);
+        // With tokens from two scales at one value, which is right depends on what this is.
+        const pick = new Set(same.flatMap((name) => scales.of(name))).size > 1 ? ', whichever this is' : '';
         report(
           OFF_SCALE,
-          'warning',
+          'error',
           written,
-          `${property} is ${written}, which isn't on the ${label} scale.` +
-            (near ? ` The nearest is ${near.name} (${near.value}).` : ''),
-          { suggestions: near ? [near.name] : [] },
+          `${property} has ${written} written in, which is the value of ${either(same)}. ` +
+            `It won't move when the token does. Use ${use}${pick}.`,
+          { suggestions: same },
         );
+        return;
       }
+      // An endless animation's pace is its own, not a step on the scale for transitions.
+      if (first === 'duration' && property.startsWith('animation')) return;
+      const near = scales.nearest(first, written);
+      report(
+        OFF_SCALE,
+        'warning',
+        written,
+        `${property} is ${written}, which isn't on the ${labels} scale.` +
+          (near ? ` The nearest is ${near.name} (${near.value}).` : ''),
+        { suggestions: near ? [near.name] : [] },
+      );
     }
 
     if (!checked) return;

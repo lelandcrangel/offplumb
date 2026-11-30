@@ -12,5 +12,12 @@
   "include": ["--pf-*"],
   "styles": ["../../../pitchfork-ui/packages/elements/src"],
   "pairs": [{ "foreground": "--pf-code-snippet-*", "background": "--pf-code-snippet-bg" }],
-  "allow": []
+  "allow": [
+    {
+      "rule": "off-scale",
+      "file": "*pf-tag.css",
+      "value": "12px",
+      "reason": "The dismiss icon's size. It only matches a text size by number, and there is no 12px icon token"
+    }
+  ]
 }

@@ -26,6 +26,7 @@ export type ScaleName =
   | 'space'
   | 'radius'
   | 'fontSize'
+  | 'iconSize'
   | 'fontWeight'
   | 'lineHeight'
   | 'duration'
