@@ -9,7 +9,9 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const work = mkdtempSync(join(tmpdir(), 'offplumb-package-'));
 const shell = process.platform === 'win32';
-const npm = (args, cwd) => execFileSync('npm', args, { cwd, shell, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+// Run by `npm publish`, this would take on its settings, a dry run's among them.
+const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^npm_/i.test(name)));
+const npm = (args, cwd) => execFileSync('npm', args, { cwd, shell, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
