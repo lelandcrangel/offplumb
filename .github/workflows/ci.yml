@@ -100,8 +100,8 @@ jobs:
           WARNINGS: ${{ steps.broken.outputs.warnings }}
           REPORT: ${{ steps.broken.outputs.report }}
         run: |
-          test "$ERRORS" = 3
-          test "$WARNINGS" = 1
+          test "$ERRORS" = 4
+          test "$WARNINGS" = 0
           jq -e '.findings | length == 4' <<< "$REPORT"
       - name: The same one, fixed
         uses: ./

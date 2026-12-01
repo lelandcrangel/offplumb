@@ -2,7 +2,7 @@
 
 Until 1.0, a minor version can add rules, so it can find things the one before didn't.
 
-## Unreleased
+## 0.7.0 (2026-12-01)
 
 Offplumb is about straying from the system, so it reports every stray and not only what is visibly broken.
 
@@ -11,7 +11,7 @@ Offplumb is about straying from the system, so it reports every stray and not on
 - **`primitive-color` is a warning where there's a token made for the job.**
 - **`--strict`** now only adds charts, brands, classes named for a color, and palette colors with nothing to use instead.
 
-On the design systems in [accuracy](accuracy), that's 782 errors where there were 377.
+On the design systems in [accuracy](accuracy), that's 782 errors where there were 377. A project on `@v0` will see more errors on the lines it changes. To stay where you were, use `@v0.6.0`.
 
 ## 0.6.0 (2026-12-01)
 
