@@ -7,7 +7,7 @@ node experiments/pages/check.mjs http://localhost:3000 --out shots
 node experiments/pages/test.mjs   # on a page with known mistakes
 ```
 
-It says what can be read in one theme and not in another: text, placeholders, icons and the edges of fields, at rest and hovered, and a hover that does something in one theme only. Each has the contrast in every theme, the rule its color comes from, and with `--out` a picture of it in each theme.
+It says what can be read in one theme and not in another: text, placeholders, icons and the edges of fields, at rest and hovered, a hover that does something in one theme only, and a surface that's hardly there on a light page and stays that light on a dark one. Each has the contrast in every theme, the rule its color comes from, and with `--out` a picture of it in each theme.
 
 It tells the background from a picture of the page with its text hidden, so layers, shadow roots, opacity and positioning are whatever Chrome made of them. Text over a picture or a gradient is left out.
 
@@ -40,4 +40,4 @@ The same reader looked at fourteen of the pages first, and listed nine things at
 
 ## What it can't do
 
-It sees one page as it opens. Menus, dialogs, errors and whatever's behind a click or a sign-in aren't there unless something opens them first. Focus and pressed states, pictures, tints behind text and the edges of buttons aren't compared.
+It sees one page as it opens. Menus, dialogs, errors and whatever's behind a click or a sign-in aren't there unless something opens them first: from a script, `checkPage`'s `act` is given the open page to click on. Focus and pressed states, pictures, tints behind text and the edges of buttons aren't compared.

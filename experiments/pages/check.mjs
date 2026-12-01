@@ -11,6 +11,7 @@ import { clearOver, drawn, hideText, measure, prepare, sample } from './in-page.
 
 const WIDTH = 1280;
 const MAX_HEIGHT = 9000;
+const ACT_HEIGHT = 1400;
 
 const linear = (channel) => {
   const part = channel / 255;
@@ -41,6 +42,18 @@ async function turnOn(page, theme) {
     }, theme.html);
   }
   await page.waitForTimeout(700);
+}
+
+/** Waits until the page has stopped filling in, on a machine as slow as it is. */
+async function settle(page, most = 15_000) {
+  const until = Date.now() + most;
+  let same = 0;
+  for (let before = -1; same < 3 && Date.now() < until; ) {
+    const now = await page.evaluate(() => document.getElementsByTagName('*').length + document.body.innerText.length);
+    same = now === before ? same + 1 : 0;
+    before = now;
+    await page.waitForTimeout(300);
+  }
 }
 
 const nodeOf = async (cdp, index) => {
@@ -82,8 +95,8 @@ async function ruleOf(cdp, sheets, index, property) {
   }
 }
 
-/** Looks at one page in every theme. */
-export async function checkPage(browser, url, { themes = DEFAULT_THEMES, out, wait = 1500, before } = {}) {
+/** Looks at one page in every theme. `act` is given the open page first, to click on what isn't there until then. */
+export async function checkPage(browser, url, { themes = DEFAULT_THEMES, out, wait = 1500, before, act } = {}) {
   // A theme kept in storage is read as the page starts, so each theme gets a page of its own.
   const isFresh = themes.some((theme) => theme.storage);
   const contexts = [];
@@ -113,15 +126,23 @@ export async function checkPage(browser, url, { themes = DEFAULT_THEMES, out, wa
     }
     await page.goto(url, { waitUntil: 'load', timeout: 45_000 });
     await page.waitForTimeout(wait);
+    await settle(page);
     if (before) await page.evaluate(before);
     await turnOn(page, theme);
-    await page.keyboard.press('Escape').catch(() => {});
-    await page.evaluate(clearOver);
+    // What `act` opens is what's to be looked at. Otherwise whatever is over the page is in the way.
+    if (act) {
+      await page.setViewportSize({ width: WIDTH, height: ACT_HEIGHT });
+      await act(page);
+      await settle(page);
+    } else {
+      await page.keyboard.press('Escape').catch(() => {});
+      await page.evaluate(clearOver);
+    }
     const { kept, height } = await page.evaluate(prepare, { maxHeight: MAX_HEIGHT });
-    await page.setViewportSize({ width: WIDTH, height: Math.max(1000, height) });
+    if (!act) await page.setViewportSize({ width: WIDTH, height: Math.max(1000, height) });
     await page.waitForTimeout(600);
     await cdp.send('DOM.getDocument', { depth: 0 });
-    return { page, cdp, sheets, kept, height };
+    return { page, cdp, sheets, kept, height: act ? ACT_HEIGHT : height };
   };
 
   const first = await open(themes[0]);
@@ -141,10 +162,10 @@ export async function checkPage(browser, url, { themes = DEFAULT_THEMES, out, wa
       await page.evaluate(hideText, false);
       const boxes = list.map((each) => (each ? (each.boxes[0] ?? null) : null));
       const behind = await scratch.evaluate(sample, { png, boxes });
-      // Just outside a field, to tell its edge from what's around it.
+      // Just outside a field or a surface, to tell its edge from what's around it.
       const outside = await scratch.evaluate(sample, {
         png,
-        boxes: list.map((each) => (each && each.isField && each.box[1] >= 6 ? [each.box[0], each.box[1] - 5, Math.max(4, each.box[2]), 3] : null)),
+        boxes: list.map((each) => (each && (each.isField || each.isSurface) && each.box[1] >= 6 ? [each.box[0], each.box[1] - 5, Math.max(4, each.box[2]), 3] : null)),
       });
       const marks = await scratch.evaluate(drawn, { png: full, bare: png, boxes });
       return list.map((each, at) => each && { ...each, behind: behind[at], outside: outside[at], drawn: marks[at] });
@@ -268,8 +289,33 @@ export async function checkPage(browser, url, { themes = DEFAULT_THEMES, out, wa
     add({ kind: 'field edge', isBase: lost.theme === themes[0].name, index, path: lost.look.path, text: lost.look.text, box: lost.look.box, lostIn: lost.theme, ratios: Object.fromEntries(edges.map(({ theme, ratio }) => [theme, Number(ratio.toFixed(2))])) });
   }
 
+  // A surface that's hardly there on a light page, and the same light color on a dark one.
+  for (let index = 0; index < kept; index++) {
+    const looks = seen.map((each) => ({ theme: each.theme, look: each.rest[index] }));
+    if (!looks.every(({ look }) => look?.isSurface && look.isOnTop && look.outside?.share >= 0.9 && look.opacity > 0.9 && look.fill[3] > 0.9)) continue;
+    // What's right around it says which is the light one. The page may be dimmed behind a dialog.
+    const light = looks.find(({ look }) => luminance(look.outside.color) > 0.6);
+    const dark = looks.find(({ look }) => luminance(look.outside.color) < 0.1);
+    if (!light || !dark) continue;
+    const [one, two] = [light.look, dark.look];
+    const [quiet, loud] = [contrast(one.fill, one.outside.color), contrast(two.fill, two.outside.color)];
+    if (quiet >= 1.5 || loud < 6 || luminance(two.fill) < luminance(two.outside.color) || contrast(one.fill, two.fill) >= 1.15) continue;
+    add({
+      kind: 'stuck surface',
+      isBase: dark.theme === themes[0],
+      index,
+      path: two.path,
+      text: two.text,
+      box: two.box,
+      lostIn: dark.theme.name,
+      ratios: { [light.theme.name]: Number(quiet.toFixed(2)), [dark.theme.name]: Number(loud.toFixed(2)) },
+      colors: { [light.theme.name]: `${hex(one.fill)} on ${hex(one.outside.color)}`, [dark.theme.name]: `${hex(two.fill)} on ${hex(two.outside.color)}` },
+    });
+  }
+
   // Where each comes from, and what it looks like.
   const groups = new Map();
+  const ruleText = (rule, otherwise) => (rule ? `${rule.selector} { ${rule.name}: ${rule.value} }` : otherwise);
   for (const finding of findings) {
     const theme = themes.find(({ name }) => finding.lostIn.startsWith(name));
     finding.theme = theme;
@@ -283,7 +329,7 @@ export async function checkPage(browser, url, { themes = DEFAULT_THEMES, out, wa
       const index = indexIn(theme, finding.index);
       finding.rule = await ruleOf(cdp, sheets, index, 'color');
       finding.surface = await ruleOf(cdp, sheets, index, 'background');
-      const from = finding.rule ? `${finding.rule.selector} { ${finding.rule.name}: ${finding.rule.value} }` : finding.path;
+      const from = finding.kind === 'stuck surface' ? ruleText(finding.surface, finding.path) : ruleText(finding.rule, finding.path);
       const key = `${finding.kind} | ${finding.lostIn} | ${from} | ${finding.surface?.value ?? ''}`;
       if (!groups.has(key)) groups.set(key, { ...finding, from, count: 0, others: [] });
       const group = groups.get(key);

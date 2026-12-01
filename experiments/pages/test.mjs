@@ -22,6 +22,10 @@ assert.deepEqual(said, [
   'rest text, dark: onlay',
   'rest text, dark: row',
   'rest text, dark: shadow',
+  'stuck surface, dark: card',
+  'stuck surface, dark: emoji',
+  'stuck surface, dark: overlay',
+  'stuck surface, dark: tag',
 ]);
 // And where each comes from.
 const rule = (id) => findings.find(({ path, kind }) => path.includes(`#${id}`) && kind === 'rest text').from;

@@ -73,13 +73,15 @@ export function prepare({ maxHeight }) {
     const own = isField ? element.value || element.placeholder : isShown ? textNodes.map((node) => node.textContent).join(' ') : '';
     // Emoji have colors of their own.
     const text = (own ?? '').replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '').replace(/\s+/g, ' ').trim();
-    if (!text && !isIcon && !isAction && !isField) continue;
+    const filled = getComputedStyle(element);
+    const isSurface = !isIcon && filled.backgroundImage === 'none' && color(filled.backgroundColor)[3] > 0.9;
+    if (!text && !isIcon && !isAction && !isField && !isSurface) continue;
     if (element.closest('svg') && !isIcon) continue;
     if (isOff(element)) continue;
     const where = path(element);
     const same = `${where} | ${text}`;
     keys.set(same, (keys.get(same) ?? 0) + 1);
-    kept.push({ element, styled: slot ?? element, text, isIcon, isField, isAction, path: where, key: `${same} | ${keys.get(same)}` });
+    kept.push({ element, styled: slot ?? element, text, isIcon, isField, isAction, isSurface, path: where, key: `${same} | ${keys.get(same)}` });
   }
   const state = (window.__offplumb = { kept, roots, bare, color, up, boxes });
   return { kept: kept.length, height: Math.min(maxHeight, document.documentElement.scrollHeight), hasShadow: state.roots.length > 1 };
@@ -111,12 +113,27 @@ export function hideText(hide) {
 /** Every kept element's look right now. */
 export function measure({ height, width }) {
   const { kept, color, up, boxes } = window.__offplumb;
-  return kept.map(({ element, styled, text, isIcon, isField, isAction, path, key }, index) => {
+  return kept.map(({ element, styled, text, isIcon, isField, isAction, isSurface, path, key }, index) => {
     if (!element.isConnected || !element.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true })) return null;
     const style = getComputedStyle(element);
     let opacity = 1;
     for (let at = element; at; at = up(at)) opacity *= Number(getComputedStyle(at).opacity);
-    const inside = (box) => box.width >= 2 && box.height >= 4 && box.top >= 0 && box.left >= 0 && box.bottom <= height && box.right <= width;
+    // What a scrolling part of the page shows of itself: the rest of it is scrolled away.
+    const shown = { top: 0, left: 0, bottom: height, right: width };
+    let position = style.position;
+    for (let at = up(element); at && at !== document.body && at !== document.documentElement; at = up(at)) {
+      const own = getComputedStyle(at);
+      // What's fixed is cut off by nothing it's in, and what's absolute only by what it's placed in.
+      if (position === 'fixed') break;
+      if (position === 'absolute' && own.position === 'static') continue;
+      position = own.position;
+      if (own.display === 'contents' || (own.overflowX === 'visible' && own.overflowY === 'visible')) continue;
+      const edge = at.getBoundingClientRect();
+      if (own.overflowY !== 'visible') [shown.top, shown.bottom] = [Math.max(shown.top, edge.top - 1), Math.min(shown.bottom, edge.bottom + 1)];
+      if (own.overflowX !== 'visible') [shown.left, shown.right] = [Math.max(shown.left, edge.left - 1), Math.min(shown.right, edge.right + 1)];
+    }
+    const inside = (box) =>
+      box.width >= 2 && box.height >= 4 && box.top >= shown.top && box.left >= shown.left && box.bottom <= shown.bottom && box.right <= shown.right;
     const list = boxes(element).filter(inside).map(({ x, y, width, height }) => [x, y, width, height].map(Math.round));
     const box = element.getBoundingClientRect();
     if (!inside(box) && list.length === 0) return null;
@@ -152,6 +169,8 @@ export function measure({ height, width }) {
       isIcon,
       isField,
       isAction,
+      // A plate behind a picture is often meant to stay light.
+      isSurface: isSurface && !element.querySelector('img, picture, canvas, video, iframe'),
       isPlaceholder: isField && !element.value,
       isOnTop,
       isClipped,

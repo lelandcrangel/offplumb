@@ -13,6 +13,8 @@ input { background: transparent; border: 1px solid #ddd; color: inherit } .dim {
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden }
 .img { background: linear-gradient(90deg, #000, #fff); color: #888 }
 .dis { color: #111 }
+.tag { background: #f0eee8; padding: 2px 6px; color: #333; margin: 12px } .turns { background: #f0eee8 } @media (prefers-color-scheme: dark) { .turns { background: #333; color: #eee } }
+.scroller { height: 40px; overflow: auto; background: #777 } .scroller p { margin: 70px 0 0; color: #222 }
 </style></head><body>
 <p class="ok">Plain text</p><p class="fine">Muted text</p>
 <div class="card" id="card">Light text on a card left light</div>
@@ -26,4 +28,6 @@ input { background: transparent; border: 1px solid #ddd; color: inherit } .dim {
 <svg id="icon" width="24" height="24"><path d="M2 2h20v20H2z" fill="#222"/></svg>
 <button class="dis" id="emoji">👍</button>
 <x-btn id="slotted">Slotted</x-btn><x-el></x-el><script>customElements.define('x-btn', class extends HTMLElement { constructor() { super(); this.attachShadow({mode:'open'}).innerHTML='<style>b{background:#1d4ed8;color:#fff}</style><b><slot></slot></b>'; } }); customElements.define('x-el', class extends HTMLElement { constructor() { super(); this.attachShadow({mode:'open'}).innerHTML='<style>p{color:#333}</style><p id="shadow">In a shadow root</p>'; } });</script>
+<p><span class="tag" id="tag" style="display:inline-block"><b>Stays light</b></span><span class="tag turns" style="display:inline-block">Turns</span></p>
+<div style="position: relative; margin-top: 40px"><br><br><br><p class="ok">The page under a veil, with words in it</p><div style="position: absolute; inset: 0"><div class="scroller"><p id="scrolled">Scrolled out of sight, over words</p></div></div></div>
 </body></html>
