@@ -2,14 +2,10 @@ import { defineCustomElement as defineBadge } from '@pitchfork-ui/elements/compo
 import { defineCustomElement as defineButtonGroupItem } from '@pitchfork-ui/elements/components/pf-button-group-item.js';
 import { defineCustomElement as defineButtonGroup } from '@pitchfork-ui/elements/components/pf-button-group.js';
 import { defineCustomElement as defineButton } from '@pitchfork-ui/elements/components/pf-button.js';
-import { defineCustomElement as defineCodeSnippet } from '@pitchfork-ui/elements/components/pf-code-snippet.js';
 import { defineCustomElement as defineHeaderNavigation } from '@pitchfork-ui/elements/components/pf-header-navigation.js';
 import { defineCustomElement as defineInlineCta } from '@pitchfork-ui/elements/components/pf-inline-cta.js';
 import { defineCustomElement as defineNavItem } from '@pitchfork-ui/elements/components/pf-nav-item.js';
 import { defineCustomElement as defineSwitch } from '@pitchfork-ui/elements/components/pf-switch.js';
-import { defineCustomElement as defineTabPanel } from '@pitchfork-ui/elements/components/pf-tab-panel.js';
-import { defineCustomElement as defineTab } from '@pitchfork-ui/elements/components/pf-tab.js';
-import { defineCustomElement as defineTabs } from '@pitchfork-ui/elements/components/pf-tabs.js';
 import { defineCustomElement as defineTextarea } from '@pitchfork-ui/elements/components/pf-textarea.js';
 import darkCss from '@pitchfork-ui/tokens/dist/css/dark-semantic.css';
 import themeCss from '@pitchfork-ui/tokens/dist/css/theme.css';
@@ -24,14 +20,10 @@ for (const define of [
   defineButton,
   defineButtonGroup,
   defineButtonGroupItem,
-  defineCodeSnippet,
   defineHeaderNavigation,
   defineInlineCta,
   defineNavItem,
   defineSwitch,
-  defineTab,
-  defineTabPanel,
-  defineTabs,
   defineTextarea,
 ]) {
   define();
@@ -126,18 +118,31 @@ function entry(finding: Finding): HTMLLIElement {
   const rule = document.createElement('code');
   rule.textContent = finding.rule;
   head.append(badge, place, rule);
+  // What's wrong is the first sentence. The rest is there for whoever wants it.
+  const [first, ...others] = finding.message.split(/(?<=[.?]) (?=[A-Z-])/);
   const message = document.createElement('p');
-  for (const part of finding.message.split(/(\(?--[\w-]*\w)/)) {
-    if (!/^\(?--/.test(part)) {
-      message.append(part);
-      continue;
-    }
+  message.append(...said(first!));
+  element.append(head, message);
+  if (others.length) {
+    const more = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = 'Why, and what to use';
+    const rest = document.createElement('p');
+    rest.append(...said(others.join(' ')));
+    more.append(summary, rest);
+    element.append(more);
+  }
+  return element;
+}
+
+/** A message, with the names in it set as code. */
+function said(text: string): (string | HTMLElement)[] {
+  return text.split(/(\(?--[\w-]*\w)/).map((part) => {
+    if (!/^\(?--/.test(part)) return part;
     const token = document.createElement('code');
     token.textContent = part;
-    message.append(token);
-  }
-  element.append(head, message);
-  return element;
+    return token;
+  });
 }
 
 /** Bands behind the lines with findings. They scroll with the text, as a textarea's background can. */
@@ -184,7 +189,7 @@ function update() {
   stage.style.setProperty('--lean', `${errors ? 3 + Math.min(errors - 1, 1) : 0}deg`);
   claim.replaceChildren('The UI is ', document.createElement('br'), errors ? 'still wrong.' : 'right, too.');
   stage.dataset.state = errors ? 'broken' : 'fixed';
-  toggle.textContent = errors ? 'Fix it' : 'Break it again';
+  toggle.textContent = errors ? 'Show it fixed' : 'Show it broken';
   claimSaid.textContent = errors ? ' The UI is still wrong.' : ' The UI is right, too.';
 }
 

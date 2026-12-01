@@ -38,6 +38,15 @@
   <div id="rem"><dt><code>rem</code></dt><dd>How many pixels a rem is. Default: 16, or what your page’s <code>html</code> says.</dd></div>
 </dl>
 
+<h2 id="knows">How it knows the rest</h2>
+<p>There’s no list of rules for your design system. It’s worked out from the files:</p>
+<dl class="terms">
+  <div><dt>What a token is in each theme</dt><dd>Every alias is followed, theme by theme, to where it ends.</dd></div>
+  <div><dt>What a token is for</dt><dd>Its name. <code>--space-2</code> is spacing, and <code>--border-muted</code> is a border.</dd></div>
+  <div><dt>What a property takes</dt><dd>Built in, since CSS is the same everywhere. Padding takes spacing, and text takes a text color.</dd></div>
+  <div><dt>What sits on what</dt><dd>Names again. <code>--tooltip-text</code> is on <code>--tooltip-bg</code>.</dd></div>
+</dl>
+
 <h2 id="all">All of it</h2>
 <pre data-title="offplumb.config.json">{
   "css": ["src/theme.css"],

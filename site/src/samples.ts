@@ -58,9 +58,9 @@ export interface Sample {
 export const SAMPLES: Sample[] = [
   {
     id: 'badge',
-    label: 'Stuck badge',
+    label: 'Stuck color',
     story:
-      'The badge uses tokens, and its text is readable. But it names two grays from the palette, and a palette doesn’t change with the theme. Look at it in dark.',
+      'This badge uses tokens, so a linter passes it. But its tokens are two grays that never change, so in dark it stays light.',
     theme: swap(
       THEME,
       [
@@ -78,7 +78,7 @@ export const SAMPLES: Sample[] = [
     id: 'tint',
     label: 'Pale tint',
     story:
-      'The callout mixes its green toward one shared color, and that color is white in both themes. In dark, the white washes out the green and the text with it.',
+      'The green message is mixed with a color that is white in both themes. In dark, the white washes out the green and the text with it.',
     theme: swap(THEME, [
       '--pf-mix-base: var(--color-semantic-background-default)',
       '--pf-mix-base: var(--color-base-white)',
@@ -89,7 +89,7 @@ export const SAMPLES: Sample[] = [
     id: 'track',
     label: 'Lost track',
     story:
-      'The track’s token was picked because its light value matched. In dark it is exactly the card’s color, so the empty part of the meter can’t be seen.',
+      'The empty part of the bar has a color that looks right in light. In dark it’s exactly the card’s color, so it can’t be seen.',
     theme: swap(THEME, [
       '--pf-meter-track-bg: var(--color-semantic-status-neutral-background)',
       '--pf-meter-track-bg: var(--color-semantic-background-disabled)',

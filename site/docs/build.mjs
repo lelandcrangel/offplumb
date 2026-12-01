@@ -45,13 +45,13 @@ function rules(said) {
       <p>${rule.why}</p>
       ${rule.shown ? `<p class="where">Where the tokens are:</p>${code('theme.css', rule.shown)}` : ''}
       <div class="pair-of">
-        <div class="hung off"><p class="state">Off plumb</p>${code(rule.where, rule.bad, { isWrong: true })}</div>
-        <div class="hung"><p class="state">Plumb</p>${code(rule.where, rule.good)}</div>
+        <div class="hung off"><p class="state">Off plumb: wrong</p>${code(rule.where, rule.bad, { isWrong: true })}</div>
+        <div class="hung"><p class="state">Plumb: right</p>${code(rule.where, rule.good)}</div>
       </div>
       <div class="says"><p class="label">What Offplumb says</p>${messages.join('')}</div>
       <dl class="terms">
         <div><dt>Fix it</dt><dd>${rule.fix}</dd></div>
-        <div><dt>How bad</dt><dd>${rule.severity}</dd></div>
+        <div><dt>Error or warning</dt><dd>${rule.severity}</dd></div>
         <div><dt>Not reported</dt><dd>${rule.quiet}</dd></div>
       </dl>
     </section>`;
