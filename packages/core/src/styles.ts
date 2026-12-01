@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
-import postcss, { type AtRule, type Container, type Document } from 'postcss';
+import postcss, { type AtRule, type Container, type Document, type Rule } from 'postcss';
 
 /** One declaration in a component's styles, wherever it was written. */
 export interface StyleDeclaration {
@@ -11,6 +11,10 @@ export interface StyleDeclaration {
   endLine: number;
   /** The at-rules around it, such as `media (prefers-reduced-motion: reduce)`. */
   context: string[];
+  /** The selectors of the rule it's in. */
+  selectors: string[];
+  /** The rule only sets custom properties. */
+  onlyCustom: boolean;
 }
 
 export interface Styles {
@@ -152,6 +156,7 @@ function readText(file: string, text: string, styles: Styles) {
         }
         parent = parent.parent as Container | Document | undefined;
       }
+      const rule = declaration.parent?.type === 'rule' ? (declaration.parent as Rule) : undefined;
       styles.declarations.push({
         property: declaration.prop.startsWith('--') ? declaration.prop : declaration.prop.toLowerCase(),
         value: declaration.value.trim(),
@@ -159,6 +164,8 @@ function readText(file: string, text: string, styles: Styles) {
         line: firstLine + (inline ? 1 : (declaration.source?.start?.line ?? 1)),
         endLine: firstLine + (inline ? 1 : (declaration.source?.end?.line ?? 1)),
         context,
+        selectors: rule?.selectors ?? [],
+        onlyCustom: !!declaration.parent?.every((node) => node.type !== 'decl' || node.prop.startsWith('--')),
       });
     });
   };
@@ -174,7 +181,7 @@ function readText(file: string, text: string, styles: Styles) {
     for (const { property, value, offset } of jsxStyles(code)) {
       if (property.startsWith('--')) styles.declared.add(property);
       const line = lineAt(offset);
-      styles.declarations.push({ property, value, file, line, endLine: line, context: [] });
+      styles.declarations.push({ property, value, file, line, endLine: line, context: [], selectors: [], onlyCustom: false });
     }
   } else {
     const markup = text.replace(/<!--[\s\S]*?-->/g, blank);

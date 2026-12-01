@@ -14,12 +14,22 @@ export interface Declaration {
 /** Theme name → custom property → its last declaration in that theme's selector. */
 export type ThemeLayers = Map<string, Map<string, Declaration>>;
 
-const normalize = (selector: string) => selector.replace(/\s+/g, ' ').replace(/"/g, "'").trim();
+/** One way of writing a selector, so the same one matches however it's spaced or quoted. */
+export const normalize = (selector: string) => selector.replace(/\s+/g, ' ').replace(/"/g, "'").trim();
 
 const IMPORT = /^(?:url\()?\s*['"]?([^'")\s]+)['"]?\s*\)?/;
 
 /** Every custom property a set of CSS files declares, under any selector. */
 export function declaredIn(files: string[], view: FileView = disk): Set<string> {
+  return readAll(files, view).names;
+}
+
+/** The files, and the ones they import. */
+export function withImports(files: string[], view: FileView = disk): Set<string> {
+  return readAll(files, view).visited;
+}
+
+function readAll(files: string[], view: FileView) {
   const names = new Set<string>();
   const visited = new Set<string>();
   const visit = (file: string) => {
@@ -35,7 +45,7 @@ export function declaredIn(files: string[], view: FileView = disk): Set<string> 
     root.walkDecls(/^--/, (declaration) => void names.add(declaration.prop));
   };
   files.forEach(visit);
-  return names;
+  return { names, visited };
 }
 
 /**

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { check, healthScore, loadConfig, measure, readStyles, scalesOf } from '../src/index.js';
+import { check, checkCode, healthScore, loadConfig, measure, readStyles, scalesOf } from '../src/index.js';
 import type { OffplumbConfig } from '../src/index.js';
 
 const fixture = (name: string) => fileURLToPath(new URL(`./fixtures/styles/${name}`, import.meta.url));
@@ -136,9 +136,34 @@ describe('component styles', () => {
     expect(rules).toEqual(['off-scale']);
   });
 
-  it('leaves the files that define tokens alone', () => {
+  it('leaves the tokens alone', () => {
     const report = check(configFor('tokens.css'));
     expect(report.stats.styles.checked).toBe(0);
+  });
+
+  it('checks the styles in a file that defines tokens too', () => {
+    expect(found(configFor('one-file.css', { css: [fixture('one-file.css')] }))).toEqual([
+      [5, 'raw-color', 'error', '#334155'],
+      [23, 'raw-color', 'error', '#ffffff'],
+      [24, 'primitive-color', 'error', 'var(--color-gray-100)'],
+      [25, 'off-scale', 'error', '8px'],
+      [29, 'unknown-token', 'error', 'var(--color-txt)'],
+    ]);
+    expect(found(configFor('one-file-fixed.css', { css: [fixture('one-file-fixed.css')] }))).toEqual([]);
+  });
+
+  it('leaves the tokens alone in a file that is imported', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'offplumb-'));
+    writeFileSync(join(folder, 'theme.css'), "@import './tokens.css';\n.a { color: #123456 }\n");
+    writeFileSync(join(folder, 'tokens.css'), ":root { --a: #111111 }\n[data-theme='dark'] { --a: #eeeeee }\n");
+    const config = configFor('', { css: [join(folder, 'theme.css')], styles: [folder] });
+    expect(found(config)).toEqual([[2, 'raw-color', 'error', '#123456']]);
+  });
+
+  it('leaves the tokens alone in code that is not written yet', () => {
+    const config = configFor('', { styles: [], css: [fixture('one-file.css')], root: fixture('.') });
+    const { findings } = checkCode(config, 'one-file.css', ':root { --x: #111111 }\n.a { color: #111111 }\n');
+    expect(findings.map(({ line, rule }) => [line, rule])).toEqual([[2, 'raw-color']]);
   });
 
   it('never calls a project with an error healthy', () => {

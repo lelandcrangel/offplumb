@@ -1,0 +1,30 @@
+:root {
+  --space-2: 0.5rem;
+  --color-gray-100: #f1f5f9;
+  --color-text: #334155;
+  color: #334155;
+}
+
+[data-theme="dark"] {
+  --color-text: #e2e8f0;
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --color-text: #000000;
+  }
+}
+
+.theme-brand {
+  --color-text: #1e3a8a;
+}
+
+.card {
+  --card-bg: #ffffff;
+  background: var(--color-gray-100);
+  padding: 8px;
+}
+
+.card:hover {
+  color: var(--color-txt);
+}

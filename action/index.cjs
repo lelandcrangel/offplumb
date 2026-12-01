@@ -7314,6 +7314,12 @@ var Node = import_postcss.default.Node;
 var normalize = (selector) => selector.replace(/\s+/g, " ").replace(/"/g, "'").trim();
 var IMPORT = /^(?:url\()?\s*['"]?([^'")\s]+)['"]?\s*\)?/;
 function declaredIn(files, view = disk) {
+  return readAll(files, view).names;
+}
+function withImports(files, view = disk) {
+  return readAll(files, view).visited;
+}
+function readAll(files, view) {
   const names = /* @__PURE__ */ new Set();
   const visited = /* @__PURE__ */ new Set();
   const visit2 = (file) => {
@@ -7331,7 +7337,7 @@ function declaredIn(files, view = disk) {
     root2.walkDecls(/^--/, (declaration) => void names.add(declaration.prop));
   };
   files.forEach(visit2);
-  return names;
+  return { names, visited };
 }
 function loadThemeLayers(files, themes, view = disk) {
   const layers = new Map(themes.map((theme) => [theme.name, /* @__PURE__ */ new Map()]));
@@ -8403,13 +8409,16 @@ function readText(file, text, styles) {
         }
         parent = parent.parent;
       }
+      const rule2 = declaration.parent?.type === "rule" ? declaration.parent : void 0;
       styles.declarations.push({
         property: declaration.prop.startsWith("--") ? declaration.prop : declaration.prop.toLowerCase(),
         value: declaration.value.trim(),
         file,
         line: firstLine + (inline ? 1 : declaration.source?.start?.line ?? 1),
         endLine: firstLine + (inline ? 1 : declaration.source?.end?.line ?? 1),
-        context
+        context,
+        selectors: rule2?.selectors ?? [],
+        onlyCustom: !!declaration.parent?.every((node) => node.type !== "decl" || node.prop.startsWith("--"))
       });
     });
   };
@@ -8426,7 +8435,7 @@ function readText(file, text, styles) {
       if (property.startsWith("--"))
         styles.declared.add(property);
       const line = lineAt(offset);
-      styles.declarations.push({ property, value, file, line, endLine: line, context: [] });
+      styles.declarations.push({ property, value, file, line, endLine: line, context: [], selectors: [], onlyCustom: false });
     }
   } else {
     const markup = text.replace(/<!--[\s\S]*?-->/g, blank);
@@ -9704,14 +9713,20 @@ function runRules(config, layers, before) {
     return { findings: themes.findings, stats: { ...themes.stats, styles: stats }, unreadable: [] };
   }
   const styles = projectStyles(config, before);
-  const defining = new Set((config.css ?? []).map((file) => (0, import_node_path7.resolve)(file)));
-  styles.declarations = styles.declarations.filter(({ file }) => !defining.has(file));
+  styles.declarations = withoutTokens(styles.declarations, config);
   const result = checkStyles(styles, layers, config);
   return {
     findings: [...themes.findings, ...result.findings],
     stats: { ...themes.stats, styles: result.stats },
     unreadable: styles.unreadable
   };
+}
+var ROOT = /^(?::root|:host|html|body|\*|::backdrop)$/;
+function withoutTokens(declarations, config) {
+  const defining = withImports(config.css ?? []);
+  const themes = new Set(config.themes.flatMap(({ selector }) => selector ? [normalize(selector)] : []));
+  const isToken = ({ property, file, selectors, onlyCustom }) => property.startsWith("--") && defining.has(file) && (onlyCustom || selectors.some((selector) => ROOT.test(selector) || themes.has(normalize(selector))));
+  return declarations.filter((declaration) => !isToken(declaration));
 }
 function projectStyles(config, before) {
   const paths = config.styles ?? [];

@@ -1,0 +1,22 @@
+:root {
+  --space-2: 0.5rem;
+  --color-gray-100: #f1f5f9;
+  --color-text: #334155;
+  --color-surface: #f1f5f9;
+  color: var(--color-text);
+}
+
+[data-theme="dark"] {
+  --color-text: #e2e8f0;
+  --color-surface: #1e293b;
+}
+
+.card {
+  --card-bg: var(--color-surface);
+  background: var(--card-bg);
+  padding: var(--space-2);
+}
+
+.card:hover {
+  color: var(--color-text);
+}
