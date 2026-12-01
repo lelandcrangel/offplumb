@@ -1,0 +1,16 @@
+# Changelog
+
+Until 1.0, a minor version can add rules, so it can find things the one before didn't.
+
+## 0.1.0 (2026-11-30)
+
+The first release.
+
+- **Aliases:** `theme-static-color` finds color aliases that are the same in every theme, and `theme-collapse` finds backgrounds that differ in one theme and match in another.
+- **Component styles:** `raw-color`, `primitive-color`, `wrong-scale`, `off-scale` and `unknown-token`, in CSS, `` css`…` `` templates, JSX `style` objects, HTML, Vue, Svelte and Astro.
+- **Tokens:** from CSS custom properties, and from DTCG or Style Dictionary JSON with nothing built first.
+- **Only what a change adds:** `offplumb check --diff <base>`, including what a token change breaks elsewhere.
+- **GitHub Action:** checks pull requests with nothing to install.
+- **MCP server:** lets a coding agent find tokens and check its own work.
+
+Not yet: SCSS, DTCG resolver documents, a `$ref` into another file, and npm packages.

@@ -27,6 +27,10 @@ npm 10.9 crashes resolving vitest 4's peers (`Cannot read properties of null (re
 
 Run it with real agents, not only a client: give the same task to some with it and some without, and compare what they wrote, in every theme. The first time (2026-11-30) the agents with it did worse: `find_token` ranked by value, so one put a track on a card in the same dark color. That is where `roles.ts` and `theme-collapse` come from. Installed natively in Claude Code and never mentioned in the task, both of two agents used it unprompted; one had invented two token names, and `check_changes` caught them. A rule that a token's role must fit its property was tried then and left out: 38 hits on PitchforkUI, nearly all fine.
 
+## Releasing
+
+Same version in every `package.json` and in the MCP server, an entry in `CHANGELOG.md`, `npm test`, push, wait for CI. Then tag `vX.Y.Z`, which never moves, and move `v0` to it, which is what the README tells people to use. A new rule is a minor version, since it can fail a check that passed.
+
 ## Roadmap
 
 1. Done: pair-aware `theme-static-color`. A static pair drawn the opposite way around from the base theme (light on dark in a light theme: tooltips) is a warning. One drawn the same way around (the neutral badge, dark on light) is the original bug and stays an error, so never skip a pair just because both halves are static.
