@@ -11,13 +11,16 @@ export interface Declaration {
   endLine: number;
 }
 
-/** Theme name → custom property → its last declaration in that theme's selector. */
+/** Theme name → custom property → its last declaration in that theme's selectors. */
 export type ThemeLayers = Map<string, Map<string, Declaration>>;
 
 /** One way of writing a selector, so the same one matches however it's spaced or quoted. */
 export const normalize = (selector: string) => selector.replace(/\s+/g, ' ').replace(/"/g, "'").trim();
 
 const IMPORT = /^(?:url\()?\s*['"]?([^'")\s]+)['"]?\s*\)?/;
+
+/** The selectors a theme is declared under. */
+export const selectorsOf = ({ selector }: ThemeConfig) => [selector ?? []].flat().map(normalize);
 
 /** Every custom property a set of CSS files declares, under any selector. */
 export function declaredIn(files: string[], view: FileView = disk): Set<string> {
@@ -61,7 +64,7 @@ export function loadThemeLayers(
   view: FileView = disk,
 ): ThemeLayers {
   const layers: ThemeLayers = new Map(themes.map((theme) => [theme.name, new Map()]));
-  const bySelector = new Map(themes.flatMap((theme) => (theme.selector ? [[normalize(theme.selector), theme.name] as const] : [])));
+  const selectors = themes.map((theme) => [theme.name, new Set(selectorsOf(theme))] as const);
   const visited = new Set<string>();
 
   const visit = (file: string) => {
@@ -82,21 +85,23 @@ export function loadThemeLayers(
     root.walkRules((rule: Rule) => {
       const parent = rule.parent;
       if (parent?.type === 'atrule' && (parent as { name?: string }).name !== 'layer') return;
-      for (const selector of rule.selectors) {
-        const theme = bySelector.get(normalize(selector));
-        if (!theme) continue;
-        const layer = layers.get(theme)!;
-        rule.each((node) => {
-          if (node.type !== 'decl' || !node.prop.startsWith('--')) return;
-          layer.set(node.prop, {
-            name: node.prop,
-            value: node.value.trim(),
-            file: path,
-            line: node.source?.start?.line ?? 0,
-            endLine: node.source?.end?.line ?? 0,
-          });
-        });
-      }
+      const written = rule.selectors.map(normalize);
+      const declaring = selectors.flatMap(([theme, own]) =>
+        written.some((selector) => own.has(selector)) ? [layers.get(theme)!] : [],
+      );
+      if (declaring.length === 0) return;
+      rule.each((node) => {
+        if (node.type !== 'decl' || !node.prop.startsWith('--')) return;
+        // One object for every theme the rule is for, so a theme's own can be told from one it shares.
+        const declaration = {
+          name: node.prop,
+          value: node.value.trim(),
+          file: path,
+          line: node.source?.start?.line ?? 0,
+          endLine: node.source?.end?.line ?? 0,
+        };
+        for (const layer of declaring) layer.set(node.prop, declaration);
+      });
     });
   };
 

@@ -1,4 +1,4 @@
-import { matches } from './match.js';
+import { kebab, matches } from './match.js';
 import type { PairConfig } from './types.js';
 
 /** Foregrounds and the backgrounds they sit on, readable from either side. */
@@ -7,9 +7,9 @@ export interface Pairs {
   foregroundsOn(background: string): string[];
 }
 
-const FOREGROUND = 'text-color|text|foreground|fg|label|icon';
-const BACKGROUND = 'background-color|bg-color|background|bg|surface';
-const STATE = 'hover|active|pressed|focus|selected|disabled';
+const FOREGROUND = 'text-color|text|foreground-color|foreground|fg-color|fg|label|icon|on';
+const BACKGROUND = 'background-color|bg-color|background|bg|surface|fill';
+const STATE = 'rest|hover|active|pressed|focus|selected|disabled|loud|normal|quiet';
 
 const ROLE = new RegExp(`^(--(?:.+-)?)(?:(${FOREGROUND})|(${BACKGROUND}))(?:-(${STATE}))?$`);
 
@@ -54,9 +54,10 @@ export function findPairs(names: Iterable<string>, configured: PairConfig[] = []
 
   const stems = new Map<string, { foregrounds: Named[]; backgrounds: Named[] }>();
   for (const name of all) {
-    const role = name.match(ROLE);
+    const role = kebab(name).match(ROLE);
     if (!role) continue;
-    const [, stem, foreground, , state = ''] = role;
+    const [, stem, foreground, , written = ''] = role;
+    const state = written === 'rest' ? '' : written;
     if (!stems.has(stem!)) stems.set(stem!, { foregrounds: [], backgrounds: [] });
     const group = stems.get(stem!)!;
     (foreground ? group.foregrounds : group.backgrounds).push({ name, state });

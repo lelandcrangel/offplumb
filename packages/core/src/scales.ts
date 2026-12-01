@@ -1,4 +1,4 @@
-import { matchesAny } from './match.js';
+import { kebab, matchesAny } from './match.js';
 import type { ThemeResolver } from './resolve.js';
 import type { ScaleName } from './types.js';
 
@@ -56,8 +56,25 @@ export interface Measure {
   amount: number;
 }
 
+/** The `--wa-` that most of the names start with, or nothing. */
+function commonPrefix(names: string[]): string {
+  const counts = new Map<string, number>();
+  for (const name of names) {
+    const first = name.match(/^--[a-z\d]+-/i)?.[0];
+    if (first) counts.set(first, (counts.get(first) ?? 0) + 1);
+  }
+  const [prefix, count] = [...counts].sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
+  return count > names.length / 2 ? prefix : '';
+}
+
 /** Reads `8px`, `0.5rem`, `120ms`, `.2s` or `1.5`. Relative units have no fixed size, so none. */
 export function measure(value: string, rem = 16): Measure | undefined {
+  // A size times a setting, as in `calc(1 * 0.5rem)`.
+  const product = value.trim().match(/^calc\(\s*([\d.]+)\s*\*\s*([\d.]+(?:px|rem|ms|s)?)\s*\)$/i);
+  if (product) {
+    const size = measure(product[2]!, rem);
+    return size && { ...size, amount: size.amount * parseFloat(product[1]!) };
+  }
   const match = value.trim().match(/^([-+]?(?:\d+\.?\d*|\.\d+))(px|rem|ms|s)?$/i);
   if (!match) return undefined;
   const amount = parseFloat(match[1]!);
@@ -87,6 +104,7 @@ export interface ScaleToken {
 export class Scales {
   private readonly tokens = new Map<ScaleName, ScaleToken[]>();
   private readonly patterns: Record<ScaleName, string[]>;
+  private readonly members = new Map<ScaleName, (name: string) => boolean>();
 
   constructor(
     names: Iterable<string>,
@@ -97,9 +115,21 @@ export class Scales {
   ) {
     this.patterns = { ...DEFAULT_SCALES, ...configured };
     const all = [...names];
+    const prefix = commonPrefix(all);
     for (const [scale, patterns] of Object.entries(this.patterns) as [ScaleName, string[]][]) {
+      const isOn = (name: string) => matchesAny(name, patterns);
+      const isOnKebab = (name: string) => !/-trim(?:-|$)/.test(name) && isOn(kebab(name));
+      // `--wa-space-s` is on the space scale when every token starts with `--wa-`, unless
+      // the config said which tokens are, or something goes by the plain name.
+      const isOnWithout = (name: string) => isOnKebab(name.replace(prefix, '--'));
+      const member = configured[scale]
+        ? isOn
+        : !prefix || all.some(isOnKebab)
+          ? isOnKebab
+          : isOnWithout;
+      this.members.set(scale, member);
       const tokens = all
-        .filter((name) => matchesAny(name, patterns))
+        .filter(member)
         .map((name) => {
           const { value } = resolver.resolve(name, baseTheme);
           return { name, value, measure: measure(value, rem) };
@@ -119,9 +149,7 @@ export class Scales {
 
   /** The scales a token is on. */
   of(name: string): ScaleName[] {
-    return (Object.keys(this.patterns) as ScaleName[]).filter((scale) =>
-      matchesAny(name, this.patterns[scale]),
-    );
+    return (Object.keys(this.patterns) as ScaleName[]).filter((scale) => this.members.get(scale)!(name));
   }
 
   /** The tokens with exactly this value, ignoring a minus sign. */

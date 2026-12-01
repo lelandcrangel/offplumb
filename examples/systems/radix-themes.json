@@ -1,0 +1,34 @@
+{
+  "css": [
+    "../../../systems/radix-themes-built/tokens.css"
+  ],
+  "themes": [
+    {
+      "name": "light",
+      "selector": [
+        ":root",
+        ".light",
+        ":where(.radix-themes)",
+        ".radix-themes"
+      ]
+    },
+    {
+      "name": "dark",
+      "selector": [
+        ".dark",
+        ":is(.dark, .dark-theme)",
+        ":is(.dark,.dark-theme)"
+      ]
+    }
+  ],
+  "styles": [
+    "../../../systems/radix-themes/packages/radix-ui-themes/src/components",
+    "../../../systems/radix-themes/packages/radix-ui-themes/src/props"
+  ],
+  "allow": [
+    {
+      "name": "--radix-*",
+      "reason": "Set by Radix Primitives"
+    }
+  ]
+}

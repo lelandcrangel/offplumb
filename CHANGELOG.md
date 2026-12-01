@@ -2,6 +2,20 @@
 
 Until 1.0, a minor version can add rules, so it can find things the one before didn't.
 
+## Unreleased
+
+Tried on Primer, Web Awesome, Radix Themes and Salt, which are named and laid out differently. It found real mistakes in all four, and these in itself:
+
+- **Themes:** a theme's `selector` can be a list. None of the four fits in one.
+- **Scales:** tokens with a prefix (`--wa-space-s`) or in camel case (`--borderRadius-medium`) are found. Their scales weren't checked before, and nothing said so.
+- **Palettes:** steps under another name (`--brand-50` for `--blue-50`), and colors made of channels, aren't reported as aliases that can't follow the theme.
+- **Colors:** nothing is said about fully transparent ones, about `light-dark()`, about a token the dark theme sets to the same value, or about translucent black or white in a shadow or gradient.
+- **Pairs:** `fill` goes with `on`, and camel case is understood.
+- **Unknown tokens:** names a script finishes (`--avatar-${size}`), names a component documents with `@cssproperty`, and the fallback of a token that exists aren't reported.
+- **Less repetition:** a token a theme sets again to the same value is one warning, with what it changes, instead of one for everything that uses it.
+- **Stories:** files such as `Button.features.stories.module.css` are skipped too.
+- A small `z-index` only orders a component's own parts, so it isn't a near miss.
+
 ## 0.2.0 (2026-11-30)
 
 - **Fixed:** a stylesheet listed under both `css` and `styles` had none of its styles checked, so a project with one CSS file got a clean result whatever was in it. Now only its tokens are left alone. This can find things 0.1.0 didn't.

@@ -1,8 +1,8 @@
-/** A theme is a selector whose custom-property declarations override the base theme's. */
+/** A theme is the selectors whose custom-property declarations override the base theme's. */
 export interface ThemeConfig {
   name: string;
-  /** Where `css` declares it, e.g. `[data-theme='dark']`. */
-  selector?: string;
+  /** Where `css` declares it, e.g. `[data-theme='dark']`, or a list where it's in more than one place. */
+  selector?: string | string[];
   /**
    * Where a token in `tokens` keeps this theme's value, as a key or a path of keys:
    * `["$extensions", "mode", "dark"]`.

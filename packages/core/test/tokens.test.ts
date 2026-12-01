@@ -93,14 +93,19 @@ describe('theme-static-color, from token JSON', () => {
 });
 
 describe('a value a theme sets again', () => {
-  it('is a warning, on the token and on what uses it', () => {
+  it('is one warning, on the token, that says what it changes', () => {
     const found = byName({ tokens: [fixture('dtcg')], themes });
-    for (const name of ['--color-semantic-action-text', '--color-button-text']) {
-      expect(found[name]!.severity).toBe('warning');
-      expect(found[name]!.restated).toEqual(['--color-semantic-action-text']);
-      expect(found[name]!.message).not.toContain('never reaches');
-    }
-    expect(found['--color-semantic-action-text']!.message).toContain('because it is set again');
+    const token = found['--color-semantic-action-text']!;
+    expect(token.severity).toBe('warning');
+    expect(token.restated).toEqual(['--color-semantic-action-text']);
+    expect(token.message).toContain('because it is set again');
+    expect(token.message).toContain('also why --color-button-text is the same everywhere');
+    expect(found['--color-button-text']).toBeUndefined();
+  });
+
+  it('is on what uses it, when the token itself is not checked', () => {
+    const found = byName({ tokens: [fixture('dtcg')], themes, include: ['--color-button-*'] });
+    expect(found['--color-button-text']!.severity).toBe('warning');
     expect(found['--color-button-text']!.message).toContain('because --color-semantic-action-text is set again');
   });
 

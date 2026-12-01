@@ -21,6 +21,8 @@ export interface Styles {
   declarations: StyleDeclaration[];
   /** Custom properties declared or set anywhere in the files. */
   declared: Set<string>;
+  /** The start of names that scripts finish as they run: `--avatar-size-${key}`. */
+  prefixes: Set<string>;
   /** Places that couldn't be read, so a clean result isn't taken to cover them. */
   unreadable: { file: string; line: number; reason: string }[];
 }
@@ -31,7 +33,7 @@ const SKIPPED_DIRECTORIES = new Set(['node_modules', 'dist', 'build', 'coverage'
 
 const isStyleFile = (name: string) => {
   const extension = extname(name);
-  if (/\.(?:spec|test|stories)\.[^.]+$|\.d\.ts$/.test(name)) return false;
+  if (/\.(?:spec|test|stories)\.|\.d\.ts$/.test(name)) return false;
   return extension === '.css' || SCRIPT.has(extension) || MARKUP.has(extension);
 };
 
@@ -174,9 +176,14 @@ function readText(file: string, text: string, styles: Styles) {
   if (extension === '.css') {
     readCss(text, 0);
   } else if (SCRIPT.has(extension)) {
+    // A component's documentation names the properties that are for its user to set.
+    for (const match of text.matchAll(/@cssprop(?:erty)?\s+(?:\{[^}]*\}\s*)?\[?(--[\w-]+)/g)) styles.declared.add(match[1]!);
     // Naming a property in quotes is how a script sets one.
     const code = withoutComments(text);
     for (const match of code.matchAll(/(['"`])(--[\w-]+)\1/g)) styles.declared.add(match[2]!);
+    for (const match of code.matchAll(/`(--[\w-]*-)\$\{|(['"])(--[\w-]*-)\2\s*\+/g)) {
+      styles.prefixes.add(match[1] ?? match[3]!);
+    }
     for (const { css, offset } of cssTemplates(code)) readCss(css, offset);
     for (const { property, value, offset } of jsxStyles(code)) {
       if (property.startsWith('--')) styles.declared.add(property);
@@ -202,7 +209,7 @@ function readText(file: string, text: string, styles: Styles) {
   }
 }
 
-const empty = (): Styles => ({ declarations: [], declared: new Set(), unreadable: [] });
+const empty = (): Styles => ({ declarations: [], declared: new Set(), prefixes: new Set(), unreadable: [] });
 
 /**
  * Reads component styles: CSS files, css`…` templates (Lit, Stencil), JSX `style`

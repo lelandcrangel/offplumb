@@ -86,12 +86,12 @@ node packages/cli/dist/index.js check --config path/to/offplumb.config.json
 - `tokens` — design-token JSON, as files or directories. Use it with `css`, or instead of it. Where both declare a name, the CSS wins.
 - `tokenPrefix` — the prefix your build puts on token names.
 - `themes` — the first is the base; the rest override it. A theme is dark if its name says so; otherwise set `"scheme": "dark"`.
-  - `selector` — where the CSS declares the theme.
+  - `selector` — where the CSS declares the theme, as it's written there. A list, if it's in more than one place: `[":root", ".light"]`.
   - `valueAt` — where each token keeps this theme's value, as a key or a path of keys.
   - `tokens` — token files that hold this theme's values.
 - `include` — properties the theme rule checks. Default: every alias (any property whose value uses `var()`).
 - `styles` — component styles to check, as files or directories. Tests, stories, `dist` and `node_modules` are skipped. A file can be under `css` too, as when one stylesheet has everything: its tokens are left alone, and the rest of it is checked. Custom properties in a rule that sets nothing else count as tokens.
-- `scales` — the names of the tokens on a scale, where the usual ones don't fit: `{ "space": ["--gutter-*"] }`. The scales are `space`, `radius`, `fontSize`, `iconSize`, `fontWeight`, `lineHeight`, `duration`, `easing`, `shadow` and `zIndex`.
+- `scales` — the names of the tokens on a scale, where the usual ones don't fit: `{ "space": ["--gutter-*"] }`. Tokens that all start with one prefix (`--wa-space-s`) are found without it. The scales are `space`, `radius`, `fontSize`, `iconSize`, `fontWeight`, `lineHeight`, `duration`, `easing`, `shadow` and `zIndex`.
 - `rem` — how many pixels a rem is. Default: 16.
 - `pairs` — which background a foreground sits on, where the names don't show it. Replaces the names' answer for the foregrounds it matches.
 - `allow` — intentional exceptions, by `name` (a token), `rule`, `file`, `value`, or any of them together. Each needs a `reason`, so it explains itself in review.

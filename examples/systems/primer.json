@@ -1,0 +1,34 @@
+{
+  "css": [
+    "../../../systems/primer-primitives/dist/css/base/size/size.css",
+    "../../../systems/primer-primitives/dist/css/base/size/z-index.css",
+    "../../../systems/primer-primitives/dist/css/base/typography/typography.css",
+    "../../../systems/primer-primitives/dist/css/base/motion/motion.css",
+    "../../../systems/primer-primitives/dist/css/functional/motion/motion.css",
+    "../../../systems/primer-primitives/dist/css/functional/size/size.css",
+    "../../../systems/primer-primitives/dist/css/functional/size/radius.css",
+    "../../../systems/primer-primitives/dist/css/functional/size/border.css",
+    "../../../systems/primer-primitives/dist/css/functional/size/breakpoints.css",
+    "../../../systems/primer-primitives/dist/css/functional/size/z-index.css",
+    "../../../systems/primer-primitives/dist/css/functional/spacing/space.css",
+    "../../../systems/primer-primitives/dist/css/functional/typography/typography.css",
+    "../../../systems/primer-primitives/dist/css/functional/themes/light.css",
+    "../../../systems/primer-primitives/dist/css/functional/themes/dark.css"
+  ],
+  "themes": [
+    {
+      "name": "light",
+      "selector": [
+        ":root",
+        "[data-color-mode=\"light\"][data-light-theme=\"light\"]"
+      ]
+    },
+    {
+      "name": "dark",
+      "selector": "[data-color-mode=\"dark\"][data-dark-theme=\"dark\"]"
+    }
+  ],
+  "styles": [
+    "../../../systems/primer-react/packages/react/src"
+  ]
+}

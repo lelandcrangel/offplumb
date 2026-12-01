@@ -1,3 +1,5 @@
+import { kebab } from './match.js';
+
 /** What a color is for, as far as a name or a property says. */
 export type Role = 'text' | 'background' | 'border';
 
@@ -10,12 +12,7 @@ const ROLES: [RegExp, Role][] = [
 const STATE = /^(?:disabled|hover|active|pressed|selected|focus|focused|invalid|checked|visited|inverse)$/;
 
 /** The words of a token's name, with camel case split. */
-const words = (name: string) =>
-  name
-    .replace(/^--/, '')
-    .replace(/([a-z\d])([A-Z])/g, '$1-$2')
-    .toLowerCase()
-    .split('-');
+const words = (name: string) => kebab(name).replace(/^--/, '').split('-');
 
 /** The role a token's name gives it. The last word that names one decides: `action-primary-text` is text. */
 export function roleOfToken(name: string): Role | undefined {

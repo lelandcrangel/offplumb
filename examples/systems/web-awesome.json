@@ -1,0 +1,29 @@
+{
+  "css": [
+    "../../../systems/webawesome/packages/webawesome/src/styles/webawesome.css",
+    "../../../systems/webawesome/packages/webawesome/src/styles/color/variants/brand.css",
+    "../../../systems/webawesome/packages/webawesome/src/styles/color/variants/neutral.css",
+    "../../../systems/webawesome/packages/webawesome/src/styles/color/variants/success.css",
+    "../../../systems/webawesome/packages/webawesome/src/styles/color/variants/warning.css",
+    "../../../systems/webawesome/packages/webawesome/src/styles/color/variants/danger.css"
+  ],
+  "themes": [
+    {
+      "name": "light",
+      "selector": [
+        ":where(:root)",
+        ".wa-light"
+      ]
+    },
+    {
+      "name": "dark",
+      "selector": ".wa-dark"
+    }
+  ],
+  "styles": [
+    "../../../systems/webawesome/packages/webawesome/src/components",
+    "../../../systems/webawesome/packages/webawesome/src/internal",
+    "../../../systems/webawesome/packages/webawesome/src/styles/native.css",
+    "../../../systems/webawesome/packages/webawesome/src/styles/utilities"
+  ]
+}

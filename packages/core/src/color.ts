@@ -9,7 +9,32 @@ export function isThemeableColor(value: string): boolean {
   const trimmed = value.trim();
   if (THEME_NEUTRAL.has(trimmed.toLowerCase())) return false;
   if (/^light-dark\(/i.test(trimmed)) return false; // switches with color-scheme on its own
+  if (alphaOf(trimmed) === 0) return false; // nothing to see, whatever color it is
   return HEX.test(trimmed) || (COLOR_FUNCTION.test(trimmed) && isOneCall(trimmed));
+}
+
+/** How opaque a color is, 0–1, where the text says. */
+function alphaOf(value: string): number | undefined {
+  if (HEX.test(value)) {
+    const digits = value.slice(1);
+    if (digits.length === 4) return parseInt(digits[3]! + digits[3]!, 16) / 255;
+    if (digits.length === 8) return parseInt(digits.slice(6), 16) / 255;
+    return 1;
+  }
+  const call = value.match(/^(?:rgb|hsl|hwb|lab|lch|oklab|oklch|color)a?\(([^()]*)\)$/i);
+  if (!call) return undefined;
+  const [channels, alpha] = call[1]!.split('/');
+  const last = alpha ?? (channels!.split(',').length === 4 ? channels!.split(',')[3] : undefined);
+  return last === undefined ? 1 : unit(last.trim(), 1);
+}
+
+/** Translucent black or white, which darkens or lightens whatever is under it in any theme. */
+export function isShade(value: string): boolean {
+  const trimmed = value.trim().toLowerCase();
+  const alpha = alphaOf(trimmed);
+  if (alpha === undefined || alpha >= 1) return false;
+  if (HEX.test(trimmed)) return /^#(?:0{3}|f{3}|0{6}|f{6})(?:.|..)$/.test(trimmed);
+  return /^rgba?\(\s*(?:0[\s,]+0[\s,]+0|255[\s,]+255[\s,]+255)[\s,/]/.test(trimmed);
 }
 
 /** True when the first call closes at the end, so `rgb(0 0 0) 0 1px 2px` isn't a color. */

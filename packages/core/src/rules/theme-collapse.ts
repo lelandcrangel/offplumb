@@ -1,13 +1,13 @@
 import { isThemeableColor } from '../color.js';
 import type { ThemeLayers } from '../css-vars.js';
 import { isAllowed } from '../allow.js';
-import { matchesAny } from '../match.js';
+import { kebab, matchesAny } from '../match.js';
 import { ThemeResolver } from '../resolve.js';
 import type { Finding, OffplumbConfig } from '../types.js';
 
 export const THEME_COLLAPSE = 'theme-collapse';
 
-const BACKGROUND = /^(--.+?)-(?:background|bg|surface)(?:-(hover|active|pressed|selected|checked|focus))?$/;
+const BACKGROUND = /^(--.+?)-(?:background|bg|surface)(?:-color)?(?:-(?:rest|(hover|active|pressed|selected|checked|focus)))?$/;
 
 /**
  * Flags two of a component's backgrounds that are told apart in the base theme and are
@@ -27,7 +27,7 @@ export function checkThemeCollapse(layers: ThemeLayers, config: OffplumbConfig):
     if (config.include?.length ? !matchesAny(name, config.include) : !resolver.declaration(name, base!.name)!.value.includes('var(')) {
       return [];
     }
-    const match = name.match(BACKGROUND);
+    const match = kebab(name).match(BACKGROUND);
     if (!match || !isThemeableColor(resolver.resolve(name, base!.name).value)) return [];
     return [{ name, stem: match[1]!, state: match[2] }];
   });

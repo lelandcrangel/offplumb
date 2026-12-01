@@ -15,6 +15,29 @@ const READABLE = 3;
 const isDark = (theme: ThemeConfig) =>
   theme.scheme ? theme.scheme === 'dark' : /dark/i.test(theme.name);
 
+const STEP = /-(\d{1,4}a?)$/;
+
+/**
+ * True for an alias that is a palette itself rather than a use of one: a step under another
+ * name (`--brand-50` for `--blue-50`), a hue's main step (`--blue` for `--blue-50`), or a step
+ * made of channels (`--blue-50` from `--blue-50-rgb`). So is what goes on top of a hue, when
+ * that comes from the hue (`--blue-on`). A palette is the same in every theme.
+ */
+function isPaletteStep(name: string, value: string, hues: Set<string>): boolean {
+  const target = value.match(/^var\(\s*(--[\w-]+)\s*\)$/)?.[1];
+  const step = name.match(STEP)?.[1];
+  const isHue = (of: string) => hues.has(of.replace(/-(?:on|contrast)$/, ''));
+  if (target && isHue(name) && isHue(target)) return true;
+  if (/-(?:on|contrast)$/.test(name) && isHue(name)) {
+    const hue = name.replace(/-(?:on|contrast)$/, '');
+    if ([...value.matchAll(/var\(\s*(--[\w-]+)/g)].every(([, used]) => used!.startsWith(`${hue}-`))) return true;
+  }
+  if (target && ((step && target.match(STEP)?.[1] === step) || target.replace(STEP, '') === name)) return true;
+
+  const channels = value.match(/^(?:rgb|hsl|oklch|oklab)a?\(\s*(?:from\s+)?var\(\s*(--[\w-]+?)-(?:rgb|hsl|oklch|oklab|channels)\s*\)/i)?.[1];
+  return !!channels && (name === channels || name.replace(STEP, '') === channels);
+}
+
 /**
  * Flags color aliases that resolve to the same value in every theme.
  *
@@ -46,11 +69,18 @@ export function checkThemeStatic(
   const names = new Set<string>();
   for (const layer of layers.values()) for (const name of layer.keys()) names.add(name);
 
+  const steps = new Map<string, number>();
+  for (const name of names) {
+    if (STEP.test(name)) steps.set(name.replace(STEP, ''), (steps.get(name.replace(STEP, '')) ?? 0) + 1);
+  }
+  /** The names that come in numbered steps: `--blue`, with `--blue-50` to `--blue-900`. */
+  const hues = new Set([...steps].filter(([, count]) => count >= 3).map(([hue]) => hue));
+
   const isCandidate = (name: string) => {
     const declaration = resolver.declaration(name, base.name);
     if (!declaration) return false;
     if (config.include?.length) return matchesAny(name, config.include);
-    return declaration.value.includes('var(');
+    return declaration.value.includes('var(') && !isPaletteStep(name, declaration.value, hues);
   };
 
   const resolved = new Map<string, Record<string, string>>();
@@ -70,9 +100,14 @@ export function checkThemeStatic(
   // A theme that repeats most of the base is a full copy, so repeating one more says nothing.
   const isSame = (theme: string, name: string) =>
     layers.get(theme)!.get(name)?.value === layers.get(base.name)!.get(name)?.value;
+  /** Set by a rule of the theme's own, not by one it shares with the base. */
+  const isOwn = (theme: string, name: string) => {
+    const own = layers.get(theme)!.get(name);
+    return !!own && own !== layers.get(base.name)!.get(name);
+  };
   const isCopy = new Map(
     others.map(({ name }) => {
-      const set = [...layers.get(name)!.keys()];
+      const set = [...layers.get(name)!.keys()].filter((property) => isOwn(name, property));
       return [name, set.filter((property) => isSame(name, property)).length > set.length / 2];
     }),
   );
@@ -88,7 +123,9 @@ export function checkThemeStatic(
         .flatMap((theme) =>
           resolver
             .resolve(name, theme.name)
-            .chain.filter((step) => layers.get(theme.name)!.get(step)?.value.includes('var(')),
+            .chain.filter(
+              (step) => isOwn(theme.name, step) && layers.get(theme.name)!.get(step)!.value.includes('var('),
+            ),
         ),
     ),
   ];
@@ -142,6 +179,9 @@ export function checkThemeStatic(
   let restated = 0;
   let allowed = 0;
 
+  /** What a token set again leaves the same, through it. Listed once, with that token. */
+  const from = new Map<string, string[]>();
+
   for (const name of [...names].sort()) {
     if (!isCandidate(name)) continue;
     const values = valuesOf(name);
@@ -174,6 +214,10 @@ export function checkThemeStatic(
       .sort((a, b) => rank(b) - rank(a))
       .slice(0, 3);
     const setAgain = restatedSteps.at(-1);
+    if (isRestated && setAgain !== name && isCandidate(setAgain!)) {
+      from.set(setAgain!, [...(from.get(setAgain!) ?? []), name]);
+      continue;
+    }
     const otherNames = others.map((theme) => theme.name).join(' or ');
 
     findings.push({
@@ -204,6 +248,13 @@ export function checkThemeStatic(
       pairedWith,
       restated: restatedSteps,
     });
+  }
+
+  for (const finding of findings) {
+    const others = from.get(finding.property);
+    if (!others) continue;
+    const named = others.slice(0, 3).join(', ') + (others.length > 3 ? ` and ${others.length - 3} more` : '');
+    finding.message += ` It is also why ${named} ${others.length === 1 ? 'is' : 'are'} the same everywhere.`;
   }
 
   return { findings, stats: { checked, themeAware, consistent, restated, allowed } };

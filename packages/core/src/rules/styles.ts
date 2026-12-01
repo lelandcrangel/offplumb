@@ -1,7 +1,7 @@
 import { relative, sep } from 'node:path';
-import valueParser, { type FunctionNode, type Node } from 'postcss-value-parser';
+import valueParser, { type Node } from 'postcss-value-parser';
 import { isAllowed } from '../allow.js';
-import { colorKey, isThemeableColor } from '../color.js';
+import { colorKey, isShade, isThemeableColor } from '../color.js';
 import type { ThemeLayers } from '../css-vars.js';
 import { NAMED_COLORS } from '../named-colors.js';
 import { ThemeResolver } from '../resolve.js';
@@ -20,15 +20,19 @@ export const UNKNOWN_TOKEN = 'unknown-token';
 const COLOR_PROPERTY =
   /^(?:color|background(?:-color|-image)?|border(?:-\w+)*(?:-color)?|outline(?:-color)?|fill|stroke|box-shadow|text-shadow|filter|caret-color|accent-color|text-decoration(?:-color)?|text-emphasis-color|column-rule(?:-color)?|stop-color|flood-color|scrollbar-color)$/;
 
+/** Where a translucent black or white is light and shadow, not a color of its own. */
+const OVERLAY = /^(?:box-shadow|text-shadow|filter|backdrop-filter|background-image|--.*(?:shadow|gradient|overlay|highlight).*)$/i;
+
 const COLOR_CALL = /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)$/i;
-const KEYWORD_PARENT = /^(?:var|url|env|attr|calc|min|max|clamp)$/i;
+const KEYWORD_PARENT = /^(?:var|url|env|attr|calc|min|max|clamp|light-dark)$/i;
 
 /** Values that mean "none" or "a hairline" rather than a step on a scale. */
 const isTrivial = (scale: ScaleName, amount: number) => {
   if (amount === 0) return true;
   if (scale === 'space' || scale === 'radius') return Math.abs(amount) === 1;
   if (scale === 'lineHeight') return amount === 1;
-  if (scale === 'zIndex') return Math.abs(amount) === 1;
+  // A small one only orders a component's own parts.
+  if (scale === 'zIndex') return Math.abs(amount) < 10;
   return false;
 };
 
@@ -63,7 +67,14 @@ export function checkStyles(
   const valuesOf = (name: string) =>
     Object.fromEntries(themes.map((theme) => [theme, resolver.resolve(name, theme).value]));
   const moves = (name: string) => new Set(Object.values(valuesOf(name))).size > 1;
+  // A token another theme sets has been chosen for it, even when it comes to the same color.
+  const isSetAgain = (name: string) =>
+    themes.slice(1).some((theme) => {
+      const own = layers.get(theme)?.get(name);
+      return own && own !== layers.get(base)?.get(name);
+    });
   const isPrimitive = (name: string) =>
+    !isSetAgain(name) &&
     !!resolver.declaration(name, base) && !resolver.declaration(name, base)!.value.includes('var(');
 
   // The tokens a literal color most likely meant, the ones that change with the theme first.
@@ -93,7 +104,19 @@ export function checkStyles(
     return why && ` ${name} has the same value today, but it's ${why}.`;
   };
 
-  const known = (name: string) => names.has(name) || styles.declared.has(name);
+  const prefixes = [...styles.prefixes];
+  const known = (name: string) =>
+    names.has(name) || styles.declared.has(name) || prefixes.some((prefix) => name.startsWith(prefix));
+
+  /** The names a token goes by on the way to its value. One that's worked out from others stops there. */
+  const aliasesFrom = (name: string): string[] => {
+    const chain = [name];
+    for (;;) {
+      const next = resolver.declaration(chain.at(-1)!, base)?.value.match(/^var\(\s*(--[\w-]+)/)?.[1];
+      if (!next || chain.includes(next)) return chain;
+      chain.push(next);
+    }
+  };
 
   const findings: Finding[] = [];
   const stats = { checked: 0, errors: 0, warnings: 0, allowed: 0 };
@@ -142,12 +165,22 @@ export function checkStyles(
     };
 
     /** Every `var()` in the value, with its fallback if it has one. */
-    const references: { name: string; hasFallback: boolean; node: FunctionNode }[] = [];
-    parsed.walk((node) => {
-      if (node.type !== 'function' || node.value.toLowerCase() !== 'var') return;
-      const name = node.nodes.find((part) => part.type === 'word')?.value;
-      if (name) references.push({ name, hasFallback: node.nodes.some((part) => part.type === 'div'), node });
-    });
+    const references: { name: string; hasFallback: boolean; switches: boolean }[] = [];
+    const collect = (nodes: Node[], switches: boolean) => {
+      for (const node of nodes) {
+        if (node.type !== 'function') continue;
+        if (node.value.toLowerCase() !== 'var') {
+          collect(node.nodes, switches || node.value.toLowerCase() === 'light-dark');
+          continue;
+        }
+        const name = node.nodes.find((part) => part.type === 'word')?.value;
+        const comma = node.nodes.findIndex((part) => part.type === 'div');
+        if (name) references.push({ name, hasFallback: comma !== -1, switches });
+        // The fallback of a token that's there is never used.
+        if (comma !== -1 && !(name && names.has(name))) collect(node.nodes.slice(comma + 1), switches);
+      }
+    };
+    collect(parsed.nodes, false);
 
     // --- unknown-token
     for (const { name, hasFallback } of references) {
@@ -207,11 +240,14 @@ export function checkStyles(
       walk(parsed.nodes);
 
       if (themes.length > 1) {
-        for (const { name } of references) {
+        const overlays = OVERLAY.test(property) || /gradient\(/.test(value);
+        for (const { name, switches } of references) {
+          // `light-dark()` takes one color for each theme.
+          if (switches) continue;
           // A static alias is the theme rule's to report, once, where it's declared.
           if (!isPrimitive(name) || moves(name)) continue;
           const color = resolver.resolve(name, base).value;
-          if (!isThemeableColor(color)) continue;
+          if (!isThemeableColor(color) || (overlays && isShade(color))) continue;
           const role = roleOfProperty(property);
           const themed = themedFor(color, role).filter((token) => token !== name).slice(0, 3);
           report(
@@ -231,7 +267,7 @@ export function checkStyles(
     const expected = scalesOf(property).filter((scale) => scales.on(scale).length > 0);
     if (expected.length && !context.some((rule) => /prefers-reduced-motion/.test(rule))) {
       for (const { name } of references) {
-        const chain = resolver.declaration(name, base) ? resolver.resolve(name, base).chain : [name];
+        const chain = aliasesFrom(name);
         const on = unique(chain.flatMap((step) => scales.of(step)));
         if (on.length === 0) continue;
         checked = true;

@@ -2,7 +2,7 @@ import { dirname, resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { coveredBy, invisibleTo, onlyChanged, readDiff, type Before } from './diff.js';
 import { disk, type FileView } from './files.js';
-import { declaredIn, loadThemeLayers, normalize, withImports, type ThemeLayers } from './css-vars.js';
+import { declaredIn, loadThemeLayers, normalize, selectorsOf, withImports, type ThemeLayers } from './css-vars.js';
 import { checkStyles } from './rules/styles.js';
 import { checkThemeCollapse } from './rules/theme-collapse.js';
 import { checkThemeStatic } from './rules/theme-static.js';
@@ -79,7 +79,7 @@ const ROOT = /^(?::root|:host|html|body|\*|::backdrop)$/;
  */
 function withoutTokens(declarations: StyleDeclaration[], config: OffplumbConfig): StyleDeclaration[] {
   const defining = withImports(config.css ?? []);
-  const themes = new Set(config.themes.flatMap(({ selector }) => (selector ? [normalize(selector)] : [])));
+  const themes = new Set(config.themes.flatMap(selectorsOf));
   const isToken = ({ property, file, selectors, onlyCustom }: StyleDeclaration) =>
     property.startsWith('--') &&
     defining.has(file) &&
@@ -102,7 +102,9 @@ export function checkCode(config: OffplumbConfig, file: string, code: string): R
   const layers = loadLayers(config);
   const path = resolve(config.root ?? process.cwd(), file);
   const styles = readStyleText(path, code);
-  for (const name of projectStyles(config).declared) styles.declared.add(name);
+  const project = projectStyles(config);
+  for (const name of project.declared) styles.declared.add(name);
+  for (const prefix of project.prefixes) styles.prefixes.add(prefix);
   styles.declarations = withoutTokens(styles.declarations, config);
   const { findings, stats } = checkStyles(styles, layers, config);
   return {
