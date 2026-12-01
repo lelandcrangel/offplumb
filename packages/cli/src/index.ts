@@ -7,13 +7,19 @@ const HELP = `offplumb — catch design-system drift before it ships
 
 Usage:
   offplumb check [--config <file>] [--diff <base>] [--json]
+  offplumb mcp [--config <file>]    The MCP server, for a coding agent to start
 
 Options:
   --config <file>  Config file (default: offplumb.config.json)
   --diff <base>    Report only what changed since a branch or commit
   --json           Print the report as JSON
+  --version        Print the version
   --help           Show this message
+
+How to write a config: https://github.com/lelandcrangel/offplumb#usage
 `;
+
+declare const OFFPLUMB_VERSION: string;
 
 function printText(report: Report) {
   const cwd = process.cwd();
@@ -62,9 +68,19 @@ function printText(report: Report) {
   );
 }
 
-function main(argv: string[]) {
+async function main(argv: string[]): Promise<number | undefined> {
   const [command, ...rest] = argv;
-  if (!command || command === '--help' || command === 'help') {
+  if (command === '--version' || command === '-v') {
+    console.log(OFFPLUMB_VERSION);
+    return 0;
+  }
+  if (command === 'mcp') {
+    // Read only now, so a check doesn't wait for it. It sets the exit code, and keeps going.
+    const { serve } = await import('@offplumb/mcp-server/serve');
+    await serve(rest, 'offplumb mcp');
+    return undefined;
+  }
+  if (!command || command === '--help' || command === '-h' || command === 'help') {
     console.log(HELP);
     return 0;
   }
@@ -91,7 +107,11 @@ function main(argv: string[]) {
   }
   const configPath = option('--config') ?? 'offplumb.config.json';
   if (!configPath || !existsSync(configPath)) {
-    console.error(`Config not found: ${configPath ?? '(missing value)'}`);
+    console.error(
+      `Config not found: ${configPath || '(missing value)'}\n\n` +
+        'It says where your tokens are and how your themes are told apart. To write one:\n' +
+        'https://github.com/lelandcrangel/offplumb#usage',
+    );
     return 2;
   }
 
@@ -105,7 +125,8 @@ function main(argv: string[]) {
 }
 
 try {
-  process.exitCode = main(process.argv.slice(2));
+  const code = await main(process.argv.slice(2));
+  if (code !== undefined) process.exitCode = code;
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 2;

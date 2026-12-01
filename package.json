@@ -10,8 +10,9 @@
     "site"
   ],
   "scripts": {
-    "build": "npm run build -w @offplumb/core && npm run build -w offplumb && npm run build -w @offplumb/mcp-server && npm run build -w @offplumb/action",
+    "build": "npm run build -w @offplumb/core && npm run build -w @offplumb/mcp-server && npm run build -w offplumb && npm run build -w @offplumb/action",
     "test": "npm run build && vitest run",
+    "check:package": "node scripts/check-package.mjs",
     "check:pitchfork": "node packages/cli/dist/index.js check --config examples/pitchfork-ui/offplumb.config.json",
     "build:site": "npm run build -w @offplumb/site",
     "check:site": "node packages/cli/dist/index.js check --config site/offplumb.config.json"

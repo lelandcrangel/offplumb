@@ -2,15 +2,49 @@
   "name": "offplumb",
   "version": "0.4.0",
   "description": "Catch design-system drift before it ships, whether a person or an AI agent wrote the code.",
+  "keywords": [
+    "design-system",
+    "design-tokens",
+    "design-system-drift",
+    "css",
+    "css-custom-properties",
+    "dark-mode",
+    "linter",
+    "stylelint",
+    "dtcg",
+    "style-dictionary",
+    "mcp",
+    "mcp-server",
+    "ai-agents"
+  ],
+  "homepage": "https://offplumb.com",
+  "bugs": "https://github.com/lelandcrangel/offplumb/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lelandcrangel/offplumb.git",
+    "directory": "packages/cli"
+  },
   "license": "MIT",
   "author": "Leland Rangel",
   "type": "module",
-  "bin": { "offplumb": "./dist/index.js" },
-  "files": ["dist"],
-  "scripts": {
-    "build": "tsc -p tsconfig.json"
+  "engines": {
+    "node": ">=20"
   },
-  "dependencies": {
-    "@offplumb/core": "0.4.0"
+  "bin": {
+    "offplumb": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc --noEmit -p tsconfig.json && node build.mjs",
+    "prepublishOnly": "npm test --prefix ../.. && npm run check:package --prefix ../.."
+  },
+  "devDependencies": {
+    "@offplumb/core": "0.4.0",
+    "@offplumb/mcp-server": "0.4.0"
   }
 }
