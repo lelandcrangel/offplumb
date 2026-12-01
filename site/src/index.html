@@ -152,7 +152,7 @@
             </figcaption>
           </figure>
         </div>
-        <h3 class="facts-title">Where each fact comes from</h3>
+        <h2 class="facts-title">Where each fact comes from</h2>
         <dl class="facts">
           <div>
             <dt>Which tokens exist</dt>
@@ -194,6 +194,7 @@
                 class="swap"
               ><code><del>--badge-bg: var(--gray-100);</del><ins>--badge-bg: var(--surface-sunken);</ins></code></pre>
               <div>
+                <p class="id"><code>theme-static-color</code></p>
                 <h3>A color that can’t follow the theme</h3>
                 <p>An alias that names a palette color, or a component that uses one directly.</p>
               </div>
@@ -203,6 +204,7 @@
                 class="swap"
               ><code><del>--track-bg: var(--background-disabled);</del><ins>--track-bg: var(--neutral-background);</ins></code></pre>
               <div>
+                <p class="id"><code>theme-collapse</code></p>
                 <h3>Two backgrounds that become one</h3>
                 <p>They differ in light and match in dark, so a track or a hover state disappears.</p>
               </div>
@@ -212,6 +214,7 @@
                 class="swap"
               ><code><del>line-height: var(--line-height-tight);</del><ins>line-height: var(--font-line-height-tight);</ins></code></pre>
               <div>
+                <p class="id"><code>unknown-token</code></p>
                 <h3>A token that doesn’t exist</h3>
                 <p>The kind AI agents invent. The browser ignores the line, and nothing says so.</p>
               </div>
@@ -221,6 +224,7 @@
                 class="swap"
               ><code><del>padding: var(--radius-md);</del><ins>padding: var(--space-2);</ins></code></pre>
               <div>
+                <p class="id"><code>wrong-scale</code></p>
                 <h3>The right value, the wrong kind</h3>
                 <p>A radius used as padding, even through an alias. It’s right until that scale changes.</p>
               </div>
@@ -230,6 +234,7 @@
                 class="swap"
               ><code><del>transition: opacity 120ms;</del><ins>transition: opacity var(--duration-fast);</ins></code></pre>
               <div>
+                <p class="id"><code>raw-color, off-scale</code></p>
                 <h3>A value written out</h3>
                 <p>
                   Colors, spacing, type, radius, duration and shadow. An exact match is an error, and a near miss is a
@@ -242,6 +247,7 @@
                 class="swap"
               ><code><del>--surface: var(--slate-900);</del><span>3 aliases elsewhere stop following dark</span></code></pre>
               <div>
+                <p class="id"><code>--diff</code></p>
                 <h3>What a token change breaks elsewhere</h3>
                 <p>Take out a token’s dark value, and it names the aliases that broke in files you didn’t open.</p>
               </div>
@@ -384,28 +390,36 @@ node packages/cli/dist/index.js check --config path/to/offplumb.config.json"
           <h2>What it can’t know</h2>
           <p class="lead">Read this before you try it.</p>
         </div>
-        <pf-accordion heading-level="3">
-          <pf-accordion-item value="names">
-            <span slot="title">It leans on names</span>
-            It works out what a token is for from what it’s called. A system whose colors are named
-            <code>--blue-7</code> gives it much less to go on than one with <code>--text-muted</code>.
-          </pf-accordion-item>
-          <pf-accordion-item value="written">
-            <span slot="title">It only knows what’s in your files</span>
-            Which component belongs where, one primary button to a page, or a decision that lives in Figma: none of that
-            is in the code, so none of it is checked.
-          </pf-accordion-item>
-          <pf-accordion-item value="reads">
-            <span slot="title">It doesn’t read everything</span>
-            Not yet SCSS, DTCG resolver documents, or a reference into another token file. A style built while the page
-            runs can’t be read, so it isn’t reported on.
-          </pf-accordion-item>
-          <pf-accordion-item value="contrast">
-            <span slot="title">It doesn’t replace a contrast check</span>
-            It says when a color can’t follow the theme or vanishes into another. It doesn’t measure whether every pair
-            of colors is far enough apart.
-          </pf-accordion-item>
-        </pf-accordion>
+        <dl class="facts">
+          <div>
+            <dt>It leans on names</dt>
+            <dd>
+              It works out what a token is for from what it’s called. Colors named <code>--blue-7</code> give it much
+              less to go on than <code>--text-muted</code>.
+            </dd>
+          </div>
+          <div>
+            <dt>It only knows what’s in your files</dt>
+            <dd>
+              Which component belongs where, one primary button to a page, a decision that lives in Figma: none of that
+              is in the code, so none of it is checked.
+            </dd>
+          </div>
+          <div>
+            <dt>It doesn’t read everything</dt>
+            <dd>
+              Not yet SCSS, DTCG resolver documents, or a reference into another token file. A style built while the
+              page runs isn’t reported on.
+            </dd>
+          </div>
+          <div>
+            <dt>It doesn’t replace a contrast check</dt>
+            <dd>
+              It says when a color can’t follow the theme or vanishes into another. It doesn’t measure whether every
+              pair of colors is far enough apart.
+            </dd>
+          </div>
+        </dl>
       </section>
     </main>
 

@@ -1,5 +1,3 @@
-import { defineCustomElement as defineAccordionItem } from '@pitchfork-ui/elements/components/pf-accordion-item.js';
-import { defineCustomElement as defineAccordion } from '@pitchfork-ui/elements/components/pf-accordion.js';
 import { defineCustomElement as defineBadge } from '@pitchfork-ui/elements/components/pf-badge.js';
 import { defineCustomElement as defineButtonGroupItem } from '@pitchfork-ui/elements/components/pf-button-group-item.js';
 import { defineCustomElement as defineButtonGroup } from '@pitchfork-ui/elements/components/pf-button-group.js';
@@ -21,8 +19,6 @@ import { run, THEME } from './engine.js';
 import { SAMPLES, type Sample } from './samples.js';
 
 for (const define of [
-  defineAccordion,
-  defineAccordionItem,
   defineBadge,
   defineButton,
   defineButtonGroup,
@@ -151,6 +147,16 @@ function entry(finding: Finding): HTMLLIElement {
   return element;
 }
 
+/** Bands behind the lines with findings. They scroll with the text, as a textarea's background can. */
+function mark(editor: Textarea, findings: Finding[]) {
+  const lines = [...new Set(findings.map((finding) => finding.line))];
+  const bands = lines.map(
+    (line) =>
+      `linear-gradient(var(--mark), var(--mark)) 0 calc(var(--top) + ${line - 1} * var(--line)) / 100% var(--line) no-repeat local`,
+  );
+  editor.style.setProperty('--marks', bands.join(', ') || 'none');
+}
+
 const count = (total: number, noun: string) => `${total} ${noun}${total === 1 ? '' : 's'}`;
 
 function update() {
@@ -169,6 +175,14 @@ function update() {
   }
   const errors = findings.filter((finding) => finding.severity === 'error').length;
   const warnings = findings.length - errors;
+  mark(
+    themeEditor,
+    findings.filter((finding) => finding.file === THEME),
+  );
+  mark(
+    componentEditor,
+    findings.filter((finding) => finding.file !== THEME),
+  );
   list.replaceChildren(...findings.map(entry));
   verdict.textContent = findings.length
     ? [errors && count(errors, 'error'), warnings && count(warnings, 'warning')].filter(Boolean).join(' and ')
