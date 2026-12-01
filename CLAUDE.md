@@ -11,7 +11,7 @@ Open-source design-system drift checker.
 - `site` — offplumb.com, made with PitchforkUI. `npm run build:site` writes `site/dist`. The demo runs core's rules in the page: `node-shims.mjs` stands in for `node:fs` and `node:path`, and `engine.ts` gives the rules files from memory, so core has to keep reading through a `FileView`. The previews have PitchforkUI's whole CSS in a shadow root, because its `--pf-*` aliases are worked out on `:root` and a nested `data-theme` doesn't change them. Layout goes in `site.css`, which `npm run check:site` checks; tokens go in `tokens.css`. It's on offplumb.com since 2026-11-30, on Hostinger: build it, then deploy `site/dist` there as a static site. `.htaccess` and `robots.txt` are in `site/public`. Nothing is deployed without Leland's OK.
 - `examples/pitchfork-ui` — config that runs against `../pitchfork-ui`'s token sources, with no build. Its built CSS gives the same findings. PitchforkUI is the real-world test bed: it is now Web Components and has a hand-rolled ancestor of this rule in `scripts/check-token-modes.mjs`.
 
-- `examples/systems` — configs for twelve other design systems, for clones under `../systems`. Rerun them after changing a rule: they are where most of `conventions.test.ts` comes from, and they are named and laid out nothing like PitchforkUI.
+- `examples/systems` — configs for twenty-four other design systems, for clones under `../systems`. Rerun them after changing a rule: they are where most of `conventions.test.ts` comes from, and they are named and laid out nothing like PitchforkUI.
 
 ## Commands
 

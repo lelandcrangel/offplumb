@@ -1,0 +1,24 @@
+{
+  "css": [
+    "../../../systems/infima-built/dist/css/default/default.css"
+  ],
+  "themes": [
+    {
+      "name": "light",
+      "selector": ":root"
+    },
+    {
+      "name": "dark",
+      "selector": [
+        "html[data-theme='dark']",
+        "[data-theme='dark']"
+      ]
+    }
+  ],
+  "styles": [
+    "../../../systems/docusaurus/packages/docusaurus-theme-classic/src"
+  ],
+  "reads": [
+    "../../../systems/docusaurus/packages/docusaurus-theme-common/src"
+  ]
+}

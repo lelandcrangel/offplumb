@@ -1,8 +1,8 @@
 import { isAllowed } from '../allow.js';
-import { contrast, isThemeableColor, luminance } from '../color.js';
+import { contrast, isThemeableColor, isVivid, luminance } from '../color.js';
 import type { ThemeLayers } from '../css-vars.js';
 import { kebab, matchesAny } from '../match.js';
-import { findHues, STEP } from '../palette.js';
+import { findHues, isPaletteColor, STEP } from '../palette.js';
 import { findPairs } from '../pairs.js';
 import { roleOfToken, stateOfToken, suits } from '../roles.js';
 import { ThemeResolver } from '../resolve.js';
@@ -15,6 +15,16 @@ export const THEME_STATIC = 'theme-static-color';
 const READABLE = 3;
 /** The contrast text needs. */
 const LEGIBLE = 4.5;
+/** What a brand or status color has against both white and a dark page. */
+const SHOWS = 2.5;
+const WHITE = 1;
+const DARK_PAGE = 0.006;
+
+/** A color that stands out on a light page and a dark one, as brand and status colors are chosen to. */
+function showsOnBoth(color: string): boolean {
+  const light = luminance(color);
+  return isVivid(color) && light !== undefined && contrast(light, WHITE) >= SHOWS && contrast(light, DARK_PAGE) >= SHOWS;
+}
 
 /**
  * True for an alias that is a palette itself rather than a use of one: a step under another
@@ -27,14 +37,25 @@ function isPaletteStep(name: string, value: string, hues: Set<string>): boolean 
   const step = name.match(STEP)?.[1];
   const isHue = (of: string) => hues.has(of.replace(/-(?:on|contrast)$/, ''));
   if (target && isHue(name) && isHue(target)) return true;
-  if (/-(?:on|contrast)$/.test(name) && isHue(name)) {
-    const hue = name.replace(/-(?:on|contrast)$/, '');
-    if ([...value.matchAll(/var\(\s*(--[\w-]+)/g)].every(([, used]) => used!.startsWith(`${hue}-`))) return true;
-  }
   if (target && ((step && target.match(STEP)?.[1] === step) || target.replace(STEP, '') === name)) return true;
+  // The end of a ramp: `--gray-0` is white.
+  if (target && step && hues.has(name.replace(STEP, '')) && !STEP.test(target) && isPaletteColor(target, hues)) return true;
 
   const channels = value.match(/^(?:rgb|hsl|oklch|oklab)a?\(\s*(?:from\s+)?var\(\s*(--[\w-]+?)-(?:rgb|hsl|oklch|oklab|channels)\s*\)/i)?.[1];
-  return !!channels && (name === channels || name.replace(STEP, '') === channels);
+  if (channels && (name === channels || name.replace(STEP, '') === channels)) return true;
+
+  // Worked out from its own hue, or what goes on top of one: `--blue-lt`, `--blue-50-invert`, `--blue-fg`.
+  const used = [...value.matchAll(/var\(\s*(--[\w-]+)/g)].map((match) => match[1]!);
+  for (let cut = name.length; cut > 2; cut = name.lastIndexOf('-', cut - 1)) {
+    const hue = name.slice(0, cut);
+    if (!isPaletteColor(hue, hues) && !hues.has(hue)) continue;
+    const isOwn = !target || /^-(?:on|contrast|invert)$/.test(name.slice(cut));
+    if (isOwn && used.every((of) => of === hue || of.startsWith(`${hue}-`))) return true;
+    if (target && /^-(?:on|contrast|fg|foreground|invert|content)$/.test(name.slice(cut)) && isPaletteColor(hue, hues)) return true;
+  }
+  // Worked out from the color it's named after: if that's the same everywhere, it's the one to look at.
+  if (!target && used.length === 1 && name.startsWith(`${used[0]}-`)) return true;
+  return false;
 }
 
 /**
@@ -230,6 +251,7 @@ export function checkThemeStatic(
       .filter((token) => suits(token, role, state) >= 0)
       .sort((a, b) => rank(b) - rank(a))
       .slice(0, 3);
+    const isMid = !isConsistent && !isRestated && !lost && pairedWith.length === 0 && showsOnBoth(baseValue);
     const setAgain = restatedSteps.at(-1);
     if (isRestated && setAgain !== name && isCandidate(setAgain!)) {
       from.set(setAgain!, [...(from.get(setAgain!) ?? []), name]);
@@ -239,7 +261,7 @@ export function checkThemeStatic(
 
     findings.push({
       rule: THEME_STATIC,
-      severity: isConsistent || isRestated ? 'warning' : 'error',
+      severity: isConsistent || isRestated || isMid ? 'warning' : 'error',
       property: name,
       message: isConsistent
         ? `${name} is ${baseValue} in every theme, and so is ${pairedWith.join(', ')}, its other ` +
@@ -250,6 +272,10 @@ export function checkThemeStatic(
         ? `${name} is ${baseValue} in every theme, because ${setAgain === name ? 'it' : setAgain} is set ` +
           `again in ${otherNames} and comes to the same value. That looks like a decision. If it ` +
           `is, add ${setAgain} to "allow" with a reason; if not, give it its own value there.`
+        : isMid
+        ? `${name} is ${baseValue} in every theme. Its chain (${chain.join(' → ')}) never reaches a token that ` +
+          `${otherNames} overrides. It shows on a light page and on a dark one, so it may be deliberate. If it is, add ` +
+          `it to "allow" with a reason.` + (suggestions.length ? ` If not, did you mean ${suggestions.join(' or ')}?` : '')
         : `${name} is ${baseValue} in every theme. Its chain (${chain.join(' → ')}) never ` +
           `reaches a token that ${otherNames} overrides, so it can't follow the theme.` +
           (lost ? ` On ${lost.background} its contrast in ${lost.theme} is ${lost.ratio!.toFixed(2)}:1.` : '') +

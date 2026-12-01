@@ -37,7 +37,7 @@ function conditions(rule: Rule): (string | undefined)[] {
 }
 
 /** Selectors for a whole page or component, where tokens are set. */
-export const ROOT = /^(?::root|:host|html|body|\*|::backdrop|:where\(:root\)|:where\(:host\))$/;
+export const ROOT = /^(?:(?::root|:host|html|body)(?:[:[.(][^\s>+~]*)?|\*|::backdrop|:where\(:root\)|:where\(:host\))$/;
 
 /** The selectors a theme is declared under. */
 export const selectorsOf = ({ selector }: ThemeConfig) => [selector ?? []].flat().map(normalize);

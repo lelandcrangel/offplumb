@@ -1,6 +1,7 @@
 // How design systems other than the one these rules grew up on are written. Each case is from a
 // real one: Primer, Web Awesome, Radix Themes, Salt, Mantine, Spectrum, Polaris, Vaadin, Red Hat,
-// UI5, Starlight or VitePress.
+// UI5, Starlight, VitePress, Bootstrap, Bulma, Pico, Tabler, Vant, Element Plus, Carbon, Ionic,
+// Shoelace, Docusaurus, shadcn/ui or daisyUI.
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -333,6 +334,107 @@ describe('where names come from', () => {
       'unknown-token var(--p-nope)',
       'unknown-token var(--mod-color)',
       'unknown-token var(--mod-a)',
+    ]);
+  });
+});
+
+describe('a palette worked out from itself', () => {
+  it('is the same in every theme, with what goes on top of it', () => {
+    const tokens = `${TOKENS}
+      :root { --red-h: 348deg; --red-s: 100%; --red-l: 70%; --red-05-l: 5%; --red-10-l: 10%; --red-15-l: 15%;
+        --red: hsl(var(--red-h), var(--red-s), var(--red-l));
+        --red-05: hsl(var(--red-h), var(--red-s), var(--red-05-l));
+        --red-10: hsl(var(--red-h), var(--red-s), var(--red-10-l));
+        --red-15: hsl(var(--red-h), var(--red-s), var(--red-15-l));
+        --red-15-invert: hsl(var(--red-h), var(--red-s), var(--red-10-l));
+        --blue: #0066cc; --blue-lt: color-mix(in oklab, var(--blue) 10%, transparent); --blue-fg: var(--gray-50);
+        --facebook: #0866ff; --facebook-lt: color-mix(in oklab, var(--facebook) 10%, transparent);
+        --white: #ffffff; --gray-0: var(--white); }`;
+    expect(found({ 'tokens.css': tokens })).toEqual([]);
+  });
+
+  it('does not excuse one worked out from something else', () => {
+    const tokens = `${TOKENS} :root { --blue: #0066cc; --card-tint: color-mix(in oklab, var(--blue) 10%, white);
+      --level-1: var(--gray-50); --level-2: var(--gray-100); --level-3: var(--gray-100); }`;
+    expect(found({ 'tokens.css': tokens })).toEqual([
+      'theme-static-color --card-tint',
+      'theme-static-color --level-1',
+      'theme-static-color --level-2',
+      'theme-static-color --level-3',
+    ]);
+  });
+});
+
+describe('a color that shows on a light page and a dark one', () => {
+  it('may be deliberate, so it is a warning, unless it is gray or half of a static pair', () => {
+    const tokens = `${TOKENS}
+      :root { --red: #ee0a24; --ash: #777777; --link-color: var(--red); --icon-tone: var(--ash); --note: var(--gray-50);
+        --tag-bg: var(--gray-50); --tag-text: var(--red); }`;
+    const root = mkdtempSync(join(tmpdir(), 'offplumb-'));
+    writeFileSync(join(root, 'tokens.css'), tokens);
+    const themes = [
+      { name: 'light', selector: ':root' },
+      { name: 'dark', selector: '.dark' },
+    ];
+    const { findings } = check({ css: [join(root, 'tokens.css')], themes });
+    expect(Object.fromEntries(findings.map(({ property, severity }) => [property, severity]))).toEqual({
+      '--link-color': 'warning',
+      '--icon-tone': 'error',
+      '--note': 'error',
+      '--tag-bg': 'error',
+      '--tag-text': 'error',
+    });
+    expect(findings.find(({ property }) => property === '--link-color')!.message).toContain('it may be deliberate');
+  });
+});
+
+describe('whole stylesheets', () => {
+  it('can set a theme under any name', () => {
+    const tokens = `:root { --a: #111111; --b: #222222; --c: #333333; --d: #444444; --e: #555555; --f: #666666; } .dark { --a: #eeeeee }`;
+    const theme = '.style-sera { --a: #010101; --b: #020202; --c: #030303; --d: #040404; --e: #050505; --f: #060606; }';
+    const system = '@media (prefers-color-scheme: dark) { :root:not([data-theme]) { color-scheme: dark; --a: #0a0a0a } }';
+    expect(found({ 'tokens.css': tokens, 'src/a.css': `${theme} ${system} .card { --a: #070707 }` })).toEqual([
+      'raw-color #070707',
+    ]);
+  });
+
+  it('have classes that are there to be a color', () => {
+    const tokens = `${TOKENS} :root { --blue: #0066cc }`;
+    const css = '.text-blue { color: var(--blue) } .link-blue:hover { color: var(--blue) } .bluebell { color: var(--blue) }';
+    expect(found({ 'tokens.css': tokens, 'src/a.css': css })).toEqual(['primitive-color var(--blue)']);
+  });
+
+  it('can be minified and still pair a color with its background', () => {
+    const tokens = `${TOKENS} :root{--btn-background:var(--gray-800);--btn-color:var(--gray-50);--btn-border-color:var(--gray-50)}`;
+    const root = mkdtempSync(join(tmpdir(), 'offplumb-'));
+    writeFileSync(join(root, 'tokens.css'), tokens);
+    const themes = [
+      { name: 'light', selector: ':root' },
+      { name: 'dark', selector: '.dark' },
+    ];
+    const { findings } = check({ css: [join(root, 'tokens.css')], themes });
+    expect(findings.map(({ property, severity }) => `${property} ${severity}`)).toEqual([
+      '--btn-background warning',
+      '--btn-border-color error',
+      '--btn-color warning',
+    ]);
+  });
+
+  it('write black into shadows, which is a warning where no token has it', () => {
+    const css = `.a { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2) } .b { box-shadow: 0 1px color-mix(in oklab, #000 10%, transparent) }
+      .c { color: rgba(0, 0, 0, 0.2) } .d { --light: #ffffff; --panel-dark: #000000 }`;
+    const root = mkdtempSync(join(tmpdir(), 'offplumb-'));
+    writeFileSync(join(root, 'tokens.css'), TOKENS);
+    writeFileSync(join(root, 'a.css'), css);
+    const themes = [
+      { name: 'light', selector: ':root' },
+      { name: 'dark', selector: '.dark' },
+    ];
+    const { findings } = check({ css: [join(root, 'tokens.css')], styles: [join(root, 'a.css')], themes });
+    expect(findings.map(({ value, severity }) => `${value} ${severity}`)).toEqual([
+      'rgba(0, 0, 0, 0.2) warning',
+      '#000 warning',
+      'rgba(0, 0, 0, 0.2) error',
     ]);
   });
 });

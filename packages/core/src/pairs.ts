@@ -7,7 +7,7 @@ export interface Pairs {
   foregroundsOn(background: string): string[];
 }
 
-const FOREGROUND = 'text-color|text|foreground-color|foreground|fg-color|fg|label|icon|on';
+const FOREGROUND = 'text-color|text|foreground-color|foreground|fg-color|fg|label|icon|on|(?<!(?:background|bg|border|outline|shadow|ring|text|foreground|fg|icon|label|surface|fill|link)-)color';
 const BACKGROUND = 'background-color|bg-color|background|bg|surface|fill';
 const STATE = 'rest|hover|active|pressed|focus|selected|disabled|loud|normal|quiet';
 

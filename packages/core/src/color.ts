@@ -186,6 +186,12 @@ export function luminance(value: string): number | undefined {
   return rgb && 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
 }
 
+/** True for a color with a hue to speak of, rather than a gray. */
+export function isVivid(value: string): boolean {
+  const rgb = parseOpaque(value);
+  return !!rgb && (Math.max(...rgb) - Math.min(...rgb)) / Math.max(...rgb, 0.001) > 0.6;
+}
+
 /** WCAG contrast ratio of two luminances, 1–21. */
 export function contrast(a: number, b: number): number {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);

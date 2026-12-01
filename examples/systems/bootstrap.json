@@ -1,0 +1,21 @@
+{
+  "css": [
+    "../../../systems/bootstrap-built/dist/css/bootstrap.css"
+  ],
+  "themes": [
+    {
+      "name": "light",
+      "selector": [
+        ":root",
+        "[data-bs-theme=light]"
+      ]
+    },
+    {
+      "name": "dark",
+      "selector": "[data-bs-theme=dark]"
+    }
+  ],
+  "styles": [
+    "../../../systems/bootstrap-built/dist/css/bootstrap.css"
+  ]
+}

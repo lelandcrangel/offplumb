@@ -17,6 +17,8 @@ export interface StyleDeclaration {
   within: string[];
   /** The rule only sets custom properties. */
   onlyCustom: boolean;
+  /** The custom properties the rule sets. */
+  sets: string[];
 }
 
 export interface Styles {
@@ -138,6 +140,15 @@ function jsxStyles(text: string): { property: string; value: string; offset: num
 function readText(file: string, text: string, styles: Styles) {
   const lineAt = (offset: number) => text.slice(0, offset).split('\n').length;
 
+  const known = new Map<unknown, string[]>();
+  const setIn = (rule: Container | Document | undefined): string[] => {
+    if (!known.has(rule)) {
+      const names = (rule?.nodes ?? []).flatMap((node) => (node.type === 'decl' && node.prop.startsWith('--') ? [node.prop] : []));
+      known.set(rule, names);
+    }
+    return known.get(rule)!;
+  };
+
   const readCss = (css: string, offset: number, inline = false) => {
     const firstLine = lineAt(offset) - 1;
     let root;
@@ -171,7 +182,10 @@ function readText(file: string, text: string, styles: Styles) {
         context,
         selectors: rule?.selectors ?? [],
         within,
-        onlyCustom: !!declaration.parent?.every((node) => node.type !== 'decl' || node.prop.startsWith('--')),
+        onlyCustom: !!declaration.parent?.every(
+          (node) => node.type !== 'decl' || node.prop.startsWith('--') || node.prop === 'color-scheme',
+        ),
+        sets: setIn(declaration.parent),
       });
     });
   };
@@ -200,7 +214,7 @@ function readText(file: string, text: string, styles: Styles) {
     for (const { property, value, offset } of jsxStyles(code)) {
       if (property.startsWith('--')) styles.declared.add(property);
       const line = lineAt(offset);
-      styles.declarations.push({ property, value, file, line, endLine: line, context: [], selectors: [], within: [], onlyCustom: false });
+      styles.declarations.push({ property, value, file, line, endLine: line, context: [], selectors: [], within: [], onlyCustom: false, sets: [] });
     }
   } else {
     const markup = text.replace(/<!--[\s\S]*?-->/g, blank);

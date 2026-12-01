@@ -7330,7 +7330,7 @@ function conditions(rule2) {
   }
   return found;
 }
-var ROOT = /^(?::root|:host|html|body|\*|::backdrop|:where\(:root\)|:where\(:host\))$/;
+var ROOT = /^(?:(?::root|:host|html|body)(?:[:[.(][^\s>+~]*)?|\*|::backdrop|:where\(:root\)|:where\(:host\))$/;
 var selectorsOf = ({ selector }) => [selector ?? []].flat().map(normalize);
 function declaredIn(files, view = disk) {
   return readAll(files, view).names;
@@ -7598,6 +7598,10 @@ function colorKey(value) {
 function luminance(value) {
   const rgb = parseOpaque(value);
   return rgb && 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+}
+function isVivid(value) {
+  const rgb = parseOpaque(value);
+  return !!rgb && (Math.max(...rgb) - Math.min(...rgb)) / Math.max(...rgb, 1e-3) > 0.6;
 }
 function contrast(a, b) {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
@@ -7882,6 +7886,8 @@ var UNKNOWN_TOKEN = "unknown-token";
 var COLOR_PROPERTY = /^(?:color|background(?:-color|-image)?|border(?:-\w+)*(?:-color)?|outline(?:-color)?|fill|stroke|box-shadow|text-shadow|filter|caret-color|accent-color|text-decoration(?:-color)?|text-emphasis-color|column-rule(?:-color)?|stop-color|flood-color|scrollbar-color)$/;
 var OVERLAY = /^(?:box-shadow|text-shadow|filter|backdrop-filter|background-image|--.*(?:shadow|gradient|overlay|highlight).*)$/i;
 var PURE_HUES = /#(?:f00|ff0|0f0|0ff|00f|f0f|ff0000|ffff00|00ff00|00ffff|0000ff|ff00ff)\b|\b(?:red|yellow|lime|cyan|aqua|blue|magenta|fuchsia)\b|rgb\(\s*(?:255|0)[\s,]+(?:255|0)[\s,]+(?:255|0)\s*\)/gi;
+var BLACK_OR_WHITE = /^(?:#0{3}|#0{6}|#f{3}|#f{6}|black|white)$/i;
+var THEME_SIZE = 6;
 var COLOR_CALL = /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)$/i;
 var KEYWORD_PARENT = /^(?:var|url|env|attr|calc|min|max|clamp|light-dark)$/i;
 var isTrivial = (scale, amount) => {
@@ -8031,20 +8037,29 @@ function checkStyles(styles, layers, config) {
         report(UNKNOWN_TOKEN, "error", `var(${name})`, `${name} isn't declared anywhere, so ${property} gets no value from it.` + (near ? ` Did you mean ${near}?` : ""), { suggestions: near ? [near] : [] }, name);
       }
     }
-    const setsToken = names.has(property) && declaration.selectors.some((selector) => ROOT.test(selector) || themed.includes(normalize(selector)));
-    if (!setsToken && (COLOR_PROPERTY.test(property) || property.startsWith("--"))) {
+    const setsToken = names.has(property) && (declaration.selectors.some((selector) => ROOT.test(selector) || themed.includes(normalize(selector))) || declaration.onlyCustom && declaration.sets.filter((name) => names.has(name)).length >= THEME_SIZE);
+    const namesTheme = property.startsWith("--") && /-(?:light|dark)(?:-|$)/.test(kebab(property));
+    if (!setsToken && !namesTheme && (COLOR_PROPERTY.test(property) || property.startsWith("--"))) {
+      const mixes = /color-mix\(/i.test(value);
       const isWheel = /gradient\(/i.test(value) && (value.match(PURE_HUES) ?? []).length >= 4;
       const flagRaw = (written) => {
         if (isWheel)
           return;
-        if (/gradient\([^;]*\btransparent\b/i.test(value) && /^(?:#0{3,6}|#f{3,6}|black|white)$/i.test(written))
+        if (/gradient\([^;]*\btransparent\b/i.test(value) && BLACK_OR_WHITE.test(written))
           return;
         if (!isThemeableColor(written) && !NAMED_COLORS.has(written.toLowerCase()))
           return;
         const role = roleOfProperty(property);
         const themed2 = themedFor(written, role);
         const any = (themed2.length ? themed2 : tokensFor(written, role)).slice(0, 3);
-        report(RAW_COLOR, "error", written, `${property} has the color ${written} written in, so it can't follow the theme or a change to the palette. ` + (any.length ? `The same color is ${either(any)}.` : colored(written).length ? `No ${role ? `${role} ` : ""}token that follows the theme has this color.${misfit(written, role)}` : `No token has this color.`), { suggestions: any });
+        report(
+          RAW_COLOR,
+          // A shadow's black does its job in every theme, and there may be no token for it.
+          OVERLAY.test(property) && any.length === 0 && (isShade(written) || mixes && BLACK_OR_WHITE.test(written)) ? "warning" : "error",
+          written,
+          `${property} has the color ${written} written in, so it can't follow the theme or a change to the palette. ` + (any.length ? `The same color is ${either(any)}.` : colored(written).length ? `No ${role ? `${role} ` : ""}token that follows the theme has this color.${misfit(written, role)}` : `No token has this color.`),
+          { suggestions: any }
+        );
       };
       const walk = (nodes) => {
         for (const node of nodes) {
@@ -8075,6 +8090,9 @@ function checkStyles(styles, layers, config) {
             continue;
           const color = resolver.resolve(name, base).value;
           if (!isThemeableColor(color) || overlays && isShade(color))
+            continue;
+          const hue = kebab(name).split("-").at(-1);
+          if (declaration.within.some((rule2) => new RegExp(`[.-]${hue}(?![a-z])`, "i").test(rule2)))
             continue;
           const role = roleOfProperty(property);
           const isText = role === "text" || /^(?:fill|stroke)$|^--.*-color$/.test(kebab(property)) && !role;
@@ -8251,7 +8269,7 @@ function checkThemeCollapse(layers, config) {
 }
 
 // packages/core/dist/pairs.js
-var FOREGROUND = "text-color|text|foreground-color|foreground|fg-color|fg|label|icon|on";
+var FOREGROUND = "text-color|text|foreground-color|foreground|fg-color|fg|label|icon|on|(?<!(?:background|bg|border|outline|shadow|ring|text|foreground|fg|icon|label|surface|fill|link)-)color";
 var BACKGROUND2 = "background-color|bg-color|background|bg|surface|fill";
 var STATE2 = "rest|hover|active|pressed|focus|selected|disabled|loud|normal|quiet";
 var ROLE = new RegExp(`^(--(?:.+-)?)(?:(${FOREGROUND})|(${BACKGROUND2}))(?:-(${STATE2}))?$`);
@@ -8342,21 +8360,40 @@ function pickScheme(value, dark) {
 var THEME_STATIC = "theme-static-color";
 var READABLE = 3;
 var LEGIBLE = 4.5;
+var SHOWS = 2.5;
+var WHITE = 1;
+var DARK_PAGE = 6e-3;
+function showsOnBoth(color) {
+  const light = luminance(color);
+  return isVivid(color) && light !== void 0 && contrast(light, WHITE) >= SHOWS && contrast(light, DARK_PAGE) >= SHOWS;
+}
 function isPaletteStep(name, value, hues) {
   const target = value.match(/^var\(\s*(--[\w-]+)\s*\)$/)?.[1];
   const step = name.match(STEP)?.[1];
   const isHue = (of) => hues.has(of.replace(/-(?:on|contrast)$/, ""));
   if (target && isHue(name) && isHue(target))
     return true;
-  if (/-(?:on|contrast)$/.test(name) && isHue(name)) {
-    const hue = name.replace(/-(?:on|contrast)$/, "");
-    if ([...value.matchAll(/var\(\s*(--[\w-]+)/g)].every(([, used]) => used.startsWith(`${hue}-`)))
-      return true;
-  }
   if (target && (step && target.match(STEP)?.[1] === step || target.replace(STEP, "") === name))
     return true;
+  if (target && step && hues.has(name.replace(STEP, "")) && !STEP.test(target) && isPaletteColor(target, hues))
+    return true;
   const channels = value.match(/^(?:rgb|hsl|oklch|oklab)a?\(\s*(?:from\s+)?var\(\s*(--[\w-]+?)-(?:rgb|hsl|oklch|oklab|channels)\s*\)/i)?.[1];
-  return !!channels && (name === channels || name.replace(STEP, "") === channels);
+  if (channels && (name === channels || name.replace(STEP, "") === channels))
+    return true;
+  const used = [...value.matchAll(/var\(\s*(--[\w-]+)/g)].map((match) => match[1]);
+  for (let cut = name.length; cut > 2; cut = name.lastIndexOf("-", cut - 1)) {
+    const hue = name.slice(0, cut);
+    if (!isPaletteColor(hue, hues) && !hues.has(hue))
+      continue;
+    const isOwn = !target || /^-(?:on|contrast|invert)$/.test(name.slice(cut));
+    if (isOwn && used.every((of) => of === hue || of.startsWith(`${hue}-`)))
+      return true;
+    if (target && /^-(?:on|contrast|fg|foreground|invert|content)$/.test(name.slice(cut)) && isPaletteColor(hue, hues))
+      return true;
+  }
+  if (!target && used.length === 1 && name.startsWith(`${used[0]}-`))
+    return true;
+  return false;
 }
 function checkThemeStatic(layers, config) {
   const [base, ...others] = config.themes;
@@ -8484,6 +8521,7 @@ function checkThemeStatic(layers, config) {
     const state = stateOfToken(name);
     const rank = (token) => suits(token, role, state) * 2 + Number(token.includes("semantic"));
     const suggestions = (themeAwareByValue.get(baseValue.toLowerCase()) ?? []).filter((token) => suits(token, role, state) >= 0).sort((a, b) => rank(b) - rank(a)).slice(0, 3);
+    const isMid = !isConsistent && !isRestated && !lost && pairedWith.length === 0 && showsOnBoth(baseValue);
     const setAgain = restatedSteps.at(-1);
     if (isRestated && setAgain !== name && isCandidate(setAgain)) {
       from.set(setAgain, [...from.get(setAgain) ?? [], name]);
@@ -8492,9 +8530,9 @@ function checkThemeStatic(layers, config) {
     const otherNames = others.map((theme) => theme.name).join(" or ");
     findings.push({
       rule: THEME_STATIC,
-      severity: isConsistent || isRestated ? "warning" : "error",
+      severity: isConsistent || isRestated || isMid ? "warning" : "error",
       property: name,
-      message: isConsistent ? `${name} is ${baseValue} in every theme, and so is ${pairedWith.join(", ")}, its other half. ${isDark(base) ? "Dark on light in a dark theme" : "Light on dark in a light theme"} looks like a deliberate inversion that stays readable everywhere. If it is, add it to "allow" with a reason; if not, move both halves to semantic tokens together.` : isRestated ? `${name} is ${baseValue} in every theme, because ${setAgain === name ? "it" : setAgain} is set again in ${otherNames} and comes to the same value. That looks like a decision. If it is, add ${setAgain} to "allow" with a reason; if not, give it its own value there.` : `${name} is ${baseValue} in every theme. Its chain (${chain.join(" → ")}) never reaches a token that ${otherNames} overrides, so it can't follow the theme.` + (lost ? ` On ${lost.background} its contrast in ${lost.theme} is ${lost.ratio.toFixed(2)}:1.` : "") + (suggestions.length ? ` Did you mean ${suggestions.join(" or ")}?` : "") + (pairedWith.length ? ` ${pairedWith.join(", ")} is static with it, so move them together.` : ""),
+      message: isConsistent ? `${name} is ${baseValue} in every theme, and so is ${pairedWith.join(", ")}, its other half. ${isDark(base) ? "Dark on light in a dark theme" : "Light on dark in a light theme"} looks like a deliberate inversion that stays readable everywhere. If it is, add it to "allow" with a reason; if not, move both halves to semantic tokens together.` : isRestated ? `${name} is ${baseValue} in every theme, because ${setAgain === name ? "it" : setAgain} is set again in ${otherNames} and comes to the same value. That looks like a decision. If it is, add ${setAgain} to "allow" with a reason; if not, give it its own value there.` : isMid ? `${name} is ${baseValue} in every theme. Its chain (${chain.join(" → ")}) never reaches a token that ${otherNames} overrides. It shows on a light page and on a dark one, so it may be deliberate. If it is, add it to "allow" with a reason.` + (suggestions.length ? ` If not, did you mean ${suggestions.join(" or ")}?` : "") : `${name} is ${baseValue} in every theme. Its chain (${chain.join(" → ")}) never reaches a token that ${otherNames} overrides, so it can't follow the theme.` + (lost ? ` On ${lost.background} its contrast in ${lost.theme} is ${lost.ratio.toFixed(2)}:1.` : "") + (suggestions.length ? ` Did you mean ${suggestions.join(" or ")}?` : "") + (pairedWith.length ? ` ${pairedWith.join(", ")} is static with it, so move them together.` : ""),
       file: declaration.file,
       line: declaration.line,
       endLine: declaration.endLine,
@@ -8612,6 +8650,14 @@ function jsxStyles(text) {
 }
 function readText(file, text, styles) {
   const lineAt = (offset) => text.slice(0, offset).split("\n").length;
+  const known = /* @__PURE__ */ new Map();
+  const setIn = (rule2) => {
+    if (!known.has(rule2)) {
+      const names = (rule2?.nodes ?? []).flatMap((node) => node.type === "decl" && node.prop.startsWith("--") ? [node.prop] : []);
+      known.set(rule2, names);
+    }
+    return known.get(rule2);
+  };
   const readCss = (css, offset, inline = false) => {
     const firstLine = lineAt(offset) - 1;
     let root2;
@@ -8647,7 +8693,8 @@ function readText(file, text, styles) {
         context,
         selectors: rule2?.selectors ?? [],
         within,
-        onlyCustom: !!declaration.parent?.every((node) => node.type !== "decl" || node.prop.startsWith("--"))
+        onlyCustom: !!declaration.parent?.every((node) => node.type !== "decl" || node.prop.startsWith("--") || node.prop === "color-scheme"),
+        sets: setIn(declaration.parent)
       });
     });
   };
@@ -8676,7 +8723,7 @@ function readText(file, text, styles) {
       if (property.startsWith("--"))
         styles.declared.add(property);
       const line = lineAt(offset);
-      styles.declarations.push({ property, value, file, line, endLine: line, context: [], selectors: [], within: [], onlyCustom: false });
+      styles.declarations.push({ property, value, file, line, endLine: line, context: [], selectors: [], within: [], onlyCustom: false, sets: [] });
     }
   } else {
     const markup = text.replace(/<!--[\s\S]*?-->/g, blank);

@@ -1,0 +1,19 @@
+{
+  "css": [
+    "../../../systems/element-plus-built/theme-chalk/index.css",
+    "../../../systems/element-plus-built/theme-chalk/dark/css-vars.css"
+  ],
+  "themes": [
+    {
+      "name": "light",
+      "selector": ":root"
+    },
+    {
+      "name": "dark",
+      "selector": "html.dark"
+    }
+  ],
+  "styles": [
+    "../../../systems/element-plus-built/theme-chalk/index.css"
+  ]
+}

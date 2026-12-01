@@ -1,0 +1,18 @@
+{
+  "css": [
+    "../../../systems/vant-built/lib/index.css"
+  ],
+  "themes": [
+    {
+      "name": "light",
+      "selector": ":root"
+    },
+    {
+      "name": "dark",
+      "selector": ".van-theme-dark"
+    }
+  ],
+  "styles": [
+    "../../../systems/vant-built/lib/index.css"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "css": [
+    "../../../systems/ionic-built/css/core.css",
+    "../../../systems/ionic-built/css/palettes/dark.class.css"
+  ],
+  "themes": [
+    {
+      "name": "light",
+      "selector": ":root"
+    },
+    {
+      "name": "dark",
+      "selector": [
+        ".ion-palette-dark",
+        ":root.ion-palette-dark"
+      ]
+    }
+  ],
+  "styles": [
+    "../../../systems/ionic-built/css/core.css",
+    "../../../systems/ionic-built/dist/collection/components"
+  ]
+}

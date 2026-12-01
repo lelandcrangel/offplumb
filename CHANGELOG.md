@@ -14,6 +14,15 @@ Tried on eight more: Mantine, Spectrum, Polaris, Vaadin, Red Hat, UI5, Starlight
 - **Not drift:** every hue in a color wheel, a fade to or from black or white, a color worked out from another, a token set again for print, a token of another scale inside a `calc()`, and tokens named for one theme or for staying the same.
 - `*.story.tsx` files are skipped.
 
+And on twelve of the most used: Bootstrap, Bulma, Pico, Tabler, Vant, Element Plus, Carbon, Ionic, Shoelace, Docusaurus, shadcn/ui and daisyUI.
+
+- **A brand or status color that shows on a light page and a dark one** is a warning when it's the same in every theme, not an error. Grays, and halves of a static pair, are still errors.
+- **Palettes worked out from themselves,** from channels or with `color-mix()`, and what goes on top of them.
+- **Pairs:** `--button-color` goes with `--button-background`.
+- **Whole themes** are known by how many tokens a rule sets again, whatever its selector. `:root:not([data-theme])` is the page.
+- **Black in a shadow** is a warning where no token has it.
+- `.text-blue` is there to be blue, and `--dark: #000` beside `--light: #fff` is one for each theme.
+
 ## 0.3.0 (2026-11-30)
 
 Tried on Primer, Web Awesome, Radix Themes and Salt, which are named and laid out differently. It found real mistakes in all four, and these in itself:

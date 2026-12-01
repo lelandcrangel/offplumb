@@ -1,0 +1,24 @@
+{
+  "css": [
+    "../../../systems/tabler-built/dist/css/tabler.css"
+  ],
+  "themes": [
+    {
+      "name": "light",
+      "selector": [
+        ":root",
+        "[data-bs-theme=light]"
+      ]
+    },
+    {
+      "name": "dark",
+      "selector": [
+        "[data-bs-theme=dark]",
+        "[data-bs-theme='dark']"
+      ]
+    }
+  ],
+  "styles": [
+    "../../../systems/tabler-built/dist/css/tabler.css"
+  ]
+}

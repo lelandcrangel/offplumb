@@ -1,0 +1,19 @@
+{
+  "css": [
+    "../../../systems/shadcn/apps/v4/app/globals.css"
+  ],
+  "themes": [
+    {
+      "name": "light",
+      "selector": ":root"
+    },
+    {
+      "name": "dark",
+      "selector": ".dark"
+    }
+  ],
+  "styles": [
+    "../../../systems/shadcn/apps/v4/app",
+    "../../../systems/shadcn/apps/v4/registry"
+  ]
+}

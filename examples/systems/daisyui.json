@@ -1,0 +1,27 @@
+{
+  "css": [
+    "../../../systems/daisyui/packages/daisyui/functions/variables.css"
+  ],
+  "themes": [
+    {
+      "name": "light",
+      "css": [
+        "../../../systems/daisyui-built/theme/light.css"
+      ],
+      "selector": [
+        "[data-theme=\"light\"]",
+        ":root"
+      ]
+    },
+    {
+      "name": "dark",
+      "css": [
+        "../../../systems/daisyui-built/theme/dark.css"
+      ],
+      "selector": "[data-theme=\"dark\"]"
+    }
+  ],
+  "styles": [
+    "../../../systems/daisyui/packages/daisyui/src"
+  ]
+}

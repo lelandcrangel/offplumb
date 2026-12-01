@@ -1,0 +1,31 @@
+{
+  "css": [
+    "../../../systems/carbon-built/css/styles.css"
+  ],
+  "themes": [
+    {
+      "name": "white",
+      "selector": [
+        ":root",
+        ".cds--white"
+      ]
+    },
+    {
+      "name": "g10",
+      "selector": ".cds--g10"
+    },
+    {
+      "name": "g90",
+      "selector": ".cds--g90",
+      "scheme": "dark"
+    },
+    {
+      "name": "g100",
+      "selector": ".cds--g100",
+      "scheme": "dark"
+    }
+  ],
+  "styles": [
+    "../../../systems/carbon-built/css/styles.css"
+  ]
+}

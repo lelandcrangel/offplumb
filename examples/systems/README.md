@@ -16,5 +16,10 @@ Configs for design systems that aren't PitchforkUI, to see how Offplumb does on 
 | `ui5`, `sap-theming-built` | [UI5/webcomponents](https://github.com/UI5/webcomponents), and the unpacked `@sap-theming/theming-base-content` package |
 | `starlight` | [withastro/starlight](https://github.com/withastro/starlight) |
 | `vitepress` | [vuejs/vitepress](https://github.com/vuejs/vitepress) |
+| `bootstrap-built`, `bulma-built`, `pico-built`, `tabler-built`, `vant-built`, `element-plus-built`, `carbon-built`, `ionic-built` | the unpacked `bootstrap`, `bulma`, `@picocss/pico`, `@tabler/core`, `vant`, `element-plus`, `@carbon/styles` and `@ionic/core` packages. Most are written in SCSS or Less, which Offplumb doesn't read, so these check the CSS they ship, and what's written in there may be a variable in the source |
+| `shoelace` | [shoelace-style/shoelace](https://github.com/shoelace-style/shoelace) |
+| `docusaurus`, `infima-built` | [facebook/docusaurus](https://github.com/facebook/docusaurus), and the unpacked `infima` package |
+| `shadcn` | [shadcn-ui/ui](https://github.com/shadcn-ui/ui) |
+| `daisyui`, `daisyui-built` | [saadeghi/daisyui](https://github.com/saadeghi/daisyui), and the unpacked `daisyui` package |
 
 Nothing needs installing or building.

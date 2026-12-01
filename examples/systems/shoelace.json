@@ -1,0 +1,20 @@
+{
+  "css": [
+    "../../../systems/shoelace/src/themes/light.css",
+    "../../../systems/shoelace/src/themes/dark.css"
+  ],
+  "themes": [
+    {
+      "name": "light",
+      "selector": ":root"
+    },
+    {
+      "name": "dark",
+      "selector": ".sl-theme-dark"
+    }
+  ],
+  "styles": [
+    "../../../systems/shoelace/src/components",
+    "../../../systems/shoelace/src/internal"
+  ]
+}

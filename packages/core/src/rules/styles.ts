@@ -29,6 +29,11 @@ const OVERLAY = /^(?:box-shadow|text-shadow|filter|backdrop-filter|background-im
 const PURE_HUES =
   /#(?:f00|ff0|0f0|0ff|00f|f0f|ff0000|ffff00|00ff00|00ffff|0000ff|ff00ff)\b|\b(?:red|yellow|lime|cyan|aqua|blue|magenta|fuchsia)\b|rgb\(\s*(?:255|0)[\s,]+(?:255|0)[\s,]+(?:255|0)\s*\)/gi;
 
+const BLACK_OR_WHITE = /^(?:#0{3}|#0{6}|#f{3}|#f{6}|black|white)$/i;
+
+/** A rule that sets this many tokens again is a theme, whatever it's called. */
+const THEME_SIZE = 6;
+
 const COLOR_CALL = /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)$/i;
 const KEYWORD_PARENT = /^(?:var|url|env|attr|calc|min|max|clamp|light-dark)$/i;
 
@@ -229,20 +234,27 @@ export function checkStyles(
     // Setting a token again for a page or a theme is theming, not styling.
     const setsToken =
       names.has(property) &&
-      declaration.selectors.some((selector) => ROOT.test(selector) || themed.includes(normalize(selector)));
-    if (!setsToken && (COLOR_PROPERTY.test(property) || property.startsWith('--'))) {
+      (declaration.selectors.some((selector) => ROOT.test(selector) || themed.includes(normalize(selector))) ||
+        (declaration.onlyCustom && declaration.sets.filter((name) => names.has(name)).length >= THEME_SIZE));
+    // `--dark: #000` beside `--light: #fff` is one for each theme.
+    const namesTheme = property.startsWith('--') && /-(?:light|dark)(?:-|$)/.test(kebab(property));
+    if (!setsToken && !namesTheme && (COLOR_PROPERTY.test(property) || property.startsWith('--'))) {
+      const mixes = /color-mix\(/i.test(value);
       const isWheel = /gradient\(/i.test(value) && (value.match(PURE_HUES) ?? []).length >= 4;
       const flagRaw = (written: string) => {
         // Every hue, for picking one; and a fade to or from black or white.
         if (isWheel) return;
-        if (/gradient\([^;]*\btransparent\b/i.test(value) && /^(?:#0{3,6}|#f{3,6}|black|white)$/i.test(written)) return;
+        if (/gradient\([^;]*\btransparent\b/i.test(value) && BLACK_OR_WHITE.test(written)) return;
         if (!isThemeableColor(written) && !NAMED_COLORS.has(written.toLowerCase())) return;
         const role = roleOfProperty(property);
         const themed = themedFor(written, role);
         const any = (themed.length ? themed : tokensFor(written, role)).slice(0, 3);
         report(
           RAW_COLOR,
-          'error',
+          // A shadow's black does its job in every theme, and there may be no token for it.
+          OVERLAY.test(property) && any.length === 0 && (isShade(written) || (mixes && BLACK_OR_WHITE.test(written)))
+            ? 'warning'
+            : 'error',
           written,
           `${property} has the color ${written} written in, so it can't follow the theme or a ` +
             `change to the palette. ` +
@@ -281,6 +293,9 @@ export function checkStyles(
           if (!isPrimitive(name) || moves(name)) continue;
           const color = resolver.resolve(name, base).value;
           if (!isThemeableColor(color) || (overlays && isShade(color))) continue;
+          // `.text-blue` is there to be blue.
+          const hue = kebab(name).split('-').at(-1)!;
+          if (declaration.within.some((rule) => new RegExp(`[.-]${hue}(?![a-z])`, 'i').test(rule))) continue;
           const role = roleOfProperty(property);
           // White on a colored fill is white in any theme.
           const isText = role === 'text' || /^(?:fill|stroke)$|^--.*-color$/.test(kebab(property)) && !role;
