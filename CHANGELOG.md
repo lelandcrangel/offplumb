@@ -2,7 +2,7 @@
 
 Until 1.0, a minor version can add rules, so it can find things the one before didn't.
 
-## Unreleased
+## 0.2.0 (2026-11-30)
 
 - **Fixed:** a stylesheet listed under both `css` and `styles` had none of its styles checked, so a project with one CSS file got a clean result whatever was in it. Now only its tokens are left alone. This can find things 0.1.0 didn't.
 - **Fixed:** the tokens in a file that a `css` file imports were reported as values written in.

@@ -188,7 +188,7 @@ jobs:
       - uses: lelandcrangel/offplumb@v0
 ```
 
-It checks what the pull request adds, marks the lines, writes a summary, and fails on errors. It needs no token and no install. `@v0` follows the latest 0.x release, which can add rules. Use `@v0.1.0`, or a commit, to stay put. The [changelog](CHANGELOG.md) says what's in each.
+It checks what the pull request adds, marks the lines, writes a summary, and fails on errors. It needs no token and no install. `@v0` follows the latest 0.x release, which can add rules. Use `@v0.2.0`, or a commit, to stay put. The [changelog](CHANGELOG.md) says what's in each.
 
 | Input | Default | |
 | --- | --- | --- |
