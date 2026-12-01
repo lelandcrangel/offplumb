@@ -1,6 +1,6 @@
 {
   "name": "@offplumb/core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Rule engine for Offplumb: resolves design-token CSS custom properties per theme and finds design-system drift.",
   "license": "MIT",
   "author": "Leland Rangel",

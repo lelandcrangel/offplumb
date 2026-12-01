@@ -1,6 +1,6 @@
 {
   "name": "offplumb",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Catch design-system drift before it ships, whether a person or an AI agent wrote the code.",
   "license": "MIT",
   "author": "Leland Rangel",
@@ -11,6 +11,6 @@
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@offplumb/core": "0.2.0"
+    "@offplumb/core": "0.3.0"
   }
 }

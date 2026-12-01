@@ -2,7 +2,7 @@
 
 Until 1.0, a minor version can add rules, so it can find things the one before didn't.
 
-## Unreleased
+## 0.3.0 (2026-11-30)
 
 Tried on Primer, Web Awesome, Radix Themes and Salt, which are named and laid out differently. It found real mistakes in all four, and these in itself:
 
