@@ -23,15 +23,17 @@ It reads CSS custom properties, which is what every token pipeline emits and wha
 
 ### Static pairs
 
-Some things are meant to look the same in every theme. A tooltip that is light on dark in a light theme was drawn against the page on purpose, and it stays readable when the page turns dark. Offplumb reports that pair as a warning, which doesn't fail the check.
+Some things are meant to look the same in every theme. A tooltip that is light on dark in a light theme was drawn against the page on purpose, and it stays readable when the page turns dark. So Offplumb says nothing about it, or about text on any fill that isn't the page's color.
 
-A neutral badge is a static pair too, but dark on light, like the light page it was drawn for. It only looks right there, so it stays an error. The finding names the other half, because moving just one leaves unreadable text.
+A neutral badge is a static pair too, but dark on light, like the light page it was drawn for. It only looks right there, so it's an error. The finding names the other half, because moving just one leaves unreadable text.
 
-A pair is told by its names (`--pf-tooltip-text` on `--pf-tooltip-bg`), with a state such as `-hover` falling back to the plain name. List the rest under `pairs`. A pair with a translucent color, or with less than 3:1 contrast, stays an error, and so does a background where any of the text follows the theme.
+A pair is told by its names (`--pf-tooltip-text` on `--pf-tooltip-bg`), with a state such as `-hover` falling back to the plain name. List the rest under `pairs`. Where only one half follows the theme, the contrast in each theme decides.
+
+An error is proven: text that can't be read in a theme, or a surface or text made for the base theme that stays that way. A color that may be meant to stay is a warning or isn't reported: a brand's, a chart's, one that can be told from a light page and a dark one, or a tint over whatever is there.
 
 ### Values a theme sets again
 
-When a theme sets an alias to the same thing the base does, as with white text on an action color, someone chose it. That is a warning, and allowing the one token that sets it covers everything that uses it. Two cases don't count: a primitive, which is expected to be the same everywhere, and a theme that is mostly a copy of the base.
+When a theme sets an alias to the same thing the base does, as with white text on an action color, someone chose it, so it isn't reported. The exception is a light surface that a dark theme repeats, which is a warning; allowing the one token that sets it covers everything that uses it. Two cases don't count: a primitive, which is expected to be the same everywhere, and a theme that is mostly a copy of the base.
 
 ## `theme-collapse`
 
@@ -47,13 +49,13 @@ List your components under `styles` and their values are checked against the tok
 
 | Rule | What it finds | Severity |
 | --- | --- | --- |
-| `raw-color` | A color written in: `color: #334155` | Error |
-| `primitive-color` | A token that is the same in every theme, used directly: `background: var(--color-gray-100)` | Error |
-| `wrong-scale` | A token from the wrong scale: `padding: var(--radius-md)`, also through an alias. The value may be right today, until that scale changes | Error |
-| `off-scale` | Spacing, radius, font size, weight, line height, duration, easing or shadow written in | Error when a token has that value, warning when none does |
-| `unknown-token` | A `var()` that nothing declares and that has no fallback | Error |
+| `raw-color` | A color written in: `color: #334155` | Error when the rule's other color moves and can't be read with it in some theme, or when it's a copy of a token for the same use. Otherwise it may be meant: a warning on changed lines, or with `--strict` |
+| `primitive-color` | A token that is the same in every theme, used directly: `background: var(--color-gray-100)` | Error when it can't be read with the rule's other color in some theme. Otherwise it may be meant: a warning on changed lines, or with `--strict` |
+| `wrong-scale` | A token from the wrong scale: `padding: var(--radius-md)`, also through an alias. The value may be right today, until that scale changes | Error when the right scale has that value, otherwise a warning |
+| `off-scale` | Spacing, radius, font size, weight, line height, duration, easing or shadow written in | Warning when a token has that value, or is a hair off it. Where most of a scale's values are written in, that's one warning about the habit. An error only for a shadow written out, which can't match by chance |
+| `unknown-token` | A `var()` that nothing declares and that has no fallback | Error when it's close to one that is declared, or when it has the prefix nearly all your tokens have and the scripts are read too. Otherwise a warning: something that isn't listed may set it |
 
-They stay quiet about things that aren't a step on a scale: `0`, a 1px hairline, `line-height: 1`, percentages and `em`, math in `calc()`, positions and sizes, a color in a mask, a `var()` fallback, and anything under `prefers-reduced-motion`. A scale with no tokens isn't checked.
+They stay quiet about colors that work in any theme: tints, white on a fill, both halves of an inverted pair, brands, charts, print, and anything a theme's own rule sets. And about things that aren't a step on a scale: negative nudges, a size of a component's own, `0`, a 1px hairline, `line-height: 1`, percentages and `em`, math in `calc()`, positions and sizes, a color in a mask, a `var()` fallback, and anything under `prefers-reduced-motion`. A `stylelint-disable` comment is taken as a decision. A scale with no tokens, or one size, or that the project never uses, isn't checked.
 
 ## Usage
 
@@ -86,16 +88,16 @@ node packages/cli/dist/index.js check --config path/to/offplumb.config.json
 - `tokens` — design-token JSON, as files or directories. Use it with `css`, or instead of it. Where both declare a name, the CSS wins.
 - `tokenPrefix` — the prefix your build puts on token names.
 - `themes` — the first is the base; the rest override it. A theme is dark if its name says so; otherwise set `"scheme": "dark"`.
-  - `selector` — where the CSS declares the theme, as it's written there. A list, if it's in more than one place: `[":root", ".light"]`.
+  - `selector` — where the CSS declares the theme, however it's quoted, with or without `:root`. A list, if it's in more than one place: `[":root", ".light"]`.
   - `media` — the media query that declares it: `(prefers-color-scheme: dark)`.
   - `css` — CSS files that are only for this theme, where themes are separate files.
   - Tokens written with `light-dark()` need none of these: `{ "name": "dark" }` takes the dark side.
   - `valueAt` — where each token keeps this theme's value, as a key or a path of keys.
   - `tokens` — token files that hold this theme's values.
-- `include` — properties the theme rule checks. Default: every alias (any property whose value uses `var()`).
+- `include` — properties the theme rule checks. Default: every alias (any property whose value uses `var()`), other than a package's in `node_modules`, which aren't yours to fix.
 - `styles` — component styles to check, as files or directories. Tests, stories, `dist` and `node_modules` are skipped. A file can be under `css` too, as when one stylesheet has everything: its tokens are left alone, and the rest of it is checked. Custom properties in a rule that sets nothing else count as tokens.
 - `scales` — the names of the tokens on a scale, where the usual ones don't fit: `{ "space": ["--gutter-*"] }`. Tokens that all start with one prefix (`--wa-space-s`) are found without it. The scales are `space`, `radius`, `fontSize`, `iconSize`, `fontWeight`, `lineHeight`, `duration`, `easing`, `shadow` and `zIndex`.
-- `reads` — other code that sets custom properties, such as another package's. It's read for their names and not checked.
+- `reads` — other code that sets custom properties, such as another package's. It's read for their names and not checked. List your scripts here if `styles` is only CSS.
 - `palette` — names or patterns of palette colors that aren't named as `--gray-100` or `--black` are. A component should use a token named for a purpose instead.
 - `rem` — how many pixels a rem is. Default: 16.
 - `pairs` — which background a foreground sits on, where the names don't show it. Replaces the names' answer for the foregrounds it matches.

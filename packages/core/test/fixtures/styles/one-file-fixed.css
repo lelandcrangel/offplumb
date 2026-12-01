@@ -1,5 +1,5 @@
 :root {
-  --space-2: 0.5rem;
+  --space-2: 0.5rem; --space-4: 1rem;
   --color-gray-100: #f1f5f9;
   --color-text: #334155;
   --color-surface: #f1f5f9;

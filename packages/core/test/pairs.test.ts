@@ -24,15 +24,15 @@ const severities = (config: OffplumbConfig) =>
 describe('theme-static-color, in pairs', () => {
   const found = severities(configFor('pairs.css'));
 
-  it('warns about an inverted static pair', () => {
-    expect(found['--pf-tooltip-bg']).toBe('warning');
-    expect(found['--pf-tooltip-text']).toBe('warning');
+  it('says nothing about an inverted static pair', () => {
+    expect(found['--pf-tooltip-bg']).toBeUndefined();
+    expect(found['--pf-tooltip-text']).toBeUndefined();
   });
 
   it('pairs a hover background with the plain text', () => {
-    expect(found['--pf-danger-button-bg']).toBe('warning');
-    expect(found['--pf-danger-button-bg-hover']).toBe('warning');
-    expect(found['--pf-danger-button-text']).toBe('warning');
+    expect(found['--pf-danger-button-bg']).toBeUndefined();
+    expect(found['--pf-danger-button-bg-hover']).toBeUndefined();
+    expect(found['--pf-danger-button-text']).toBeUndefined();
   });
 
   it('keeps the neutral badge an error, and says to move both halves', () => {
@@ -43,24 +43,24 @@ describe('theme-static-color, in pairs', () => {
     expect(badge.message).toContain('move them together');
   });
 
-  it('keeps a static background an error when any of its text follows the theme', () => {
-    expect(found['--pf-player-bg']).toBe('error');
+  it('warns about a static background when any of its text follows the theme', () => {
+    expect(found['--pf-player-bg']).toBe('warning');
     expect(found['--pf-player-label']).toBeUndefined();
   });
 
-  it('keeps a pair an error when its lightness is unknown or too close to call', () => {
-    expect(found['--pf-faint-bg']).toBe('error');
-    expect(found['--pf-scrim-bg']).toBe('error');
-    expect(found['--pf-scrim-text']).toBe('error');
+  it('says nothing about a pair on a fill, or one that lets the page through', () => {
+    expect(found['--pf-faint-bg']).toBeUndefined();
+    expect(found['--pf-scrim-bg']).toBeUndefined();
+    expect(found['--pf-scrim-text']).toBeUndefined();
   });
 
   it('takes pairs the names cannot show from the config', () => {
-    expect(found['--pf-code-title']).toBe('error');
-    const withPairs = severities(
-      configFor('pairs.css', { pairs: [{ foreground: '--pf-code-*', background: '--pf-code-bg' }] }),
-    );
-    expect(withPairs['--pf-code-title']).toBe('warning');
-    expect(withPairs['--pf-code-bg']).toBe('warning');
+    const on = '--color-semantic-background-disabled';
+    const pairs = [{ foreground: '--pf-badge-text', background: on }];
+    const message = (extra: Partial<OffplumbConfig>) =>
+      check(configFor('pairs.css', extra)).findings.find(({ property }) => property === '--pf-badge-text')!.message;
+    expect(message({})).not.toContain('contrast');
+    expect(message({ pairs })).toContain(`On ${on} its contrast in dark is`);
   });
 
   it('turns around when the base theme is dark', () => {
@@ -70,7 +70,7 @@ describe('theme-static-color, in pairs', () => {
     ];
     const dark = severities(configFor('pairs.css', { themes }));
     expect(dark['--pf-tooltip-bg']).toBe('error');
-    expect(dark['--pf-badge-bg']).toBe('warning');
+    expect(dark['--pf-badge-bg']).toBeUndefined();
   });
 
   it('counts warnings as healthy and errors as not', () => {
@@ -118,11 +118,12 @@ describe('luminance', () => {
     ['oklch(0.62796 0.25768 29.234)', 0.2126],
     ['oklab(100% 0 0)', 1],
     ['oklch(1 0 none)', 1],
+    ['RebeccaPurple', 0.075],
   ])('%s → %f', (value, expected) => {
     expect(luminance(value)).toBeCloseTo(expected, 2);
   });
 
-  it.each(['#ffffff80', 'rgb(0 0 0 / 50%)', 'color-mix(in srgb, #000 8%, transparent)', 'red', 'rgb(a b c)'])(
+  it.each(['#ffffff80', 'rgb(0 0 0 / 50%)', 'color-mix(in srgb, #000 8%, transparent)', 'CanvasText', 'rgb(a b c)'])(
     'does not guess at %s',
     (value) => expect(luminance(value)).toBeUndefined(),
   );

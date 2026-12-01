@@ -237,7 +237,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         if (missing.length) {
           throw new Error(`Not there: ${missing.map((path) => relative(root, path).split(sep).join('/')).join(', ')}.`);
         }
-        const report = check(config);
+        const report = check(config, { strict: true });
         const among = (file: string) => wanted.some((path) => inside(file, path));
         return summarize(
           {

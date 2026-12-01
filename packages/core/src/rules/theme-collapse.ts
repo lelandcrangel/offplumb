@@ -1,6 +1,7 @@
 import { isThemeableColor } from '../color.js';
 import type { ThemeLayers } from '../css-vars.js';
 import { isAllowed } from '../allow.js';
+import { isPackage } from '../files.js';
 import { kebab, matchesAny } from '../match.js';
 import { ThemeResolver } from '../resolve.js';
 import type { Finding, OffplumbConfig } from '../types.js';
@@ -24,7 +25,8 @@ export function checkThemeCollapse(layers: ThemeLayers, config: OffplumbConfig):
   const allow = config.allow ?? [];
 
   const backgrounds = [...layers.get(base!.name)!.keys()].flatMap((name) => {
-    if (config.include?.length ? !matchesAny(name, config.include) : !resolver.declaration(name, base!.name)!.value.includes('var(')) {
+    const { value: written, file } = resolver.declaration(name, base!.name)!;
+    if (config.include?.length ? !matchesAny(name, config.include) : !written.includes('var(') || isPackage(file)) {
       return [];
     }
     const match = kebab(name).match(BACKGROUND);
@@ -52,7 +54,9 @@ export function checkThemeCollapse(layers: ThemeLayers, config: OffplumbConfig):
     if (!under) return [];
     const value = (name: string, theme: string) => resolver.resolve(name, theme).value.toLowerCase();
     if (value(background.name, base!.name) === value(under.name, base!.name)) return [];
-    const lost = others.filter(({ name }) => value(background.name, name) === value(under.name, name));
+    // A theme that names the other one outright means it.
+    const isMeant = (theme: string) => resolver.declaration(background.name, theme)!.value.includes(`var(${under.name})`);
+    const lost = others.filter(({ name }) => value(background.name, name) === value(under.name, name) && !isMeant(name));
     if (lost.length === 0) return [];
     if (isAllowed(allow, { rule: THEME_COLLAPSE, name: background.name })) return [];
 

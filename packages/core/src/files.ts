@@ -20,3 +20,6 @@ export const disk: FileView = {
       .flatMap((entry) => disk.list(join(path, entry.name)) ?? []);
   },
 };
+
+/** True for a file that a package manager put there. */
+export const isPackage = (file: string) => /[\\/]node_modules[\\/]/.test(file);

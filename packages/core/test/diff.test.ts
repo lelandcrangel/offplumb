@@ -7,7 +7,9 @@ import { check, Diff, loadConfig, readDiff } from '../src/index.js';
 
 const TOKENS = `:root {
   --space-2: 0.5rem;
+  --space-4: 1rem;
   --duration-fast: 120ms;
+  --duration-slow: 300ms;
   --gray-100: #f1f5f9;
   --gray-800: #1e293b;
   --surface: var(--gray-100);
@@ -23,7 +25,7 @@ const BADGE = `.badge {
   background: var(--surface);
   transition:
     opacity 0.3s ease,
-    color 1s ease;
+    color 120ms ease;
 }
 `;
 
@@ -87,10 +89,10 @@ describe('--diff, on the lines that changed', () => {
   });
 
   it('sees a change inside a declaration that runs over lines', () => {
-    write('src/badge.css', BADGE.replace('color 1s ease', 'color 2s ease'));
+    write('src/badge.css', BADGE.replace('color 120ms ease', 'color 121ms ease'));
     expect(found()).toEqual([
       [4, 'off-scale', '0.3s'],
-      [4, 'off-scale', '2s'],
+      [4, 'off-scale', '121ms'],
     ]);
   });
 
@@ -137,10 +139,10 @@ describe('--diff, on the lines that changed', () => {
     // Windows has no quotes in names.
     const names = ['a b.css', 'é.css', process.platform === 'win32' ? "q'uote.css" : 'q"uote.css'];
     for (const name of names) {
-      write(`src/${name}`, '.a { color: red }\n');
+      write(`src/${name}`, '.a { color: #330000 }\n');
     }
     commit();
-    for (const name of names) write(`src/${name}`, '.a { color: blue }\n');
+    for (const name of names) write(`src/${name}`, '.a { color: #000033 }\n');
     expect(found('HEAD').map(([, rule]) => rule)).toEqual(['raw-color', 'raw-color', 'raw-color']);
   });
 
@@ -155,12 +157,12 @@ describe('--diff, on the lines that changed', () => {
     ] as const) {
       git('config', key, value);
     }
-    write('src/é.css', '.a { color: red }\n');
+    write('src/é.css', '.a { color: #330000 }\n');
     write('src/badge.css', BADGE.replace('#111111', '#222222'));
     git('add', '-A');
     expect(found()).toEqual([
       [2, 'raw-color', '#222222'],
-      [1, 'raw-color', 'red'],
+      [1, 'raw-color', '#330000'],
     ]);
   });
 });

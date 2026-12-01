@@ -94,11 +94,11 @@ for (const system of systems) {
 
   // Every color alias that Chrome says is the same in every theme, or isn't, against what the rule said.
   for (const finding of report.findings) {
-    const { rule, property, message, token, suggestions } = finding;
+    const { rule, property, value, message, token, suggestions } = finding;
     const where = `${basename(finding.file)}:${finding.line} ${property}`;
     if (rule === 'theme-static-color') {
       tally('same in every theme', system, property, staysPut(property), () => shown(property));
-      const said = message.match(/On (--[\w-]+) its contrast in (.+?) is ([\d.]+):1/);
+      const said = message.match(/(?:On|With) (--[\w-]+) its contrast in (.+?) is ([\d.]+):1/);
       if (said) {
         const [, background, theme, ratio] = said;
         const [front, back] = [inTheme(theme, property), inTheme(theme, background)];
@@ -114,6 +114,13 @@ for (const system of systems) {
           `${show(inTheme(base.name, property))} and ${show(inTheme(base.name, other))}`,
         );
       }
+    } else if (/^(?:raw|primitive)-color$/.test(rule) && message.includes('its contrast in')) {
+      const [, partner, theme, ratio] = message.match(/With the (?:text|background) (.+), its contrast in (.+?) is ([\d.]+):1/);
+      const [one, two] = await colors(pages.get(theme).page, [value, partner]);
+      const measured = one && two ? contrast(one, two) : NaN;
+      tally('contrast', system, `${where} ${value} with ${partner}`, Math.abs(measured - Number(ratio)) < 0.06, () =>
+        `Offplumb: ${ratio}. Chrome's colors: ${measured.toFixed(2)}.`,
+      );
     } else if (rule === 'theme-collapse') {
       const [under] = finding.pairedWith;
       const lost = themes.slice(1).filter((theme) => same(inTheme(theme, property), inTheme(theme, under)));

@@ -1,59 +1,10 @@
 [
   {
-    "system": "radix-themes",
-    "claims": [
-      "token value",
-      "same in every theme"
-    ],
-    "key": "*--*-track",
-    "why": "Offplumb skips rules inside @supports, and Radix sets these for dark in one."
-  },
-  {
-    "system": "radix-themes",
-    "claims": [
-      "color is looked at"
-    ],
-    "key": "*",
-    "why": "Offplumb doesn't take a color keyword, such as white, for a color a theme could change."
-  },
-  {
-    "system": "web-awesome",
-    "claims": [
-      "color is looked at"
-    ],
-    "key": "*",
-    "why": "The same: color keywords."
-  },
-  {
-    "system": "ui5",
-    "claims": [
-      "color is looked at"
-    ],
-    "key": "*",
-    "why": "The same: color keywords."
-  },
-  {
-    "system": "ui5",
-    "claims": [
-      "token has the raw color"
-    ],
-    "key": "ColorPicker.css:* #000 *",
-    "why": "Offplumb rounds dark colors too far to tell #000 from #000001."
-  },
-  {
     "system": "vaadin-aura",
     "claims": [
       "token value"
     ],
     "key": "*--aura-app-background",
-    "why": "Offplumb skips rules inside @supports, and Aura makes this a gradient in one."
-  },
-  {
-    "system": "vaadin-aura",
-    "claims": [
-      "token value"
-    ],
-    "key": "*--aura-accent-surface",
-    "why": "The same: an @supports rule."
+    "why": "Offplumb doesn't read @scope, and Aura makes this a gradient in one."
   }
 ]

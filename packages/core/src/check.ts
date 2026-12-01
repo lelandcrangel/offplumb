@@ -14,13 +14,15 @@ import type { OffplumbConfig, Report, ThemeConfig } from './types.js';
 export interface CheckOptions {
   /** Report only what changed since this commit or branch. */
   diff?: string;
+  /** Report what is more often meant than not, too. A diff always does. */
+  strict?: boolean;
 }
 
 /** Runs every rule the config gives something to check. */
 export function check(config: OffplumbConfig, options: CheckOptions = {}): Report {
   const layers = loadLayers(config);
   const report = runRules(config, layers);
-  if (options.diff === undefined) return report;
+  if (options.diff === undefined) return options.strict ? report : withoutMaybes(report);
 
   const diff = readDiff(config.root ?? process.cwd(), options.diff);
   let before: Before | undefined;
@@ -49,6 +51,14 @@ export function check(config: OffplumbConfig, options: CheckOptions = {}): Repor
 function themeRules(layers: ThemeLayers, config: OffplumbConfig) {
   const { findings, stats } = checkThemeStatic(layers, config);
   return { findings: [...findings, ...checkThemeCollapse(layers, config)], stats };
+}
+
+/** The report without what is more often meant than not. */
+function withoutMaybes(report: Report): Report {
+  const findings = report.findings.filter(({ maybe }) => !maybe);
+  const maybes = report.findings.length - findings.length;
+  const { styles } = report.stats;
+  return { ...report, findings, maybes, stats: { ...report.stats, styles: { ...styles, warnings: Math.max(0, styles.warnings - maybes) } } };
 }
 
 /** With a diff, checks as if it hadn't happened to the tokens. */
@@ -93,6 +103,10 @@ function projectStyles(config: OffplumbConfig, before?: { view: FileView; remove
   const other = readStyles(config.reads ?? []);
   for (const name of other.declared) styles.declared.add(name);
   for (const prefix of other.prefixes) styles.prefixes.add(prefix);
+  for (const prefix of other.readPrefixes) styles.readPrefixes.add(prefix);
+  for (const name of other.optional) styles.optional.add(name);
+  styles.scripts ||= other.scripts;
+  styles.alongside = readStyles(cssOf(config).filter((path) => path.endsWith('.css'))).declarations;
   const css = [...cssOf(config), ...paths.filter((path) => path.endsWith('.css'))];
   for (const name of declaredIn(css, before?.view)) styles.declared.add(name);
   for (const name of before?.removed ?? []) styles.declared.add(name);
@@ -107,8 +121,12 @@ export function checkCode(config: OffplumbConfig, file: string, code: string): R
   const project = projectStyles(config);
   for (const name of project.declared) styles.declared.add(name);
   for (const prefix of project.prefixes) styles.prefixes.add(prefix);
+  for (const prefix of project.readPrefixes) styles.readPrefixes.add(prefix);
+  for (const name of project.optional) styles.optional.add(name);
+  styles.scripts = project.scripts;
+  styles.alongside = project.alongside;
   styles.declarations = withoutTokens(styles.declarations, config);
-  const { findings, stats } = checkStyles(styles, layers, config);
+  const { findings, stats } = checkStyles(styles, layers, config, project);
   return {
     findings,
     stats: { checked: 0, themeAware: 0, consistent: 0, restated: 0, allowed: 0, styles: stats },

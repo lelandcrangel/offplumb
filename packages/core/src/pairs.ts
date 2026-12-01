@@ -82,6 +82,12 @@ export function findPairs(names: Iterable<string>, configured: PairConfig[] = []
     }
   }
 
+  // `--twitter-fg` is what goes on `--twitter`, when that has no background of its own.
+  for (const name of all) {
+    const stem = name.match(/^(--.+)-(?:fg|foreground|on|contrast|content)$/)?.[1];
+    if (stem && declared.has(stem) && !explicit.has(name) && !backgroundsOf.has(name)) add(name, stem);
+  }
+
   return {
     backgroundsOf: (foreground) => [...(backgroundsOf.get(foreground) ?? [])],
     foregroundsOn: (background) => [...(foregroundsOn.get(background) ?? [])],

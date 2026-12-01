@@ -1,10 +1,11 @@
 import { isAllowed } from '../allow.js';
-import { contrast, isThemeableColor, isVivid, luminance } from '../color.js';
+import { isPackage } from '../files.js';
+import { contrast, isNeutral, isThemeableColor, isBright, isTranslucent, luminance, showsOnBoth } from '../color.js';
 import type { ThemeLayers } from '../css-vars.js';
 import { kebab, matchesAny } from '../match.js';
-import { findHues, isPaletteColor, STEP } from '../palette.js';
+import { findHues, isPaletteColor, JOINED, STEP } from '../palette.js';
 import { findPairs } from '../pairs.js';
-import { roleOfToken, stateOfToken, suits } from '../roles.js';
+import { roleOfToken, stateOfToken, suits, type Role } from '../roles.js';
 import { ThemeResolver } from '../resolve.js';
 import { isDark } from '../scheme.js';
 import type { OffplumbConfig, Finding, Report } from '../types.js';
@@ -15,16 +16,20 @@ export const THEME_STATIC = 'theme-static-color';
 const READABLE = 3;
 /** The contrast text needs. */
 const LEGIBLE = 4.5;
-/** What a brand or status color has against both white and a dark page. */
-const SHOWS = 2.5;
-const WHITE = 1;
-const DARK_PAGE = 0.006;
+/** `--menu-color` is its text, and what others are mixed toward, `--mix-base`, is the page under them. */
+const roleByEnding = (name: string): Role | undefined =>
+  name.endsWith('-color') ? 'text' : name.endsWith('-base') ? 'background' : undefined;
 
-/** A color that stands out on a light page and a dark one, as brand and status colors are chosen to. */
-function showsOnBoth(color: string): boolean {
-  const light = luminance(color);
-  return isVivid(color) && light !== undefined && contrast(light, WHITE) >= SHOWS && contrast(light, DARK_PAGE) >= SHOWS;
-}
+/** As light as a page in a light theme, and as dark as its text. */
+const PALE = 0.7;
+const DEEP = 0.1;
+/** As good as white, or as black. */
+const NEARLY_WHITE = 0.9;
+const NEARLY_BLACK = 0.01;
+
+/** Colors that stand for something, or lie over whatever is there, in any theme. */
+const FIXED =
+  /[^-]-(?:overlay|backdrop|scrim|shadow|handle|swatch|loupe|thumb|knob|slider-button|node|logo|brands?|charts?|avatar|mockup)(?=-|$)|gradient/i;
 
 /**
  * True for an alias that is a palette itself rather than a use of one: a step under another
@@ -35,6 +40,8 @@ function showsOnBoth(color: string): boolean {
 function isPaletteStep(name: string, value: string, hues: Set<string>): boolean {
   const target = value.match(/^var\(\s*(--[\w-]+)\s*\)$/)?.[1];
   const step = name.match(STEP)?.[1];
+  // One of a long ramp, wherever it gets its value.
+  if (JOINED.test(name) && hues.has(name.replace(JOINED, ''))) return true;
   const isHue = (of: string) => hues.has(of.replace(/-(?:on|contrast)$/, ''));
   if (target && isHue(name) && isHue(target)) return true;
   if (target && ((step && target.match(STEP)?.[1] === step) || target.replace(STEP, '') === name)) return true;
@@ -67,9 +74,9 @@ function isPaletteStep(name: string, value: string, hues: Set<string>): boolean 
  * and a primitive never moves between themes. This is the bug that left
  * PitchforkUI's neutral badges light in dark mode.
  *
- * A static foreground on a static background is softer, but only one way around.
+ * A static foreground on a static background is fine, but only one way around.
  * A tooltip is light on dark in a light theme: it was drawn against the page on
- * purpose and reads the same in both themes, so it's a warning. The badge is also a
+ * purpose and reads the same in both themes, so nothing is said of it. The badge is also a
  * static pair, but dark on light like the page it was drawn for. It only looks
  * right in that theme, so it stays an error.
  */
@@ -95,6 +102,8 @@ export function checkThemeStatic(
     const declaration = resolver.declaration(name, base.name);
     if (!declaration) return false;
     if (config.include?.length) return matchesAny(name, config.include);
+    // A package's own tokens are for whoever makes it, unless the config asks about them.
+    if (isPackage(declaration.file)) return false;
     // One named for a theme, or for staying the same, says what it's for.
     if (/-(?:light|dark|static)(?:-|$)/.test(kebab(name))) return false;
     return declaration.value.includes('var(') && !isPaletteStep(name, declaration.value, hues);
@@ -147,6 +156,21 @@ export function checkThemeStatic(
     ),
   ];
 
+  /** A surface of the base theme's kind: light in a light theme. One that can't be told may be. */
+  const isPageLike = (value: string) => {
+    const light = luminance(value);
+    return light === undefined || (isDark(base) ? light <= DEEP : light >= PALE);
+  };
+  const isTextLike = (value: string) => {
+    const light = luminance(value);
+    return light !== undefined && (isDark(base) ? light >= PALE : light <= DEEP);
+  };
+  /** Text that can't be read on the base theme's pages, so it's on something else. */
+  const isFillText = (value: string) => {
+    const light = luminance(value);
+    return light !== undefined && (isDark(base) ? light <= NEARLY_BLACK : light >= NEARLY_WHITE);
+  };
+
   const pairs = findPairs(names, config.pairs);
   const isStaticColor = (name: string) => {
     const values = valuesOf(name);
@@ -176,22 +200,31 @@ export function checkThemeStatic(
       foregrounds.every((foreground) => isInverted(foreground, name));
     // Text that stays put on a background that moves is right if it can be read on all of them.
     const moving = foregrounds.length === 0 ? backgrounds.filter((background) => !isStaticColor(background)) : [];
-    const ratios = moving.flatMap((background) =>
+    const ratiosOn = (others: string[]) => others.flatMap((other) =>
       themeNames.map((theme) => {
-        const front = luminance(valuesOf(name)[theme]!);
-        const back = luminance(valuesOf(background)[theme]!);
-        const ratio = front === undefined || back === undefined ? undefined : contrast(front, back);
-        return { background, theme, ratio };
+        const one = luminance(valuesOf(name)[theme]!);
+        const two = luminance(valuesOf(other)[theme]!);
+        const ratio = one === undefined || two === undefined ? undefined : contrast(one, two);
+        return { other, theme, ratio };
       }),
     );
+    const ratios = ratiosOn(moving);
     const readable =
       moving.length > 0 &&
       moving.length === backgrounds.length &&
       ratios.every(({ ratio }) => ratio !== undefined && ratio >= LEGIBLE);
-    const lost = ratios
-      .filter(({ ratio }) => ratio !== undefined && ratio < LEGIBLE)
+    // What can't be read in the theme it was made in isn't a matter of following the other.
+    const all = [...ratios, ...ratiosOn(foregrounds.filter((foreground) => !isStaticColor(foreground)))];
+    const lost = all
+      .filter(({ other, theme, ratio }) => {
+        const inBase = all.find((entry) => entry.other === other && entry.theme === base.name)!.ratio;
+        return theme !== base.name && ratio !== undefined && ratio < LEGIBLE && inBase !== undefined && inBase >= LEGIBLE;
+      })
       .sort((a, b) => a.ratio! - b.ratio!)[0];
-    return { consistent, readable, lost, pairedWith: partners.filter(isStaticColor) };
+    // Only a light surface is the page's color: text on anything deeper goes with that, wherever it is.
+    const isPair = partners.length > 0 && partners.every(isStaticColor);
+    const isOnFill = isPair && !(backgrounds.length ? backgrounds : [name]).some((background) => isPageLike(valuesOf(background)[base.name]!));
+    return { consistent: consistent || isOnFill, readable, lost, isPair, pairedWith: partners.filter(isStaticColor) };
   };
 
   // Theme-aware properties outside the checked set, keyed by base value: the tokens
@@ -205,6 +238,10 @@ export function checkThemeStatic(
     const key = values[base.name]!.toLowerCase();
     themeAwareByValue.set(key, [...(themeAwareByValue.get(key) ?? []), name]);
   }
+
+  /** The black behind a dialog. A surface that's black in a light theme is nothing else. */
+  const isFixed = (name: string, value: string) =>
+    roleOfToken(name) === 'background' && luminance(value) === 0;
 
   const findings: Finding[] = [];
   let checked = 0;
@@ -221,6 +258,8 @@ export function checkThemeStatic(
     const values = valuesOf(name);
     const baseValue = values[base.name]!;
     if (!isThemeableColor(baseValue)) continue;
+    // Part of it is set by something else, so who knows what it is.
+    if (baseValue.includes('var(')) continue;
     checked++;
 
     if (changes(values)) {
@@ -233,27 +272,38 @@ export function checkThemeStatic(
       continue;
     }
 
-    const { consistent: isConsistent, readable, lost, pairedWith } = pairing(name);
-    if (readable) {
+    const { consistent: isConsistent, readable, lost, isPair, pairedWith } = pairing(name);
+    if (readable || isConsistent) {
       consistent++;
       continue;
     }
-    const isRestated = !isConsistent && restatedSteps.length > 0;
-    if (isConsistent) consistent++;
-    else if (isRestated) restated++;
+    const role = roleOfToken(name) ?? roleByEnding(kebab(name));
+    const isSurface = role === 'background' && luminance(baseValue) !== undefined && isPageLike(baseValue);
+    const isRestated = restatedSteps.length > 0;
+    if (isRestated) restated++;
+    if (!lost) {
+      // Set again to the same thing was decided, unless it left a light surface in a dark theme.
+      if (isRestated && (!isSurface || pairedWith.length > 0)) continue;
+      // It tints whatever is under it, or stands for something, in any theme.
+      if (isTranslucent(baseValue) || FIXED.test(kebab(name)) || isFixed(name, baseValue)) continue;
+      // So does a brand's or a status's color, and text too light for a light page is on a fill.
+      const isMid = showsOnBoth(baseValue);
+      if (!isPair && (isBright(baseValue) || (isMid && !isNeutral(baseValue)))) continue;
+      if (!isPair && role === 'text' && isFillText(baseValue)) continue;
+    }
 
     const declaration = resolver.declaration(name, base.name)!;
+    // Proven: it can't be read in a theme, or it's a surface or text of the base theme's kind that stays that way.
+    const isProven = !!lost || (!isRestated && (isSurface || (role === 'text' && isTextLike(baseValue))));
     const chain = [name, ...resolver.resolve(name, base.name).chain.filter((step) => step !== name)];
-    const role = roleOfToken(name);
     const state = stateOfToken(name);
     const rank = (token: string) => suits(token, role, state) * 2 + Number(token.includes('semantic'));
     const suggestions = (themeAwareByValue.get(baseValue.toLowerCase()) ?? [])
       .filter((token) => suits(token, role, state) >= 0)
       .sort((a, b) => rank(b) - rank(a))
       .slice(0, 3);
-    const isMid = !isConsistent && !isRestated && !lost && pairedWith.length === 0 && showsOnBoth(baseValue);
     const setAgain = restatedSteps.at(-1);
-    if (isRestated && setAgain !== name && isCandidate(setAgain!)) {
+    if (isRestated && !lost && setAgain !== name && isCandidate(setAgain!)) {
       from.set(setAgain!, [...(from.get(setAgain!) ?? []), name]);
       continue;
     }
@@ -261,24 +311,15 @@ export function checkThemeStatic(
 
     findings.push({
       rule: THEME_STATIC,
-      severity: isConsistent || isRestated || isMid ? 'warning' : 'error',
+      severity: isProven ? 'error' : 'warning',
       property: name,
-      message: isConsistent
-        ? `${name} is ${baseValue} in every theme, and so is ${pairedWith.join(', ')}, its other ` +
-          `half. ${isDark(base) ? 'Dark on light in a dark theme' : 'Light on dark in a light theme'} ` +
-          `looks like a deliberate inversion that stays readable everywhere. If it is, add it to ` +
-          `"allow" with a reason; if not, move both halves to semantic tokens together.`
-        : isRestated
+      message: isRestated && !lost
         ? `${name} is ${baseValue} in every theme, because ${setAgain === name ? 'it' : setAgain} is set ` +
-          `again in ${otherNames} and comes to the same value. That looks like a decision. If it ` +
-          `is, add ${setAgain} to "allow" with a reason; if not, give it its own value there.`
-        : isMid
-        ? `${name} is ${baseValue} in every theme. Its chain (${chain.join(' → ')}) never reaches a token that ` +
-          `${otherNames} overrides. It shows on a light page and on a dark one, so it may be deliberate. If it is, add ` +
-          `it to "allow" with a reason.` + (suggestions.length ? ` If not, did you mean ${suggestions.join(' or ')}?` : '')
+          `again in ${otherNames} and comes to the same value. That may be a decision, but it leaves a light ` +
+          `surface there. If it is one, add ${setAgain} to "allow" with a reason; if not, give it its own value there.`
         : `${name} is ${baseValue} in every theme. Its chain (${chain.join(' → ')}) never ` +
           `reaches a token that ${otherNames} overrides, so it can't follow the theme.` +
-          (lost ? ` On ${lost.background} its contrast in ${lost.theme} is ${lost.ratio!.toFixed(2)}:1.` : '') +
+          (lost ? ` ${pairs.foregroundsOn(name).includes(lost.other) ? 'With' : 'On'} ${lost.other} its contrast in ${lost.theme} is ${lost.ratio!.toFixed(2)}:1.` : '') +
           (suggestions.length ? ` Did you mean ${suggestions.join(' or ')}?` : '') +
           (pairedWith.length
             ? ` ${pairedWith.join(', ')} is static with it, so move them together.`

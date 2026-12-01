@@ -55,7 +55,7 @@ mkdirSync(join(app, 'src/components'));
 const theme = (badge) => `:root { --gray-100: #f1f5f9; --gray-700: #334155; --surface: var(--gray-100); --badge-bg: var(${badge}); }
 [data-theme='dark'] { --surface: var(--gray-700); }\n`;
 writeFileSync(join(app, 'src/theme.css'), theme('--gray-100'));
-writeFileSync(join(app, 'src/components/card.css'), '.card { color: #334155; background: var(--nope); }\n');
+writeFileSync(join(app, 'src/components/card.css'), '.card { color: #334155; background: var(--surface); border-color: var(--nope); }\n');
 
 const broken = offplumb('check', '--json');
 const rules = JSON.parse(broken.out).findings.map(({ rule }) => rule);
@@ -67,7 +67,7 @@ git('init', '-q');
 git('add', '-A');
 git('commit', '-qm', 'before');
 assert(offplumb('check', '--diff', 'HEAD').code === 0, '--diff leaves what was there');
-writeFileSync(join(app, 'src/components/card.css'), '.card { color: #334155; background: var(--nope); }\n.new { color: #123456; }\n');
+writeFileSync(join(app, 'src/components/card.css'), '.card { color: #334155; background: var(--surface); border-color: var(--nope); }\n.new { color: #123456; background: var(--surface); }\n');
 assert(offplumb('check', '--diff', 'HEAD').code === 1, '--diff finds what is new');
 
 writeFileSync(join(app, 'src/theme.css'), theme('--surface'));

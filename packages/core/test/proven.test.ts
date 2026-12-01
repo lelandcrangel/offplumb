@@ -1,0 +1,232 @@
+// What makes a finding an error, and what keeps quiet what only looks like one. Each case is from
+// the answer key in accuracy/, or from an app checked against its design system.
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { check, loadThemeLayers } from '../src/index.js';
+import type { OffplumbConfig } from '../src/index.js';
+
+function found(files: Record<string, string>, extra: Partial<OffplumbConfig> = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'offplumb-'));
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, name)), { recursive: true });
+    writeFileSync(join(root, name), text);
+  }
+  const { findings } = check({
+    css: [join(root, 'tokens.css')],
+    styles: [join(root, 'src')],
+    root,
+    themes: [
+      { name: 'light', selector: ':root' },
+      { name: 'dark', selector: "[data-theme='dark']" },
+    ],
+    ...extra,
+  }, { strict: true });
+  return findings.map(({ rule, severity, property, value }) => `${severity} ${rule} ${value ?? property}`);
+}
+
+const TOKENS = `
+  :root { --gray-50: #fafafa; --gray-100: #f1f5f9; --gray-800: #1e293b; --white: #ffffff; --black: #000000; --blue-600: #1d4ed8;
+    --surface: var(--gray-100); --text: var(--gray-800); --link-text: #1a4fd0;
+    --space-2: 8px; --space-4: 16px; --line-height-tight: 1.2; --line-height-normal: 1.5; --font-size-md: 16px; --font-size-lg: 20px; }
+  [data-theme='dark'] { --surface: var(--gray-800); --text: var(--gray-100); --link-text: #93b4ff; }`;
+
+const inStyles = (css: string, extra?: Partial<OffplumbConfig>) => found({ 'tokens.css': TOKENS, 'src/a.css': css }, extra);
+
+describe('a theme is found', () => {
+  const layer = (css: string, selector: string) => {
+    const path = join(mkdtempSync(join(tmpdir(), 'offplumb-')), 'a.css');
+    writeFileSync(path, css);
+    const themes = [{ name: 'light', selector: ':root' }, { name: 'dark', selector }];
+    const layers = loadThemeLayers([path], themes);
+    return [layers.get('light')!.get('--a')?.value, layers.get('dark')!.get('--a')?.value];
+  };
+
+  it.each(['[data-theme=dark]', '[data-theme="dark"]', ':root[data-theme=dark]', "html[data-theme='dark']", ":where([data-theme='dark'])"])(
+    'when it is written %s',
+    (selector) => {
+      expect(layer(`:root { --a: 1 } ${selector} { --a: 2 }`, "[data-theme='dark']")).toEqual(['1', '2']);
+    },
+  );
+
+  it('when it is in an @supports that browsers support', () => {
+    expect(layer(':root { --a: 1 } @supports (color: oklch(0 0 0)) { :root { --a: 3 } .dark { --a: 2 } }', '.dark')).toEqual(['3', '2']);
+    expect(layer(':root { --a: 1; @supports (color: oklch(0 0 0)) { --a: 3 } } .dark { --a: 2 }', '.dark')).toEqual(['3', '2']);
+    expect(layer(':root { --a: 1 } @supports not (color: oklch(0 0 0)) { :root { --a: 3 } } .dark { --a: 2 }', '.dark')).toEqual(['1', '2']);
+  });
+
+  it('by the more specific of two rules', () => {
+    expect(layer(':root:root { --a: 1 } :root { --a: 3 } .dark { --a: 2 }', '.dark')).toEqual(['1', '2']);
+  });
+});
+
+describe('a color is proven wrong', () => {
+  it('when its pair moves away from it', () => {
+    expect(inStyles('.a { background: #f8fafc; color: var(--text) }')).toEqual(['error raw-color #f8fafc']);
+    expect(inStyles('.a { background: var(--white); color: var(--text) }')).toEqual(['error primitive-color var(--white)']);
+    expect(inStyles('.a { color: #111111; background: var(--surface) }')).toEqual(['error raw-color #111111']);
+  });
+
+  it('when it is a copy of a token for the same use', () => {
+    expect(inStyles('.a { color: #1a4fd0 }')).toEqual(['error raw-color #1a4fd0']);
+    // Two grays may be the same by chance.
+    expect(inStyles('.a { background: #f1f5f9 }')).toEqual(['warning raw-color #f1f5f9']);
+  });
+
+  it('but not when a rule of the theme\'s own sets it, however that is written', () => {
+    const light = '.a { background: #f8fafc; color: var(--text) }';
+    for (const own of [':root[data-theme="dark"] .a', '[data-theme=dark] .a', '.dark .a', 'html[data-theme="dark"] .a']) {
+      expect(inStyles(`${light} ${own} { background: #111111 }`), own).toEqual([]);
+    }
+    expect(inStyles('.a { --tip: #dddddd } [data-theme="dark"] .b { --tip: #222222 }')).toEqual([]);
+    expect(inStyles('.a { border: 1px solid #eeeeee } :global([data-theme="dark"]) .a { border-color: #333333 }')).toEqual([]);
+    expect(inStyles('@media print { .a { background: #fafafa; color: #111111 } }')).toEqual([]);
+  });
+
+  it('and is a warning when it only could be', () => {
+    expect(inStyles('.a { background: #e6f1fe }')).toEqual(['warning raw-color #e6f1fe']);
+    expect(inStyles('.a { border-color: var(--gray-100) }')).toEqual(['warning primitive-color var(--gray-100)']);
+  });
+});
+
+describe('a color that only could be wrong', () => {
+  it('is left out of a whole project, and counted', () => {
+    const root = mkdtempSync(join(tmpdir(), 'offplumb-'));
+    writeFileSync(join(root, 'tokens.css'), TOKENS);
+    writeFileSync(join(root, 'a.css'), '.a { background: #e6f1fe } .b { color: #1a4fd0 } .c { gap: 8px }');
+    const themes = [
+      { name: 'light', selector: ':root' },
+      { name: 'dark', selector: "[data-theme='dark']" },
+    ];
+    const config = { css: [join(root, 'tokens.css')], styles: [join(root, 'a.css')], themes };
+    const report = check(config);
+    expect(report.findings.map(({ value }) => value)).toEqual(['#1a4fd0', '8px']);
+    expect(report.maybes).toBe(1);
+    expect(report.stats.styles).toMatchObject({ errors: 1, warnings: 1 });
+    expect(check(config, { strict: true }).findings).toHaveLength(3);
+  });
+});
+
+describe('a color says nothing', () => {
+  it.each([
+    ['a tint', '.a { background: rgb(0 0 0 / 10%); border-color: #ffffff22; outline-color: rgb(128 128 128 / 0.2) }'],
+    ['white on a fill', '.a { color: #fff; background: #b42318 }'],
+    ['both halves of an inverted pair', '.a { color: #eeeeee; background: #222222 }'],
+    ['one that shows on any page', '.a { color: #15a34a; border-color: #777777 }'],
+    ['a palette of its own', '.a { --tip-red: #331111; --tip-tone-10: #eee; --tip-tone-20: #ddd; --tip-tone-30: #222 }'],
+    ['a chart\'s', '.chart { fill: #eeeeee } .a { --chart-color-1: #dddddd }'],
+    ['a knob\'s white', '.a { background: #fff }'],
+    ['a class for a color', '.text-gray-dark { color: #222222 }'],
+    ['mixed into another', '.a { background: color-mix(in oklab, var(--black) 10%, var(--surface)) }'],
+    ['at some opacity', '.a { background: var(--black); opacity: 0.1 }'],
+  ])('when it is %s', (_, css) => expect(inStyles(css)).toEqual([]));
+});
+
+describe('an alias', () => {
+  const alias = (css: string) => found({ 'tokens.css': `${TOKENS} :root { ${css} }`, 'src/a.css': '' });
+
+  it('is an error as a light surface, as dark text, or where it cannot be read', () => {
+    expect(alias('--chip-bg: var(--gray-100)')).toEqual(['error theme-static-color --chip-bg']);
+    expect(alias('--chip-text: var(--gray-800)')).toEqual(['error theme-static-color --chip-text']);
+    expect(alias('--bar-bg: var(--link-text); --bar-text: var(--white)')).toEqual(['error theme-static-color --bar-text']);
+  });
+
+  it('says nothing about a tint, what stands for something, or text on a fill', () => {
+    expect(
+      alias('--x-a: #1da1f2; --x-a-fg: var(--gray-50); --modal-overlay: var(--black); --badge-color: var(--white); --dim: rgb(0 0 0 / 0.4); --dim-2: var(--dim); --app-logo: var(--gray-800)'),
+    ).toEqual([]);
+  });
+});
+
+describe('a size', () => {
+  const tokens = (count: number) => '.t { gap: var(--space-2) }'.repeat(count);
+
+  it('is a slip where most are tokens, and one decision where most are not', () => {
+    const said = (css: string) => {
+      const root = mkdtempSync(join(tmpdir(), 'offplumb-'));
+      writeFileSync(join(root, 'tokens.css'), TOKENS);
+      writeFileSync(join(root, 'a.css'), css);
+      const themes = [{ name: 'light', selector: ':root' }];
+      const { findings } = check({ css: [join(root, 'tokens.css')], styles: [join(root, 'a.css')], themes });
+      return findings.map(({ severity, message, cause }) => [severity, message.includes('one decision'), cause]);
+    };
+    expect(said(`${tokens(12)} .a { gap: 8px }`)).toEqual([['warning', false, 'off-scale 8px']]);
+    expect(said('.a { gap: 8px }'.repeat(12) + tokens(2))[0]).toEqual(['warning', true, 'off-scale space']);
+  });
+
+  it('says nothing about a nudge, a size of its own, or one a linter was told to leave', () => {
+    expect(inStyles('.a { margin: -8px; gap: 11px }')).toEqual([]);
+    expect(inStyles('.a {\n/* stylelint-disable-next-line x -- a\n reason */\ngap: 8px;\ngap: 16px }')).toEqual(['warning off-scale 16px']);
+    expect(inStyles('/* stylelint-disable x */ .a { gap: 8px }\n/* stylelint-enable */\n.b { gap: 8px }')).toEqual(['warning off-scale 8px']);
+  });
+
+  it('goes by what its own file does, by the size of a rem, and not at all in a font\'s description', () => {
+    const others = '.t { gap: var(--space-2) }'.repeat(20);
+    const file = '.a { gap: 8px; padding: 9px } .b { margin: 11px } .c { gap: 16px }';
+    expect(new Set(found({ 'tokens.css': TOKENS, 'src/a.css': others, 'src/b.css': file }))).toEqual(
+      new Set(['warning off-scale 8px', 'warning off-scale 16px']),
+    );
+    expect(inStyles('html { font-size: 16px } :root { font-size: 16px }')).toEqual([]);
+    expect(inStyles('html { font-size: 10px } .a { gap: 0.8rem } .b { gap: 0.5rem }')).toEqual(['warning off-scale 0.8rem']);
+    expect(inStyles('@font-face { font-weight: 400; line-height: 1.5 }')).toEqual([]);
+  });
+
+  it('says nothing where a scale was never taken up, and reads a size that is worked out', () => {
+    expect(inStyles('.a { gap: 8px } .b { gap: 16px } .c { gap: 8px }')).toEqual([]);
+    const tokens = TOKENS.replace('--space-2: 8px', '--scale: 1; --space-2: calc(0.5rem * var(--scale))');
+    expect(found({ 'tokens.css': tokens, 'src/a.css': '.a { gap: 8px }' })).toEqual(['warning off-scale 8px']);
+  });
+
+  it('is nearly a token when it is a hair off one', () => {
+    expect(inStyles('.a { gap: 8.1px }')).toEqual(['warning off-scale 8.1px']);
+  });
+
+  it('is of the wrong scale only for sure when the right one has it', () => {
+    expect(inStyles('.a { padding: var(--font-size-md) }')).toEqual(['error wrong-scale var(--font-size-md)']);
+    expect(inStyles('.a { padding: var(--font-size-lg) }')).toEqual(['warning wrong-scale var(--font-size-lg)']);
+  });
+});
+
+describe('a name nothing declares', () => {
+  const script = { 'src/a.ts': 'export {}' };
+
+  it('is an error when it is close to one that is there, or has a system\'s prefix and the scripts were read', () => {
+    expect(inStyles('.a { color: var(--link-txt) }')).toEqual(['error unknown-token var(--link-txt)']);
+    expect(inStyles('.a { top: var(--space-of-the-whole-thing) }')).toEqual(['warning unknown-token var(--space-of-the-whole-thing)']);
+    const acme = ':root { --acme-a: 1px; --acme-b: 2px; --acme-c: 3px } [data-theme="dark"] { --acme-a: 2px }';
+    const invented = '.a { top: var(--acme-size-of-the-whole-thing) }';
+    expect(found({ 'tokens.css': acme, 'src/a.css': invented })).toEqual(['warning unknown-token var(--acme-size-of-the-whole-thing)']);
+    expect(found({ 'tokens.css': acme, 'src/a.css': invented, ...script })).toEqual(['error unknown-token var(--acme-size-of-the-whole-thing)']);
+  });
+
+  it('is most likely in a file that is not listed, where there are many', () => {
+    const many = Array.from({ length: 12 }, (_, at) => `.a${at} { top: var(--other-${at}) }`).join(' ');
+    const all = inStyles(`${many} .b { color: var(--text-x-link) } .c { color: var(--link-txt) }`);
+    expect(all.filter((one) => one.startsWith('error'))).toEqual(['error unknown-token var(--link-txt)']);
+  });
+
+  it('is a warning when no name here starts like it, or it is a setting', () => {
+    expect(found({ 'tokens.css': TOKENS, 'src/a.css': '.a { top: var(--library-top) }', ...script })).toEqual([
+      'warning unknown-token var(--library-top)',
+    ]);
+    const settings = '.a { top: var(--mod-a, 1px); left: var(--mod-b, 1px); right: var(--mod-right) }';
+    expect(found({ 'tokens.css': TOKENS, 'src/a.css': settings, ...script })).toEqual(['warning unknown-token var(--mod-right)']);
+  });
+
+  it('is fine where it is in Tailwind\'s theme', () => {
+    const css = '@import "tailwindcss"; .a { font-family: var(--font-mono); gap: var(--spacing); color: var(--color-white) }';
+    expect(inStyles(css)).toEqual([]);
+  });
+
+  it('is fine where Sass sets it, or the selector asks for it', () => {
+    const css = '.a { top: var(--from-sass) } [style*="--from-script"] { color: var(--from-script) }';
+    expect(found({ 'tokens.css': TOKENS, 'src/a.css': css, 'src/b.scss': ':root { --from-sass: 1px; }' })).toEqual([]);
+  });
+
+  it('is fine where what it is handed to has something else to use', () => {
+    const tokens = TOKENS.replace(':root {', ':root { --acme-a: 1; --acme-b: 1; --acme-c: 1; ');
+    const css = '.a { --size: var(--acme-nope-at-all); width: var(--size, 8px) }';
+    expect(found({ 'tokens.css': tokens, 'src/a.css': css, ...script })).toEqual([]);
+  });
+});

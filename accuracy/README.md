@@ -40,3 +40,21 @@ It can't say whether a finding matters. A color can be the same in every theme, 
 - A label is a judgment, made by reading the source. None has been confirmed by the people who maintain it.
 - The key is made of what is reported, so it can't say what is missed.
 - A rule can be tuned until it fits the key. Before believing an improvement, try it on systems that aren't in it.
+
+## On projects that aren't in the key
+
+In December 2026 the rules were changed against the key, and then checked three times on projects they had never seen. Each time they were left alone first, and a separate reader who didn't see what the rules thought judged the findings against the source.
+
+| Projects | Findings judged | Errors that were right | Warnings that were right |
+| --- | --- | --- | --- |
+| gitea, linkding, miniflux, pdf.js, Firefox | 91 | 4 of 55 | 6 of 36 |
+| Ten apps on Mantine, Shoelace, Web Awesome, Salt, Ionic, Pico, Tabler, Starlight and VitePress | 55 causes | 3 of 4 | 14 of 51 |
+| Eight more on the same kinds of system | 52 causes | 6 of 15 | 11 of 37 |
+
+The key said 74% before the first of these and 83% before the last, so it was far too kind. What came of them:
+
+- The first was mostly files the configs had left out, and `@font-face`. Missing names now prove something only when they're close to one that's there, or have the system's own prefix.
+- In the last, all five missing tokens were right and nine of ten sizes were not, so sizes aren't errors any more. Counting only what is an error now, those two sets of apps have 7 right of 8.
+- Only about one in six raw and palette colors was a real problem, so a whole project's aren't reported without `--strict`.
+
+The same reader then read 30 of the apps' style files for problems and found 12, none of which Offplumb had reported. Most are colors that only go wrong once their values are compared: a hover that turns pale in dark, a fallback in a `var()`, an `-rgb` twin that no longer matches. What it says is mostly right; what it doesn't say is a lot.

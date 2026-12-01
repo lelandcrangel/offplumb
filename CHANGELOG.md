@@ -2,6 +2,24 @@
 
 Until 1.0, a minor version can add rules, so it can find things the one before didn't.
 
+## Unreleased
+
+Fewer findings, and more of them right. It was tried on 408 labeled findings from 25 design systems and then, with the rules left alone, on apps built with them. [accuracy](accuracy) has the numbers.
+
+- **An error is proven:** a missing token that's close to a name that's there, or has a prefix the whole system has; a color that can't be read in some theme, or is a copy of a token for the same use; a token of the wrong scale where the right one has the same value; an alias that leaves a light surface or dark text in a dark theme.
+- **`off-scale` is a warning.** Two things can be one size without one being a copy of the other. Where most of a scale's values in a project are written in, that's one warning about the habit, and a scale the project never uses isn't checked.
+- **A color that may be meant to stay the same** is reported on changed lines, and in a whole project only with `--strict`.
+- **The command line says findings with one cause once.**
+- **Not reported any more:** tints, white on a fill, inverted pairs, brands, charts and logos, colors that show on any page, values a theme sets again, negative nudges, sizes of a component's own, what a `stylelint-disable` comment covers, and tokens of packages in `node_modules` unless `include` names them.
+- **A size a hair off a token** (`999px` for `9999px`) is a warning.
+- **Themes** are found however their selector is quoted, with or without `:root`, `html` or `:where()`, nested, in an `@supports` or a nested `@layer`, and by the more specific of two rules.
+- **A rem** is the size the page's `html` says, if it says.
+- **Not in `@font-face`**, where `var()` means nothing, or in `__tests__`.
+- **An alias that's partly set by a script** isn't called the same in every theme.
+- **Color names** are colors, and `#000` isn't `#000001`.
+- **Names** handed to a mixin, and those a script puts together, are known.
+- **Fixed:** a color a theme's own rule sets is known to be handled when that rule starts with `:root` or `html`, or is in the token files.
+
 ## 0.5.0 (2026-11-30)
 
 - **One npm package:** `offplumb`, with everything it needs inside, so installing it installs nothing else. The MCP server is in it, as `offplumb mcp`.

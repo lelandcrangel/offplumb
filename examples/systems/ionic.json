@@ -19,5 +19,8 @@
   "styles": [
     "../../../systems/ionic-built/css/core.css",
     "../../../systems/ionic-built/dist/collection/components"
+  ],
+  "reads": [
+    "../../../systems/ionic-built/dist/docs.json"
   ]
 }

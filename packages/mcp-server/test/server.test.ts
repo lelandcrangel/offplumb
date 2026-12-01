@@ -113,11 +113,11 @@ describe('check_code', () => {
       code: '.badge {\n  background: #f1f5f9;\n  padding: var(--radius-md) 8px;\n}\n',
       path: 'src/badge.css',
     });
-    expect(text).toContain('3 errors, 0 warnings.');
-    expect(text).toContain('error [raw-color] src/badge.css:2');
+    expect(text).toContain('1 error, 2 warnings.');
+    expect(text).toContain('warning [raw-color] src/badge.css:2');
     expect(text).toContain('The same color is --surface');
     expect(text).toContain('error [wrong-scale] src/badge.css:3');
-    expect(text).toContain('error [off-scale] src/badge.css:3');
+    expect(text).toContain('warning [off-scale] src/badge.css:3');
   });
 
   it('reads the kind of file the path says', async () => {
@@ -139,9 +139,9 @@ describe('check_code', () => {
   });
 
   it('shows the errors first, and not everything', async () => {
-    const code = `.a { line-height: 1.3 }\n${'.b { gap: 3px }\n'.repeat(60)}.c { gap: 8px }\n`;
+    const code = `${'.b { gap: 8.1px }\n'.repeat(60)}.c { padding: var(--radius-md) }\n`;
     const { text } = await call('check_code', { code });
-    expect(text.split('\n\n')[1]).toContain('error [off-scale]');
+    expect(text.split('\n\n')[1]).toContain('error [wrong-scale]');
     expect(text).toMatch(/And \d+ more, not shown\./);
   });
 
@@ -188,7 +188,7 @@ describe('check_changes', () => {
 describe('check_files', () => {
   it('checks files that did not change', async () => {
     expect((await call('check_files', { paths: ['src/old.css'] })).text).toContain('src/old.css:1');
-    expect((await call('check_files', { paths: ['src'] })).text).toContain('1 error');
+    expect((await call('check_files', { paths: ['src'] })).text).toContain('1 warning');
     expect((await call('check_files', { paths: ['tokens.css'] })).text).toContain('No drift');
   });
 

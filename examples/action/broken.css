@@ -1,5 +1,6 @@
 .card {
   background: #f1f5f9;
+  color: var(--text);
   padding: var(--radius-md);
-  gap: 8px 3px;
+  gap: 8px var(--spce-4);
 }

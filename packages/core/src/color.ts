@@ -1,3 +1,5 @@
+import { COLOR_NAMES } from './named-colors.js';
+
 const COLOR_FUNCTION = /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark)\(/i;
 const HEX = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
@@ -11,11 +13,11 @@ export function isThemeableColor(value: string): boolean {
   if (/^light-dark\(/i.test(trimmed)) return false; // switches with color-scheme on its own
   if (/\(\s*from\s+(?:currentcolor|var\()/i.test(trimmed)) return false; // worked out from another color
   if (alphaOf(trimmed) === 0) return false; // nothing to see, whatever color it is
-  return HEX.test(trimmed) || (COLOR_FUNCTION.test(trimmed) && isOneCall(trimmed));
+  return HEX.test(trimmed) || COLOR_NAMES.has(trimmed.toLowerCase()) || (COLOR_FUNCTION.test(trimmed) && isOneCall(trimmed));
 }
 
 /** How opaque a color is, 0–1, where the text says. */
-function alphaOf(value: string): number | undefined {
+export function alphaOf(value: string): number | undefined {
   if (HEX.test(value)) {
     const digits = value.slice(1);
     if (digits.length === 4) return parseInt(digits[3]! + digits[3]!, 16) / 255;
@@ -91,6 +93,9 @@ type LinearRgb = [red: number, green: number, blue: number];
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
+const toByte = (channel: number) =>
+  Math.round(255 * (channel <= 0.0031308 ? channel * 12.92 : 1.055 * channel ** (1 / 2.4) - 0.055));
+
 const toLinear = (channel: number) =>
   channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
 
@@ -139,7 +144,8 @@ function oklabToLinear(lightness: number, a: number, b: number): LinearRgb {
 
 function parseOpaque(value: string): LinearRgb | undefined {
   const trimmed = value.trim().toLowerCase();
-  if (trimmed === 'white' || trimmed === 'black') return parseHex(trimmed === 'white' ? '#fff' : '#000');
+  const named = COLOR_NAMES.get(trimmed);
+  if (named) return parseHex(named);
   if (HEX.test(trimmed)) return parseHex(trimmed);
 
   const call = trimmed.match(/^(rgb|hsl|oklab|oklch)a?\(([^()]*)\)$/);
@@ -173,7 +179,7 @@ function parseOpaque(value: string): LinearRgb | undefined {
 export function colorKey(value: string): string {
   const rgb = parseOpaque(value);
   return rgb
-    ? rgb.map((channel) => channel.toFixed(3)).join(' ')
+    ? rgb.map(toByte).join(' ')
     : value.toLowerCase().replace(/\s+/g, '');
 }
 
@@ -191,6 +197,45 @@ export function isVivid(value: string): boolean {
   const rgb = parseOpaque(value);
   return !!rgb && (Math.max(...rgb) - Math.min(...rgb)) / Math.max(...rgb, 0.001) > 0.6;
 }
+
+const WHITE_PAGE = 1;
+const DARK_PAGE = 0.006;
+/** What anything that isn't text needs against a page, by WCAG 1.4.11. */
+const SHOWS = 3;
+
+/** A color from the middle, which can be told from a light page and from a dark one. */
+export function showsOnBoth(value: string): boolean {
+  const light = luminance(value);
+  return light !== undefined && contrast(light, WHITE_PAGE) >= SHOWS && contrast(light, DARK_PAGE) >= SHOWS;
+}
+
+/** True for a color that lets what's under it through. */
+export const isTranslucent = (value: string) =>
+  (alphaOf(value.trim()) ?? 1) < 1 ||
+  /\btransparent\b/i.test(value) ||
+  // An opacity worked out from others, as in `hsl(0deg 0% 100% / var(--faint))`.
+  /^[a-z]+\([^()]*(?:\([^()]*\)[^()]*)*\/\s*[^)]/i.test(value.trim()) && !/\/\s*(?:1|100%)\s*\)$/.test(value.trim());
+
+/** A color with its transparency left out. */
+function withoutAlpha(value: string): string {
+  const trimmed = value.trim().toLowerCase();
+  if (HEX.test(trimmed)) return trimmed.length === 5 ? trimmed.slice(0, 4) : trimmed.slice(0, 7);
+  const call = trimmed.match(/^([a-z]+)\(([^()]*)\)$/);
+  if (!call) return trimmed;
+  const channels = call[2]!.split('/')[0]!.split(/[\s,]+/).filter(Boolean);
+  return `${call[1]!.replace(/^(rgb|hsl)a$/, '$1')}(${channels.slice(0, 3).join(' ')})`;
+}
+
+/** True for a color too gray to be a brand's or a status's, however see-through. */
+export function isNeutral(value: string): boolean {
+  const rgb = parseOpaque(withoutAlpha(value));
+  if (!rgb) return false;
+  const bytes = rgb.map(toByte);
+  return Math.max(...bytes) - Math.min(...bytes) <= 12;
+}
+
+/** True for a vivid color that isn't as dark as a page or its text. */
+export const isBright = (value: string) => isVivid(value) && luminance(value)! > 0.18;
 
 /** WCAG contrast ratio of two luminances, 1–21. */
 export function contrast(a: number, b: number): number {

@@ -11,6 +11,7 @@ const ACTION = fileURLToPath(new URL('../../../action/index.cjs', import.meta.ur
 
 const TOKENS = `:root {
   --space-2: 0.5rem;
+  --space-4: 1rem;
   --gray-100: #f1f5f9;
   --surface: var(--gray-100);
 }
@@ -94,7 +95,7 @@ beforeEach(() => {
 /** A pull request's checkout: the merge GitHub makes of the base and the branch. */
 const pullRequest = () => {
   git('checkout', '-q', '-b', 'work');
-  write('src/new.css', '.new { gap: 8px; line-height: 1.3 }\n');
+  write('src/new.css', '.new { gap: var(--spce-2); line-height: 1.3 }\n');
   commit('Work');
   git('checkout', '-q', 'main');
   write('src/other.css', '.other { color: #654321 }\n');
@@ -113,7 +114,7 @@ describe('the action, on a pull request', () => {
   it('reports what the pull request adds, where it is', () => {
     const { code, out, summary, output } = action({}, pullRequest());
     expect(code).toBe(1);
-    expect(out).toContain('::error file=src/new.css,line=1,title=Offplumb%3A off-scale::gap has 8px written in');
+    expect(out).toContain('::error file=src/new.css,line=1,title=Offplumb%3A unknown-token::--spce-2 isn');
     expect(out).not.toContain('old.css');
     expect(out).not.toContain('other.css');
     expect(out).toContain('1 error and 0 warnings in this change. 2 other findings not from it.');
@@ -161,7 +162,7 @@ describe('the action, on a pull request', () => {
 describe('the action, elsewhere', () => {
   it('compares a push with the commit before it', () => {
     const before = git('rev-parse', 'HEAD');
-    write('src/new.css', '.new { gap: 8px }\n');
+    write('src/new.css', '.new { gap: var(--spce-2) }\n');
     commit();
     const { out } = action({}, { GITHUB_EVENT_NAME: 'push' }, { before });
     expect(out).toContain('1 error and 0 warnings in this change.');
@@ -169,13 +170,13 @@ describe('the action, elsewhere', () => {
 
   it('checks everything when there is nothing to compare with, or when asked', () => {
     const zeros = '0'.repeat(40);
-    expect(action({}, {}, { before: zeros }).out).toContain('1 error and 0 warnings. Health');
+    expect(action({}, {}, { before: zeros }).out).toContain('0 errors and 0 warnings. Health');
     expect(action({}, {}, 'not an event').out).toContain('Health');
-    expect(action({ base: 'none' }, pullRequest()).out).toContain('3 errors and 0 warnings. Health');
+    expect(action({ base: 'none' }, pullRequest()).out).toContain('1 error and 0 warnings. Health');
   });
 
   it('takes a base by name, but not as an option', () => {
-    write('src/new.css', '.new { gap: 8px }\n');
+    write('src/new.css', '.new { gap: var(--spce-2) }\n');
     commit();
     expect(action({ base: 'HEAD^' }).out).toContain('1 error and 0 warnings in this change.');
     const bad = action({ base: '--output=x' });
@@ -193,10 +194,10 @@ describe('the action, elsewhere', () => {
   });
 
   it('decides what fails', () => {
-    write('src/old.css', '.old { gap: 3px }\n');
+    write('src/old.css', '.old { gap: 8.1px }\n');
     expect(action({ base: 'none' }).code).toBe(0);
     expect(action({ base: 'none', 'fail-on': 'warning' }).code).toBe(1);
-    write('src/old.css', '.old { gap: 8px }\n');
+    write('src/old.css', '.old { gap: var(--spce-2) }\n');
     expect(action({ base: 'none' }).code).toBe(1);
     const never = action({ base: 'none', 'fail-on': 'never' });
     expect(never.code).toBe(0);
@@ -213,7 +214,7 @@ describe('the action, elsewhere', () => {
   });
 
   it('stops at what GitHub shows, and puts the rest in the summary', () => {
-    write('src/old.css', '.a { gap: 8px }\n'.repeat(130));
+    write('src/old.css', '.a { gap: var(--spce-2) }\n'.repeat(130));
     const { out, summary } = action({ base: 'none' });
     expect(out.match(/^::error/gm)).toHaveLength(10);
     expect(out).toContain('120 more errors are in the job summary.');
@@ -222,7 +223,7 @@ describe('the action, elsewhere', () => {
   });
 
   it('reads token JSON from the bundle', () => {
-    write('tokens.json', '{ "space": { "4": { "$value": "1rem" } } }');
+    write('tokens.json', '{ "space": { "2": { "$value": "0.5rem" }, "4": { "$value": "1rem" } } }');
     write('offplumb.config.json', JSON.stringify({ tokens: ['tokens.json'], themes: [{ name: 'l' }], styles: ['src'] }));
     write('src/old.css', '.a { gap: 16px }\n');
     expect(action({ base: 'none' }).out).toContain('--space-4');

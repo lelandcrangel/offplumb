@@ -66,7 +66,8 @@ export interface OffplumbConfig {
   themes: ThemeConfig[];
   /**
    * Custom properties to check, as names or `*` patterns (e.g. `--pf-*`).
-   * Defaults to every alias, meaning every property whose value references another.
+   * Defaults to every alias, meaning every property whose value references another, other
+   * than those of a package in `node_modules`.
    */
   include?: string[];
   /** Other code that sets custom properties, read for their names and not checked. */
@@ -105,6 +106,13 @@ export interface Finding {
   endLine: number;
   /** The token a component style names, for the rules about one. */
   token?: string;
+  /**
+   * More often than not it's meant: a color that stays the same in every theme. Worth a look in what
+   * has just been written, and too many to look through in a whole project.
+   */
+  maybe?: boolean;
+  /** What findings with one cause have in common, for saying it once. */
+  cause?: string;
   /** In a diff, the tokens it changed that led to this on a line it didn't. */
   because?: string[];
   /** The fully resolved value in each theme. */
@@ -134,6 +142,8 @@ export interface Report {
     /** Component style declarations a rule had something to say about, good or bad. */
     styles: { checked: number; errors: number; warnings: number; allowed: number };
   };
+  /** How many findings that are more often meant than not were left out. */
+  maybes?: number;
   /** Styles that couldn't be read. */
   unreadable: { file: string; line: number; reason: string }[];
   /** When only a diff is checked: what it's against, and what was left out. */

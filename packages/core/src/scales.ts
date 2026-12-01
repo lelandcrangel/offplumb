@@ -70,10 +70,11 @@ export function commonPrefix(names: string[]): string {
 /** Reads `8px`, `0.5rem`, `120ms`, `.2s` or `1.5`. Relative units have no fixed size, so none. */
 export function measure(value: string, rem = 16): Measure | undefined {
   // A size times a setting, as in `calc(1 * 0.5rem)`.
-  const product = value.trim().match(/^calc\(\s*([\d.]+)\s*\*\s*([\d.]+(?:px|rem|ms|s)?)\s*\)$/i);
+  const product = value.trim().match(/^calc\(\s*([\d.]+)(px|rem|ms|s)?\s*\*\s*([\d.]+)(px|rem|ms|s)?\s*\)$/i);
   if (product) {
-    const size = measure(product[2]!, rem);
-    return size && { ...size, amount: size.amount * parseFloat(product[1]!) };
+    const [, one, unitOfOne, two, unitOfTwo] = product;
+    const size = !unitOfOne || !unitOfTwo ? measure(`1${unitOfOne ?? unitOfTwo ?? ''}`, rem) : undefined;
+    return size && { ...size, amount: size.amount * parseFloat(one!) * parseFloat(two!) };
   }
   const match = value.trim().match(/^([-+]?(?:\d+\.?\d*|\.\d+))(px|rem|ms|s)?$/i);
   if (!match) return undefined;
@@ -110,7 +111,7 @@ export class Scales {
     names: Iterable<string>,
     resolver: ThemeResolver,
     baseTheme: string,
-    configured: Partial<Record<ScaleName, string[]>> = {},
+    private readonly configured: Partial<Record<ScaleName, string[]>> = {},
     private readonly rem = 16,
   ) {
     this.patterns = { ...DEFAULT_SCALES, ...configured };
@@ -142,6 +143,13 @@ export class Scales {
     return this.tokens.get(scale) ?? [];
   }
 
+  /** One size isn't a scale, unless the config says it is: what it's for isn't everything that size. */
+  isScale(scale: ScaleName): boolean {
+    // Nothing else comes to the same curve or shadow by chance.
+    if (scale === 'easing' || scale === 'shadow') return this.on(scale).length > 0;
+    return new Set(this.on(scale).map(({ value }) => plain(value))).size >= (this.configured[scale] ? 1 : 2);
+  }
+
   /** The name patterns of every scale. */
   all(): Record<ScaleName, string[]> {
     return this.patterns;
@@ -162,6 +170,16 @@ export class Scales {
         Math.abs(token.measure.amount - Math.abs(wanted.amount)) < 0.005
       );
     });
+  }
+
+  /** The token this is within a hair of. */
+  almost(scale: ScaleName, value: string): ScaleToken | undefined {
+    const wanted = measure(value, this.rem);
+    const token = this.nearest(scale, value);
+    if (!wanted || !token) return undefined;
+    const off = Math.abs(token.measure!.amount - Math.abs(wanted.amount));
+    const round = scale === 'radius' && wanted.amount >= 100 && token.measure!.amount >= 100;
+    return off >= 0.005 && (round || off <= token.measure!.amount * 0.03) ? token : undefined;
   }
 
   /** The token whose size is closest, other than none at all. */

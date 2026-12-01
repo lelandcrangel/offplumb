@@ -8,9 +8,12 @@
   --font-size-md: 1rem;
   --size-icon-sm: 1rem;
   --size-icon-lg: 1.5rem;
+  --font-weight-normal: 400;
   --font-weight-semibold: 600;
+  --line-height-tight: 1.2;
   --line-height-normal: 1.5;
   --duration-fast: 120ms;
+  --duration-slow: 300ms;
   --easing-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.08);
   --color-white: #ffffff;

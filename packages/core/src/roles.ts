@@ -12,7 +12,7 @@ const ROLES: [RegExp, Role][] = [
 const STATE = /^(?:disabled|hover|active|pressed|selected|focus|focused|invalid|checked|visited|inverse)$/;
 
 /** The words of a token's name, with camel case split. */
-const words = (name: string) => kebab(name).replace(/^--/, '').split('-');
+const words = (name: string) => kebab(name).split(/[-_]+/).filter(Boolean);
 
 /** The role a token's name gives it. The last word that names one decides: `action-primary-text` is text. */
 export function roleOfToken(name: string): Role | undefined {

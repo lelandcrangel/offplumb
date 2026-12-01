@@ -25,7 +25,7 @@ function found(files: Record<string, string>, extra: Partial<OffplumbConfig> = {
       { name: 'dark', selector: '.dark' },
     ],
     ...extra,
-  });
+  }, { strict: true });
   return report.findings.map(({ rule, property, value }) => `${rule} ${rule.startsWith('theme') ? property : value}`);
 }
 
@@ -50,8 +50,8 @@ describe('themes', () => {
     const tokens = `
       :root { --gray-100: #f1f5f9; --gray-800: #1e293b; --surface: var(--gray-100); --text: var(--gray-800); }
       .dark { --surface: var(--gray-800); --text: var(--gray-100); }
-      :root, .dark { --a: var(--gray-100); --b: var(--gray-100); --c: var(--gray-100); }
-      :root { --focus: var(--gray-800); } .dark { --focus: var(--gray-800); }`;
+      :root, .dark { --a-bg: var(--gray-100); --b-bg: var(--gray-100); --c-bg: var(--gray-100); }
+      :root { --focus-bg: var(--gray-100); } .dark { --focus-bg: var(--gray-100); }`;
     const root = mkdtempSync(join(tmpdir(), 'offplumb-'));
     writeFileSync(join(root, 'tokens.css'), tokens);
     const themes = [
@@ -59,12 +59,12 @@ describe('themes', () => {
       { name: 'dark', selector: '.dark' },
     ];
     const { findings } = check({ css: [join(root, 'tokens.css')], themes });
-    // The shared rule doesn't make dark a copy of light, so setting --focus again is a decision.
+    // The shared rule doesn't make dark a copy of light, so setting --focus-bg again is a decision.
     expect(findings.map(({ property, severity }) => `${property} ${severity}`)).toEqual([
-      '--a error',
-      '--b error',
-      '--c error',
-      '--focus warning',
+      '--a-bg error',
+      '--b-bg error',
+      '--c-bg error',
+      '--focus-bg warning',
     ]);
   });
 });
@@ -128,7 +128,7 @@ describe('scales', () => {
   });
 
   it('can be in camel case', () => {
-    const tokens = ':root { --borderRadius-medium: 6px; --zIndex-sticky: 100; --text: #111111 } .dark { --text: #eeeeee }';
+    const tokens = ':root { --borderRadius-medium: 6px; --borderRadius-large: 12px; --zIndex-sticky: 100; --zIndex-modal: 200; --text: #111111 } .dark { --text: #eeeeee }';
     const css = '.a { border-radius: 6px; z-index: 100 } .b { z-index: 2 }';
     expect(found({ 'tokens.css': tokens, 'src/a.css': css })).toEqual(['off-scale 6px', 'off-scale 100']);
   });
@@ -157,10 +157,6 @@ describe('pairs and parts', () => {
       ],
     });
     expect(Object.fromEntries(findings.map(({ property, rule, severity }) => [property, `${rule} ${severity}`]))).toEqual({
-      '--brand-fill-loud': 'theme-static-color warning',
-      '--brand-on-loud': 'theme-static-color warning',
-      '--tip-bgColor-rest': 'theme-static-color warning',
-      '--tip-fgColor-rest': 'theme-static-color warning',
       '--meter-track-bgColor': 'theme-collapse error',
     });
   });
@@ -255,13 +251,11 @@ describe('a component that says what it is in a theme', () => {
 
 describe('a token named for a use', () => {
   it('is not a palette color, even if it is written out and the same everywhere', () => {
-    const tokens = `${TOKENS} :root { --border-focus: #005bd3; --success: #15c15d; --red: #ee0000; --sand: #ddccaa; --brick: #aa3322; }`;
+    const tokens = `${TOKENS} :root { --border-focus: #005bd3; --success: #15c15d; --red: #ee0000; --sand: #ddccaa; --brick: #331100; }`;
     const css = '.a { outline-color: var(--border-focus); background: var(--success) } .b { background: var(--red) } .c { background: var(--sand) } .d { background: var(--brick) }';
-    expect(found({ 'tokens.css': tokens, 'src/a.css': css })).toEqual([
-      'primitive-color var(--red)',
-      'primitive-color var(--sand)',
-    ]);
-    expect(found({ 'tokens.css': tokens, 'src/a.css': css }, { palette: ['--brick'] })).toHaveLength(3);
+    // And a red that shows on a light page and a dark one may be meant to stay.
+    expect(found({ 'tokens.css': tokens, 'src/a.css': css })).toEqual(['primitive-color var(--sand)']);
+    expect(found({ 'tokens.css': tokens, 'src/a.css': css }, { palette: ['--brick'] })).toHaveLength(2);
   });
 
   it('for one theme, or for staying the same, says so', () => {
@@ -288,21 +282,21 @@ describe('a token named for a use', () => {
 });
 
 describe('what is written in on purpose', () => {
-  it('is every hue, a fade to or from black, or a color worked out from another', () => {
+  it('is a gradient, or a color worked out from another', () => {
     const css = `.a { background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red) }
       .b { background: linear-gradient(to top, #000, transparent) }
       .c { background: oklch(from currentColor calc(l + 0.4) c h) }
-      .d { background: linear-gradient(#123456, #654321) }`;
-    expect(found({ 'tokens.css': TOKENS, 'src/a.css': css })).toEqual(['raw-color #123456', 'raw-color #654321']);
+      .d { background: linear-gradient(#123456, #654321) } .e { background: #123456 }`;
+    expect(found({ 'tokens.css': TOKENS, 'src/a.css': css })).toEqual(['raw-color #123456']);
   });
 
-  it('is a token set again for a page, but not for a part of one', () => {
-    const css = '@media print { :root { --surface: #ffffff } } .dark { --surface: #111111 } .card { --surface: #222222 }';
+  it('is a token set again for a page or a theme', () => {
+    const css = '@media print { :root { --surface: #ffffff } } .dark { --surface: #111111 } .card { --surface: #222222; --fill: #222222 }';
     expect(found({ 'tokens.css': TOKENS, 'src/print.css': css })).toEqual(['raw-color #222222']);
   });
 
   it('is a token of another scale in a sum', () => {
-    const tokens = ':root { --space-2: 8px; --radius-m: 4px; --text: #111111 } .dark { --text: #eeeeee }';
+    const tokens = ':root { --space-2: 8px; --space-3: 12px; --radius-m: 4px; --text: #111111 } .dark { --text: #eeeeee }';
     const css = '.a { padding: calc(var(--radius-m) / 4 + 1em) } .b { padding: var(--radius-m) }';
     expect(found({ 'tokens.css': tokens, 'src/a.css': css })).toEqual(['wrong-scale var(--radius-m)']);
   });
@@ -366,7 +360,7 @@ describe('a palette worked out from itself', () => {
 });
 
 describe('a color that shows on a light page and a dark one', () => {
-  it('may be deliberate, so it is a warning, unless it is gray or half of a static pair', () => {
+  it('may be deliberate, unless it is gray or half of a static pair', () => {
     const tokens = `${TOKENS}
       :root { --red: #ee0a24; --ash: #777777; --link-color: var(--red); --icon-tone: var(--ash); --note: var(--gray-50);
         --tag-bg: var(--gray-50); --tag-text: var(--red); }`;
@@ -378,13 +372,11 @@ describe('a color that shows on a light page and a dark one', () => {
     ];
     const { findings } = check({ css: [join(root, 'tokens.css')], themes });
     expect(Object.fromEntries(findings.map(({ property, severity }) => [property, severity]))).toEqual({
-      '--link-color': 'warning',
-      '--icon-tone': 'error',
-      '--note': 'error',
+      '--icon-tone': 'warning',
+      '--note': 'warning',
       '--tag-bg': 'error',
-      '--tag-text': 'error',
+      '--tag-text': 'warning',
     });
-    expect(findings.find(({ property }) => property === '--link-color')!.message).toContain('it may be deliberate');
   });
 });
 
@@ -393,13 +385,13 @@ describe('whole stylesheets', () => {
     const tokens = `:root { --a: #111111; --b: #222222; --c: #333333; --d: #444444; --e: #555555; --f: #666666; } .dark { --a: #eeeeee }`;
     const theme = '.style-sera { --a: #010101; --b: #020202; --c: #030303; --d: #040404; --e: #050505; --f: #060606; }';
     const system = '@media (prefers-color-scheme: dark) { :root:not([data-theme]) { color-scheme: dark; --a: #0a0a0a } }';
-    expect(found({ 'tokens.css': tokens, 'src/a.css': `${theme} ${system} .card { --a: #070707 }` })).toEqual([
+    expect(found({ 'tokens.css': tokens, 'src/a.css': `${theme} ${system} .card { --z: #070707; color: var(--a) }` })).toEqual([
       'raw-color #070707',
     ]);
   });
 
   it('have classes that are there to be a color', () => {
-    const tokens = `${TOKENS} :root { --blue: #0066cc }`;
+    const tokens = `${TOKENS} :root { --blue: #001a33 }`;
     const css = '.text-blue { color: var(--blue) } .link-blue:hover { color: var(--blue) } .bluebell { color: var(--blue) }';
     expect(found({ 'tokens.css': tokens, 'src/a.css': css })).toEqual(['primitive-color var(--blue)']);
   });
@@ -414,15 +406,13 @@ describe('whole stylesheets', () => {
     ];
     const { findings } = check({ css: [join(root, 'tokens.css')], themes });
     expect(findings.map(({ property, severity }) => `${property} ${severity}`)).toEqual([
-      '--btn-background warning',
-      '--btn-border-color error',
-      '--btn-color warning',
+      '--btn-border-color warning',
     ]);
   });
 
-  it('write black into shadows, which is a warning where no token has it', () => {
+  it('write black into shadows, and tints, which work in any theme', () => {
     const css = `.a { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2) } .b { box-shadow: 0 1px color-mix(in oklab, #000 10%, transparent) }
-      .c { color: rgba(0, 0, 0, 0.2) } .d { --light: #ffffff; --panel-dark: #000000 }`;
+      .c { color: rgba(0, 0, 0, 0.2) } .e { color: #222222 } .f { color: var(--surface) } .d { --light: #ffffff; --panel-dark: #000000 }`;
     const root = mkdtempSync(join(tmpdir(), 'offplumb-'));
     writeFileSync(join(root, 'tokens.css'), TOKENS);
     writeFileSync(join(root, 'a.css'), css);
@@ -430,11 +420,9 @@ describe('whole stylesheets', () => {
       { name: 'light', selector: ':root' },
       { name: 'dark', selector: '.dark' },
     ];
-    const { findings } = check({ css: [join(root, 'tokens.css')], styles: [join(root, 'a.css')], themes });
+    const { findings } = check({ css: [join(root, 'tokens.css')], styles: [join(root, 'a.css')], themes }, { strict: true });
     expect(findings.map(({ value, severity }) => `${value} ${severity}`)).toEqual([
-      'rgba(0, 0, 0, 0.2) warning',
-      '#000 warning',
-      'rgba(0, 0, 0, 0.2) error',
+      '#222222 warning',
     ]);
   });
 });

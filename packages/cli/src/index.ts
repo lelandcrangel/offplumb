@@ -1,17 +1,18 @@
 #!/usr/bin/env node
 import { existsSync } from 'node:fs';
 import { relative } from 'node:path';
-import { check, healthScore, loadConfig, type Report } from '@offplumb/core';
+import { check, healthScore, loadConfig, type Finding, type Report } from '@offplumb/core';
 
 const HELP = `offplumb — catch design-system drift before it ships
 
 Usage:
-  offplumb check [--config <file>] [--diff <base>] [--json]
+  offplumb check [--config <file>] [--diff <base>] [--strict] [--json]
   offplumb mcp [--config <file>]    The MCP server, for a coding agent to start
 
 Options:
   --config <file>  Config file (default: offplumb.config.json)
   --diff <base>    Report only what changed since a branch or commit
+  --strict         Report colors that are more often meant than not, too
   --json           Print the report as JSON
   --version        Print the version
   --help           Show this message
@@ -21,13 +22,28 @@ How to write a config: https://github.com/lelandcrangel/offplumb#usage
 
 declare const OFFPLUMB_VERSION: string;
 
+/** Findings with one cause, together, in the order they come. */
+function byCause(findings: Finding[]): [Finding, ...Finding[]][] {
+  const groups = new Map<unknown, [Finding, ...Finding[]]>();
+  for (const finding of findings) {
+    const key = finding.cause === undefined || finding.because ? finding : `${finding.severity} ${finding.cause}`;
+    const group = groups.get(key);
+    if (group) group.push(finding);
+    else groups.set(key, [finding]);
+  }
+  return [...groups.values()];
+}
+
 function printText(report: Report) {
   const cwd = process.cwd();
   const errors = report.findings.filter((finding) => finding.severity === 'error');
   const warnings = report.findings.filter((finding) => finding.severity === 'warning');
   // Errors last, so they're what's on screen when the list is long.
-  for (const finding of [...warnings, ...errors]) {
-    const where = `${relative(cwd, finding.file)}:${finding.line}`;
+  for (const [finding, ...others] of byCause([...warnings, ...errors])) {
+    const place = ({ file, line }: Finding) => `${relative(cwd, file)}:${line}`;
+    const where =
+      place(finding) +
+      (others.length ? `, and ${others.length} more like it` + (others.length > 3 ? ', such as ' : ': ') + others.slice(0, 3).map(place).join(', ') : '');
     const what = finding.value === undefined ? finding.property : `${finding.property}: ${finding.value}`;
     console.log(`\n${finding.severity === 'error' ? '✖' : '⚠'} ${what}  [${finding.rule}]`);
     console.log(`  ${where}`);
@@ -66,6 +82,7 @@ function printText(report: Report) {
       `${[...coverage, `${allowed} allowed`].join(', ')} · ` +
       `health ${healthScore(report)}/100`,
   );
+  if (report.maybes) console.log(`${count(report.maybes, 'color')} may or may not be meant. See ${report.maybes === 1 ? 'it' : 'them'} with --strict.`);
 }
 
 async function main(argv: string[]): Promise<number | undefined> {
@@ -89,7 +106,7 @@ async function main(argv: string[]): Promise<number | undefined> {
     return 2;
   }
 
-  const known = new Set(['--config', '--diff', '--json']);
+  const known = new Set(['--config', '--diff', '--strict', '--json']);
   const option = (name: string) => {
     const index = rest.indexOf(name);
     return index === -1 ? undefined : (rest[index + 1] ?? '');
@@ -115,7 +132,7 @@ async function main(argv: string[]): Promise<number | undefined> {
     return 2;
   }
 
-  const report = check(loadConfig(configPath), { diff });
+  const report = check(loadConfig(configPath), { diff, strict: rest.includes('--strict') });
   if (rest.includes('--json')) {
     console.log(JSON.stringify({ ...report, health: healthScore(report) }, null, 2));
   } else {

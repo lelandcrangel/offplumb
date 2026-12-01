@@ -1,5 +1,5 @@
 import { dirname, resolve } from 'node:path';
-import postcss, { type AtRule, type Container, type Document, type Rule } from 'postcss';
+import postcss, { type AtRule, type ChildNode, type Container, type Document, type Rule } from 'postcss';
 import { disk, type FileView } from './files.js';
 import type { ThemeConfig } from './types.js';
 
@@ -15,11 +15,38 @@ export interface Declaration {
 export type ThemeLayers = Map<string, Map<string, Declaration>>;
 
 /** One way of writing a selector, so the same one matches however it's spaced or quoted. */
-export const normalize = (selector: string) => selector.replace(/\s+/g, ' ').replace(/"/g, "'").trim();
+export const normalize = (selector: string) =>
+  selector
+    .replace(/\s+/g, ' ')
+    .replace(/\[\s*([\w|-]+)\s*([~|^$*]?=)\s*(?:"([^"\]]*)"|'([^'\]]*)'|([^\s"'\]]+))\s*\]/g, (_, name, sign, ...values) => {
+      const value = values.slice(0, 3).find((part) => part !== undefined) ?? '';
+      return `[${name}${sign}'${value}']`;
+    })
+    .trim();
+
+/**
+ * What a selector for the whole page or a theme says once the ways to write it are taken away:
+ * `:root` on its own or doubled, `html`, and `:where()`, in front of `[data-theme='dark']` or not.
+ */
+export function canonical(selector: string): string {
+  const plain = normalize(selector).replace(/:(?:where|is)\(([^(),]*)\)/g, '$1');
+  const doubled = plain.replace(/^(?::root|html)+(?=$|[:.[])/, ':root');
+  return doubled.replace(/^:root(?=[.[])/, '').replace(/^((?:\.[\w-]+|\[[^\]]*\]))\1+$/, '$1');
+}
+
+/** How specific a selector for a page or theme is, to tell which of two rules wins. */
+function specificity(selector: string): number {
+  const seen = normalize(selector).replace(/:where\([^()]*\)/g, '').replace(/:(?:is|not)\(([^()]*)\)/g, '$1');
+  const classes = seen.match(/\.[\w-]+|\[[^\]]*\]|(?<!:):[\w-]+/g)?.length ?? 0;
+  return classes * 10 + (seen.match(/(?:^|[\s>+~])[a-z][\w-]*/gi)?.length ?? 0);
+}
 
 const IMPORT = /^(?:url\()?\s*['"]?([^'")\s]+)['"]?\s*\)?/;
 
 const mediaKey = (query: string) => query.toLowerCase().replace(/^@media\s*/, '').replace(/\s+/g, '');
+
+/** True where a current browser takes the rules in an `@supports`. Those for one browser aren't for all of them. */
+const isSupported = (query: string) => !/^\s*not\b|-(?:moz|ms|webkit|apple|o)-/i.test(query);
 
 /** The media queries around a rule, with undefined for anything else it depends on. Layers don't count. */
 function conditions(rule: Rule): (string | undefined)[] {
@@ -29,11 +56,21 @@ function conditions(rule: Rule): (string | undefined)[] {
     if (parent.type === 'atrule') {
       const { name, params } = parent as AtRule;
       if (name === 'media') found.push(mediaKey(params));
-      else if (name !== 'layer') found.push(undefined);
-    } else if (parent.type === 'rule') found.push(undefined);
+      else if (name !== 'layer' && !(name === 'supports' && isSupported(params))) found.push(undefined);
+    }
     parent = parent.parent as Container | Document | undefined;
   }
   return found;
+}
+
+/** A rule's selectors with the rules it's nested in written out: `:root { &.dark }` is `:root.dark`. */
+function selectorsIn(rule: Rule): string[] {
+  let parent: Container | Document | undefined = rule.parent;
+  while (parent && parent.type !== 'root' && parent.type !== 'rule') parent = parent.parent as Container | Document | undefined;
+  if (parent?.type !== 'rule') return rule.selectors;
+  return selectorsIn(parent as Rule).flatMap((outer) =>
+    rule.selectors.map((own) => (own.includes('&') ? own.replaceAll('&', outer) : `${outer} ${own}`)),
+  );
 }
 
 /** Selectors for a whole page or component, where tokens are set. */
@@ -41,6 +78,10 @@ export const ROOT = /^(?:(?::root|:host|html|body)(?:[:[.(][^\s>+~]*)?|\*|::back
 
 /** The selectors a theme is declared under. */
 export const selectorsOf = ({ selector }: ThemeConfig) => [selector ?? []].flat().map(normalize);
+
+/** The custom properties an `@property` registers, or that are handed to a mixin to set. */
+export const namesIn = (rule: AtRule) =>
+  [...rule.params.replace(/var\([^)]*\)/g, '').matchAll(/(?<![\w-])--[\w-]+/g)].map(([name]) => name);
 
 /** Every custom property a set of CSS files declares, under any selector. */
 export function declaredIn(files: string[], view: FileView = disk): Set<string> {
@@ -64,7 +105,9 @@ function readAll(files: string[], view: FileView) {
       const target = rule.params.match(IMPORT)?.[1];
       if (target && !/^[a-z]+:/i.test(target)) visit(resolve(dirname(path), target));
     });
-    root.walkAtRules('property', (rule) => void names.add(rule.params.trim()));
+    root.walkAtRules(/^(?:property|mixin|include|apply)$/, (rule) => {
+      for (const name of namesIn(rule)) names.add(name);
+    });
     root.walkDecls(/^--/, (declaration) => void names.add(declaration.prop));
   };
   files.forEach(visit);
@@ -75,8 +118,9 @@ function readAll(files: string[], view: FileView) {
  * Reads custom-property declarations from CSS, grouped by theme.
  *
  * Follows relative `@import`s first, as the cascade would, so a later declaration
- * wins. Rules nested in `@media` are skipped unless that query is a theme's, and so are
- * rules in `@supports`: they would blur which theme a value belongs to.
+ * wins, unless the earlier one's selector is more specific. Rules nested in `@media` are
+ * skipped unless that query is a theme's: they would blur which theme a value belongs to.
+ * Rules in `@supports` count, since a current browser supports what it asks for.
  */
 export function loadThemeLayers(
   files: string[],
@@ -84,9 +128,12 @@ export function loadThemeLayers(
   view: FileView = disk,
 ): ThemeLayers {
   const layers: ThemeLayers = new Map(themes.map((theme) => [theme.name, new Map()]));
-  const inBase = themes[0] ? selectorsOf(themes[0]) : [];
+  const selectorsFor = (theme: ThemeConfig) => selectorsOf(theme).map(canonical);
+  const inBase = themes[0] ? selectorsFor(themes[0]) : [];
+  /** How specific the rule was that set each declaration. */
+  const strength = new Map(themes.map(({ name }) => [name, new Map<string, number>()]));
   const places = themes.map((theme) => {
-    const own = selectorsOf(theme);
+    const own = selectorsFor(theme);
     return {
       name: theme.name,
       media: theme.media === undefined ? undefined : mediaKey(theme.media),
@@ -113,12 +160,15 @@ export function loadThemeLayers(
     root.walkRules((rule: Rule) => {
       const around = conditions(rule);
       if (around.length > 1 || around.some((query) => query === undefined)) return;
-      const written = rule.selectors.map(normalize);
-      const declaring = places.flatMap(({ name, media, selectors }) =>
-        media === around[0] && written.some((selector) => selectors.has(selector)) ? [layers.get(name)!] : [],
-      );
+      const written = selectorsIn(rule).map((selector) => ({ is: canonical(selector), weight: specificity(selector) }));
+      const declaring = places.flatMap(({ name, media, selectors }) => {
+        const matching = written.filter(({ is }) => selectors.has(is));
+        if (media !== around[0] || matching.length === 0) return [];
+        return [{ layer: layers.get(name)!, weights: strength.get(name)!, weight: Math.max(...matching.map(({ weight }) => weight)) }];
+      });
       if (declaring.length === 0) return;
-      rule.each((node) => {
+      const read = (node: ChildNode) => {
+        if (node.type === 'atrule' && (node.name === 'layer' || (node.name === 'supports' && isSupported(node.params)))) node.each(read);
         if (node.type !== 'decl' || !node.prop.startsWith('--')) return;
         // One object for every theme the rule is for, so a theme's own can be told from one it shares.
         const declaration = {
@@ -128,8 +178,13 @@ export function loadThemeLayers(
           line: node.source?.start?.line ?? 0,
           endLine: node.source?.end?.line ?? 0,
         };
-        for (const layer of declaring) layer.set(node.prop, declaration);
-      });
+        for (const { layer, weights, weight } of declaring) {
+          if ((weights.get(node.prop) ?? 0) > weight) continue;
+          weights.set(node.prop, weight);
+          layer.set(node.prop, declaration);
+        }
+      };
+      rule.each(read);
     });
   };
 

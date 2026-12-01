@@ -55,6 +55,8 @@ It exits `1` when there are errors, so it can gate CI. `--json` prints the whole
 | `off-scale` | Spacing, radius, type, duration, easing or shadow written in |
 | `unknown-token` | A `var()` that nothing declares |
 
+Errors are proven: a name that isn't there, a color that can't be read in some theme, a token of the wrong kind. The rest are warnings, and colors that may be meant to stay the same are only reported on changed lines, or with `--strict`.
+
 It reads CSS, Lit and Stencil templates, React style objects, HTML, Vue, Svelte and Astro, and tokens as CSS custom properties or as DTCG or Style Dictionary JSON. It doesn't read SCSS yet.
 
 ## For coding agents

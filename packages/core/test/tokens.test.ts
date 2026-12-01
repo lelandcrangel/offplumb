@@ -93,20 +93,46 @@ describe('theme-static-color, from token JSON', () => {
 });
 
 describe('a value a theme sets again', () => {
-  it('is one warning, on the token, that says what it changes', () => {
-    const found = byName({ tokens: [fixture('dtcg')], themes });
-    const token = found['--color-semantic-action-text']!;
+  /** A light surface that dark repeats, and one that uses it. */
+  const repeated = (dark = '#f1f5f9') => {
+    const set = (value: string, night?: string) => ({ $value: value, ...(night && { $extensions: { night } }) });
+    const directory = write({
+      'a.json': {
+        gray: { 100: set('#f1f5f9'), 800: set('#1e293b') },
+        surface: set('{gray.100}', '{gray.800}'),
+        page: { bg: set('{gray.100}', '{gray.800}'), text: set('{gray.800}', '{gray.100}') },
+        status: { surface: set('{gray.100}', dark === '#f1f5f9' ? '{gray.100}' : dark) },
+        card: { bg: set('{status.surface}') },
+        action: { text: set('#ffffff', '#ffffff') },
+        button: { text: set('{action.text}') },
+      },
+    });
+    return { tokens: [directory], themes: [{ name: 'light' }, { name: 'dark', valueAt: ['$extensions', 'night'] }] };
+  };
+
+  it('is one warning, on the token, that says what it changes, where it is a light surface', () => {
+    const found = byName(repeated());
+    const token = found['--status-surface']!;
     expect(token.severity).toBe('warning');
-    expect(token.restated).toEqual(['--color-semantic-action-text']);
+    expect(token.restated).toEqual(['--status-surface']);
     expect(token.message).toContain('because it is set again');
-    expect(token.message).toContain('also why --color-button-text is the same everywhere');
-    expect(found['--color-button-text']).toBeUndefined();
+    expect(token.message).toContain('also why --card-bg is the same everywhere');
+    expect(found['--card-bg']).toBeUndefined();
+    expect(byName(repeated('#111111'))['--status-surface']).toBeUndefined();
+  });
+
+  it('is a decision, where it is white text', () => {
+    expect(Object.keys(byName(repeated()))).toEqual(['--status-surface']);
+    expect(Object.keys(byName({ tokens: [fixture('dtcg')], themes }))).toEqual([
+      '--color-badge-neutral-background',
+      '--color-badge-neutral-foreground',
+    ]);
   });
 
   it('is on what uses it, when the token itself is not checked', () => {
-    const found = byName({ tokens: [fixture('dtcg')], themes, include: ['--color-button-*'] });
-    expect(found['--color-button-text']!.severity).toBe('warning');
-    expect(found['--color-button-text']!.message).toContain('because --color-semantic-action-text is set again');
+    const found = byName({ ...repeated(), include: ['--card-*'] });
+    expect(found['--card-bg']!.severity).toBe('warning');
+    expect(found['--card-bg']!.message).toContain('because --status-surface is set again');
   });
 
   it('is allowed everywhere by allowing the token that sets it', () => {
@@ -129,7 +155,7 @@ describe('a value a theme sets again', () => {
     const base = {
       gray: { 100: { $value: '#f1f5f9' }, 800: { $value: '#1e293b' } },
       surface: { $value: '{gray.100}' },
-      badge: { $value: '{gray.100}' },
+      badge: { bg: { $value: '{gray.100}' } },
       chip: { $value: '{gray.100}' },
     };
     const directory = write({ 'light.json': base, 'dark.json': { ...base, surface: { $value: '{gray.800}' } } });
@@ -139,7 +165,7 @@ describe('a value a theme sets again', () => {
         { name: 'dark', tokens: [join(directory, 'dark.json')] },
       ],
     });
-    expect(found['--badge']!.severity).toBe('error');
+    expect(found['--badge-bg']!.severity).toBe('error');
     expect(found['--surface']).toBeUndefined();
   });
 
@@ -148,7 +174,7 @@ describe('a value a theme sets again', () => {
       'base.json': {
         gray: { 100: { $value: '#f1f5f9' }, 800: { $value: '#1e293b' } },
         surface: { $value: '{gray.100}' },
-        badge: { $value: '{gray.100}' },
+        badge: { bg: { $value: '{gray.100}' } },
       },
       'dark.json': { gray: { 100: { $value: '#f1f5f9' } }, surface: { $value: '{gray.800}' } },
     });
@@ -156,7 +182,7 @@ describe('a value a theme sets again', () => {
       tokens: [join(directory, 'base.json')],
       themes: [{ name: 'light' }, { name: 'dark', tokens: [join(directory, 'dark.json')] }],
     });
-    expect(found['--badge']!.severity).toBe('error');
+    expect(found['--badge-bg']!.severity).toBe('error');
   });
 });
 

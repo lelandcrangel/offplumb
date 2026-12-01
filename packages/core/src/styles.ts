@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
+import { namesIn } from './css-vars.js';
 import postcss, { type AtRule, type Container, type Document, type Rule } from 'postcss';
 
 /** One declaration in a component's styles, wherever it was written. */
@@ -19,26 +20,44 @@ export interface StyleDeclaration {
   onlyCustom: boolean;
   /** The custom properties the rule sets. */
   sets: string[];
+  /** Everything in the same rule, this included. */
+  siblings: { property: string; value: string }[];
+  /** A comment tells a linter to let this be. */
+  disabled: boolean;
 }
 
 export interface Styles {
   declarations: StyleDeclaration[];
+  /** What the token files say about components, to tell what a theme changes. Not checked. */
+  alongside: StyleDeclaration[];
   /** Custom properties declared or set anywhere in the files. */
   declared: Set<string>;
   /** The start of names that scripts finish as they run: `--avatar-size-${key}`. */
   prefixes: Set<string>;
+  /** The start of names that scripts read that way, so that more of them are set than can be seen. */
+  readPrefixes: Set<string>;
+  /** Custom properties read with something to use when they aren't set. */
+  optional: Set<string>;
+  /** Scripts or markup were read too, so a name nothing sets really isn't set. */
+  scripts: boolean;
   /** Places that couldn't be read, so a clean result isn't taken to cover them. */
   unreadable: { file: string; line: number; reason: string }[];
 }
 
 const SCRIPT = new Set(['.js', '.jsx', '.mjs', '.ts', '.tsx', '.mts']);
 const MARKUP = new Set(['.html', '.vue', '.svelte', '.astro']);
-const SKIPPED_DIRECTORIES = new Set(['node_modules', 'dist', 'build', 'coverage', '.git']);
+const TAILWIND = 'color font text spacing radius shadow ease animate container tracking leading blur default tw'
+  .split(' ')
+  .map((name) => `--${name}${name === 'spacing' ? '' : '-'}`);
+
+/** Not parsed, but a custom property set in one is set. */
+const NAMES_ONLY = new Set(['.scss', '.sass', '.less', '.styl', '.pcss', '.postcss']);
+const SKIPPED_DIRECTORIES = new Set(['__tests__', '__mocks__', '__fixtures__', 'node_modules', 'dist', 'build', 'coverage', '.git']);
 
 const isStyleFile = (name: string) => {
   const extension = extname(name);
   if (/\.(?:spec|test|stories|story)\.|\.d\.ts$/.test(name)) return false;
-  return extension === '.css' || SCRIPT.has(extension) || MARKUP.has(extension);
+  return extension === '.css' || NAMES_ONLY.has(extension) || SCRIPT.has(extension) || MARKUP.has(extension);
 };
 
 function expand(paths: string[]): string[] {
@@ -108,6 +127,27 @@ function cssTemplates(text: string): { css: string; offset: number }[] {
   return found;
 }
 
+/** The lines a comment for stylelint turns a rule off on: someone saw the problem and kept it. */
+function disabledLines(css: string): (line: number) => boolean {
+  if (!css.includes('stylelint-disable')) return () => false;
+  const lines = css.split('\n');
+  const off = new Set<number>();
+  let on = true;
+  lines.forEach((text, at) => {
+    const [, kind] = text.match(/stylelint-(disable-next-line|disable-line|disable|enable)\b/) ?? [];
+    if (kind === 'disable-next-line') {
+      // The reason may go on for a few lines before the comment ends.
+      let next = at;
+      while (next < lines.length - 1 && !lines[next]!.includes('*/')) next++;
+      off.add(next + 2);
+    } else if (kind === 'disable-line') off.add(at + 1);
+    else if (kind === 'disable') on = false;
+    else if (kind === 'enable') on = true;
+    if (!on) off.add(at + 1);
+  });
+  return (line) => off.has(line);
+}
+
 const kebab = (name: string) =>
   name.startsWith('--') ? name : name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
@@ -149,6 +189,17 @@ function readText(file: string, text: string, styles: Styles) {
     return known.get(rule)!;
   };
 
+  const siblings = new Map<unknown, StyleDeclaration['siblings']>();
+  const besides = (rule: Container | Document | undefined) => {
+    if (!siblings.has(rule)) {
+      siblings.set(
+        rule,
+        (rule?.nodes ?? []).flatMap((node) => (node.type === 'decl' ? [{ property: node.prop.toLowerCase(), value: node.value.trim() }] : [])),
+      );
+    }
+    return siblings.get(rule)!;
+  };
+
   const readCss = (css: string, offset: number, inline = false) => {
     const firstLine = lineAt(offset) - 1;
     let root;
@@ -159,7 +210,18 @@ function readText(file: string, text: string, styles: Styles) {
       styles.unreadable.push({ file, line: firstLine + line, reason });
       return;
     }
-    root.walkAtRules('property', (rule) => void styles.declared.add(rule.params.trim()));
+    root.walkAtRules('import', (rule) => {
+      // Tailwind's theme is in a package, and whatever it has is under these.
+      if (/^['"]tailwindcss\b/.test(rule.params)) for (const prefix of TAILWIND) styles.prefixes.add(prefix);
+    });
+    root.walkAtRules(/^(?:property|mixin|include|apply)$/, (rule) => {
+      for (const name of namesIn(rule)) styles.declared.add(name);
+    });
+    // `[style*='--shiki-light']` is about elements that set it.
+    root.walkRules((rule) => {
+      for (const [name] of rule.selector.matchAll(/(?<![\w-])--[\w-]+/g)) styles.declared.add(name);
+    });
+    const letBe = disabledLines(css);
     root.walkDecls((declaration) => {
       if (declaration.prop.startsWith('--')) styles.declared.add(declaration.prop);
       const context: string[] = [];
@@ -186,6 +248,8 @@ function readText(file: string, text: string, styles: Styles) {
           (node) => node.type !== 'decl' || node.prop.startsWith('--') || node.prop === 'color-scheme',
         ),
         sets: setIn(declaration.parent),
+        siblings: besides(declaration.parent),
+        disabled: letBe(declaration.source?.start?.line ?? 1),
       });
     });
   };
@@ -198,6 +262,12 @@ function readText(file: string, text: string, styles: Styles) {
   };
 
   const extension = extname(file);
+  if (NAMES_ONLY.has(extension)) {
+    for (const [, name] of text.matchAll(/(?<![\w-])(--[\w-]+)\s*:/g)) styles.declared.add(name!);
+    return;
+  }
+  if (extension !== '.css') styles.scripts = true;
+  for (const match of text.matchAll(/var\(\s*(--[\w-]+)\s*,/g)) styles.optional.add(match[1]!);
   if (extension === '.css') {
     readCss(text, 0);
   } else if (SCRIPT.has(extension)) {
@@ -206,7 +276,8 @@ function readText(file: string, text: string, styles: Styles) {
     // Naming a property in quotes is how a script sets one.
     const code = withoutComments(text);
     for (const match of code.matchAll(/(['"`])(--[\w-]+)\1/g)) styles.declared.add(match[2]!);
-    for (const match of code.matchAll(/`(--[\w-]*-)\$\{|(['"])(--[\w-]*-)\2\s*\+/g)) {
+    for (const match of code.matchAll(/var\((--[\w-]*-)\$\{/g)) styles.readPrefixes.add(match[1]!);
+    for (const match of code.matchAll(/(?<!var\()(--[\w-]*-)\$\{|(['"])(--[\w-]*-)\2\s*\+/g)) {
       styles.prefixes.add(match[1] ?? match[3]!);
     }
     declareInStrings(code);
@@ -214,7 +285,7 @@ function readText(file: string, text: string, styles: Styles) {
     for (const { property, value, offset } of jsxStyles(code)) {
       if (property.startsWith('--')) styles.declared.add(property);
       const line = lineAt(offset);
-      styles.declarations.push({ property, value, file, line, endLine: line, context: [], selectors: [], within: [], onlyCustom: false, sets: [] });
+      styles.declarations.push({ property, value, file, line, endLine: line, context: [], selectors: [], within: [], onlyCustom: false, sets: [], siblings: [], disabled: false });
     }
   } else {
     const markup = text.replace(/<!--[\s\S]*?-->/g, blank);
@@ -243,7 +314,16 @@ function readText(file: string, text: string, styles: Styles) {
   }
 }
 
-const empty = (): Styles => ({ declarations: [], declared: new Set(), prefixes: new Set(), unreadable: [] });
+const empty = (): Styles => ({
+  declarations: [],
+  alongside: [],
+  declared: new Set(),
+  prefixes: new Set(),
+  readPrefixes: new Set(),
+  optional: new Set(),
+  scripts: false,
+  unreadable: [],
+});
 
 /**
  * Reads component styles: CSS files, css`…` templates (Lit, Stencil), JSX `style`
@@ -258,7 +338,7 @@ export function readStyles(paths: string[]): Styles {
 
 /** Reads styles from text. The file's name says which kind it is. */
 export function readStyleText(file: string, text: string): Styles {
-  if (!isStyleFile(file)) {
+  if (!isStyleFile(file) || NAMES_ONLY.has(extname(file))) {
     throw new Error(`${file}: styles are read from CSS, JavaScript, TypeScript, HTML, Vue, Svelte and Astro.`);
   }
   const styles = empty();

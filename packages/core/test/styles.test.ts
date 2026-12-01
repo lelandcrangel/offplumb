@@ -21,30 +21,28 @@ const configFor = (file: string, extra: Partial<OffplumbConfig> = {}): OffplumbC
 });
 
 const found = (config: OffplumbConfig) =>
-  check(config).findings.map((finding) => [finding.line, finding.rule, finding.severity, finding.value]);
+  check(config, { strict: true }).findings.map((finding) => [finding.line, finding.rule, finding.severity, finding.value]);
 
 const oneRule = (css: string, extra: Partial<OffplumbConfig> = {}) => {
   const path = join(mkdtempSync(join(tmpdir(), 'offplumb-')), 'a.css');
   writeFileSync(path, `.a { ${css} }`);
-  return check(configFor('', { styles: [path], ...extra })).findings;
+  return check(configFor('', { styles: [path], ...extra }), { strict: true }).findings;
 };
 
 describe('component styles', () => {
   it('finds each kind of drift, where it is', () => {
     expect(found(configFor('broken.css'))).toEqual([
       [2, 'raw-color', 'error', '#334155'],
-      [3, 'primitive-color', 'error', 'var(--color-gray-100)'],
+      [3, 'primitive-color', 'warning', 'var(--color-gray-100)'],
       [4, 'wrong-scale', 'error', 'var(--radius-md)'],
-      [4, 'off-scale', 'error', '8px'],
+      [4, 'off-scale', 'warning', '8px'],
       [5, 'wrong-scale', 'error', 'var(--pf-control-radius)'],
-      [6, 'off-scale', 'error', '-1rem'],
       [7, 'off-scale', 'warning', '999px'],
-      [8, 'off-scale', 'error', '14px'],
-      [9, 'off-scale', 'warning', '1.4'],
-      [10, 'off-scale', 'error', '120ms'],
-      [10, 'off-scale', 'error', 'cubic-bezier(0.4, 0, 0.2, 1)'],
+      [8, 'off-scale', 'warning', '14px'],
+      [9, 'off-scale', 'warning', '1.51'],
+      [10, 'off-scale', 'warning', '120ms'],
+      [10, 'off-scale', 'warning', 'cubic-bezier(0.4, 0, 0.2, 1)'],
       [10, 'off-scale', 'warning', '0.3s'],
-      [13, 'raw-color', 'error', 'rgb(15 23 42 / 0.08)'],
       [13, 'off-scale', 'error', '0 1px 2px rgb(15 23 42 / 0.08)'],
       [14, 'unknown-token', 'error', 'var(--color-semantic-txet)'],
     ]);
@@ -63,26 +61,27 @@ describe('component styles', () => {
 
   it('suggests what to use instead', () => {
     const suggestions = Object.fromEntries(
-      check(configFor('broken.css')).findings.map((finding) => [finding.value, finding.suggestions]),
+      check(configFor('broken.css'), { strict: true }).findings.map((finding) => [finding.value, finding.suggestions]),
     );
     expect(suggestions['#334155']).toEqual(['--color-semantic-text']);
     expect(suggestions['var(--color-gray-100)']).toEqual(['--color-semantic-surface']);
     expect(suggestions['var(--radius-md)']).toEqual(['--space-2']);
     expect(suggestions['8px']).toEqual(['--space-2']);
     expect(suggestions['999px']).toEqual(['--radius-full']);
-    expect(suggestions['1.4']).toEqual(['--line-height-normal']);
+    expect(suggestions['1.51']).toEqual(['--line-height-normal']);
     expect(suggestions['var(--color-semantic-txet)']).toEqual(['--color-semantic-text']);
-    expect(oneRule('margin: -1rem')[0]!.message).toContain('calc(-1 * var(--space-4))');
+    expect(oneRule('margin: -1rem')).toEqual([]);
   });
 
   it('knows an icon size from a text size', () => {
     const [both] = oneRule('font-size: 16px');
     expect(both!.suggestions).toEqual(['--font-size-md', '--size-icon-sm']);
     expect(both!.message).toContain('whichever this is');
-    expect(oneRule('font-size: 24px')[0]!.suggestions).toEqual(['--size-icon-lg']);
+    expect(oneRule('font-size: 24px')).toEqual([]);
     expect(oneRule('font-size: var(--size-icon-sm)')).toEqual([]);
     expect(oneRule('padding: var(--size-icon-sm)')[0]!.rule).toBe('wrong-scale');
-    expect(oneRule('font-size: 13px')).toHaveLength(1);
+    expect(oneRule('font-size: 13px')).toEqual([]);
+    expect(oneRule('font-size: 13.9px')[0]!.severity).toBe('warning');
   });
 
   it('knows a name with a word left out', () => {
@@ -111,8 +110,8 @@ describe('component styles', () => {
       const [finding] = oneRule(`color: ${color}`);
       expect(finding!.suggestions, color).toEqual(['--color-semantic-text']);
     }
-    expect(oneRule('color: white')[0]!.suggestions).toEqual(['--color-white']);
-    expect(oneRule('color: rebeccapurple')[0]!.message).toContain('No token has this color');
+    expect(oneRule('color: white')).toEqual([]);
+    expect(oneRule('background: cornsilk')[0]!.message).toContain('No token has this color');
     expect(oneRule('--local: #334155')[0]!.rule).toBe('raw-color');
     expect(oneRule('--local: red herring')).toEqual([]);
   });
@@ -122,12 +121,12 @@ describe('component styles', () => {
   });
 
   it('takes a scale named differently from the config', () => {
-    expect(oneRule('z-index: 600', { scales: { zIndex: ['--font-weight-*'] } })[0]!.severity).toBe('error');
+    expect(oneRule('z-index: 600', { scales: { zIndex: ['--font-weight-*'] } })[0]!.suggestions).toEqual(['--font-weight-semibold']);
     expect(oneRule('padding: 8px', { scales: { space: ['--gutter-*'] } })).toEqual([]);
   });
 
   it('takes a rem of another size', () => {
-    expect(oneRule('padding: 5px', { rem: 10 })[0]!.severity).toBe('error');
+    expect(oneRule('padding: 5px', { rem: 10 })[0]!.suggestions).toEqual(['--space-2']);
   });
 
   it('checks styles when there is only one theme', () => {
@@ -144,9 +143,8 @@ describe('component styles', () => {
   it('checks the styles in a file that defines tokens too', () => {
     expect(found(configFor('one-file.css', { css: [fixture('one-file.css')] }))).toEqual([
       [5, 'raw-color', 'error', '#334155'],
-      [23, 'raw-color', 'error', '#ffffff'],
-      [24, 'primitive-color', 'error', 'var(--color-gray-100)'],
-      [25, 'off-scale', 'error', '8px'],
+      [24, 'primitive-color', 'warning', 'var(--color-gray-100)'],
+      [25, 'off-scale', 'warning', '8px'],
       [29, 'unknown-token', 'error', 'var(--color-txt)'],
     ]);
     expect(found(configFor('one-file-fixed.css', { css: [fixture('one-file-fixed.css')] }))).toEqual([]);
@@ -157,7 +155,7 @@ describe('component styles', () => {
     writeFileSync(join(folder, 'theme.css'), "@import './tokens.css';\n.a { color: #123456 }\n");
     writeFileSync(join(folder, 'tokens.css'), ":root { --a: #111111 }\n[data-theme='dark'] { --a: #eeeeee }\n");
     const config = configFor('', { css: [join(folder, 'theme.css')], styles: [folder] });
-    expect(found(config)).toEqual([[2, 'raw-color', 'error', '#123456']]);
+    expect(found(config)).toEqual([[2, 'raw-color', 'warning', '#123456']]);
   });
 
   it('leaves the tokens alone in code that is not written yet', () => {
@@ -168,14 +166,14 @@ describe('component styles', () => {
 
   it('never calls a project with an error healthy', () => {
     const path = join(mkdtempSync(join(tmpdir(), 'offplumb-')), 'a.css');
-    writeFileSync(path, `${'.a { gap: var(--space-2) }\n'.repeat(500)}.b { gap: 8px }\n`);
+    writeFileSync(path, `${'.a { gap: var(--space-2) }\n'.repeat(500)}.b { padding: var(--radius-md) }\n`);
     expect(healthScore(check(configFor('', { styles: [path] })))).toBe(99);
   });
 
   it('counts a declaration once, by its worst finding', () => {
-    const report = check(configFor('broken.css'));
-    expect(report.stats.styles).toEqual({ checked: 11, errors: 9, warnings: 2, allowed: 0 });
-    expect(healthScore(report)).toBe(18);
+    const report = check(configFor('broken.css'), { strict: true });
+    expect(report.stats.styles).toEqual({ checked: 11, errors: 5, warnings: 5, allowed: 0 });
+    expect(healthScore(report)).toBe(54);
   });
 });
 
@@ -186,9 +184,9 @@ describe('exceptions', () => {
 
   it('match every part given', () => {
     const reason = 'Testing';
-    expect(left([{ rule: 'off-scale', reason }])).toBe(all - 9);
-    expect(left([{ rule: 'off-scale', value: '1.4', reason }])).toBe(all - 1);
-    expect(left([{ rule: 'raw-color', value: '1.4', reason }])).toBe(all);
+    expect(left([{ rule: 'off-scale', reason }])).toBe(all - 8);
+    expect(left([{ rule: 'off-scale', value: '1.51', reason }])).toBe(all - 1);
+    expect(left([{ rule: 'raw-color', value: '1.51', reason }])).toBe(all);
     expect(left([{ file: '*broken.css', reason }])).toBe(0);
     expect(left([{ file: 'elsewhere/*', reason }])).toBe(all);
     expect(left([{ name: '--color-gray-*', reason }])).toBe(all - 1);
@@ -196,7 +194,7 @@ describe('exceptions', () => {
 
   it('count as allowed', () => {
     const report = check(configFor('broken.css', { allow: [{ file: '*', reason: 'All of it' }], root }));
-    expect(report.stats.styles).toEqual({ checked: 11, errors: 0, warnings: 0, allowed: 11 });
+    expect(report.stats.styles).toEqual({ checked: 11, errors: 0, warnings: 0, allowed: 10 });
   });
 });
 

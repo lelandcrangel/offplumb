@@ -1,12 +1,13 @@
 import { relative, sep } from 'node:path';
 import valueParser, { type Node } from 'postcss-value-parser';
 import { isAllowed } from '../allow.js';
-import { colorKey, isShade, isThemeableColor } from '../color.js';
-import { normalize, ROOT, selectorsOf, type ThemeLayers } from '../css-vars.js';
+import { alphaOf, colorKey, contrast, isBright, isNeutral, isShade, isThemeableColor, luminance, showsOnBoth } from '../color.js';
+import { canonical, normalize, ROOT, selectorsOf, type ThemeLayers } from '../css-vars.js';
 import { NAMED_COLORS } from '../named-colors.js';
 import { findHues, isPaletteColor } from '../palette.js';
 import { kebab } from '../match.js';
 import { ThemeResolver } from '../resolve.js';
+import { isDark } from '../scheme.js';
 import { roleOfProperty, roleOfToken, stateOfToken, suits, type Role } from '../roles.js';
 import { commonPrefix, measure, SCALE_LABEL, Scales, scalesOf } from '../scales.js';
 import type { StyleDeclaration, Styles } from '../styles.js';
@@ -29,6 +30,20 @@ const OVERLAY = /^(?:box-shadow|text-shadow|filter|backdrop-filter|background-im
 const PURE_HUES =
   /#(?:f00|ff0|0f0|0ff|00f|f0f|ff0000|ffff00|00ff00|00ffff|0000ff|ff00ff)\b|\b(?:red|yellow|lime|cyan|aqua|blue|magenta|fuchsia)\b|rgb\(\s*(?:255|0)[\s,]+(?:255|0)[\s,]+(?:255|0)\s*\)/gi;
 
+/** A selector for what a thing is in one theme, going by its name. */
+const NAMES_THEME = /(?:^|[\s.>+~(])(?:\.(?:[\w-]+-)?(?:dark|light)(?:-(?:mode|theme))?(?![\w-])|\[[\w-]+[~|^$*]?=\s*['"]?(?:dark|light)\b[^\]]*\])/i;
+
+/** One of the six hues as a screen has it. */
+const PURE = new RegExp(`^(?:${PURE_HUES.source.replaceAll('\\b', '')})$`, 'i');
+
+const PLAIN = new Set(['#000000', '#ffffff'].map(colorKey));
+
+/** Colors that stand for something, whatever the theme. */
+const FIXED = /(?:^|[.\s-])(?:charts?|brands?|logo|avatar|swatch|mockup|rainbow)(?![a-z])/i;
+
+/** A class that's there to be a color: `.text-gray-dark`, `.has-background-white-ter`. */
+const COLOR_CLASS = /[.-](?:black|white|gr[ea]y|dark|light)(?:-\w+)?(?![\w-])/i;
+
 const BLACK_OR_WHITE = /^(?:#0{3}|#0{6}|#f{3}|#f{6}|black|white)$/i;
 
 /** A rule that sets this many tokens again is a theme, whatever it's called. */
@@ -43,7 +58,7 @@ const isTrivial = (scale: ScaleName, amount: number) => {
   if (scale === 'space' || scale === 'radius') return Math.abs(amount) === 1;
   if (scale === 'lineHeight') return amount === 1;
   // A small one only orders a component's own parts.
-  if (scale === 'zIndex') return Math.abs(amount) < 10;
+  if (scale === 'zIndex') return Math.abs(amount) < 100;
   return false;
 };
 
@@ -59,20 +74,62 @@ const KIND: Partial<Record<ScaleName, 'length' | 'time' | 'number'>> = {
   zIndex: 'number',
 };
 
+/** More missing names than this are a file that isn't listed. */
+const MANY = 10;
+
+/** How many values say what a project's habit is. */
+const ENOUGH = 3;
+const PLENTY = 10;
+
+/** Below this, text can't be read. */
+const READABLE = 3;
+/** The contrast text needs. */
+const LEGIBLE = 4.5;
+
+/** As light as a page in a light theme, and as dark as one in a dark one. */
+const PALE = 0.7;
+const DEEP = 0.1;
+
+/** How many times as many tokens as values written in make one that's written in a slip. */
+const MOSTLY = 3;
+
+const NONE = { tokens: 0, written: 0 };
+
+const SCALES = Object.keys(SCALE_LABEL) as ScaleName[];
+
 const unique = <T>(items: T[]) => [...new Set(items)];
 const either = (names: string[]) => names.join(' or ');
+
+const isText = (property: string, role?: Role) =>
+  role === 'text' || (!role && /^(?:fill|stroke)$|^--.*-color$/.test(kebab(property)));
+
+const isFaint = ({ property, value }: { property: string; value: string }) =>
+  property === 'opacity' && parseFloat(value) < (value.endsWith('%') ? 100 : 1);
+
+/** How many pixels a rem is, where the page says so outright. */
+function rootSize(declarations: StyleDeclaration[]): number | undefined {
+  const sizes = declarations.flatMap(({ property, value, selectors, context }) => {
+    if (property !== 'font-size' || context.length || !selectors.some((selector) => /^(?::root|html)$/.test(selector.trim()))) return [];
+    const [, amount, unit] = value.match(/^([\d.]+)(px|%)$/) ?? [];
+    return amount ? [unit === '%' ? (parseFloat(amount) / 100) * 16 : parseFloat(amount)] : [];
+  });
+  return new Set(sizes).size === 1 ? sizes[0] : undefined;
+}
 
 /** Checks component styles against the tokens. */
 export function checkStyles(
   styles: Styles,
   layers: ThemeLayers,
   config: OffplumbConfig,
+  /** The rest of the project, where only a part of it is checked. */
+  project?: Styles,
 ): { findings: Finding[]; stats: Report['stats']['styles'] } {
   const base = config.themes[0]!.name;
   const themes = config.themes.map((theme) => theme.name);
   const resolver = new ThemeResolver(layers, base);
   const names = new Set([...layers.values()].flatMap((layer) => [...layer.keys()]));
-  const scales = new Scales(names, resolver, base, config.scales, config.rem);
+  const rem = config.rem ?? rootSize([...styles.alongside, ...styles.declarations]);
+  const scales = new Scales(names, resolver, base, config.scales, rem);
   const allow = config.allow ?? [];
 
   const valuesOf = (name: string) =>
@@ -85,6 +142,9 @@ export function checkStyles(
       return own && own !== layers.get(base)?.get(name);
     });
   const hues = findHues(names);
+  /** A component's own palette, which is the place for raw colors. */
+  const isOwnPalette = (name: string) => name.startsWith('--') && isPaletteColor(name, ownHues);
+  const ownHues = findHues([...names, ...styles.declared]);
   const isPrimitive = (name: string) =>
     isPaletteColor(name, hues, config.palette) &&
     !isSetAgain(name) &&
@@ -118,22 +178,103 @@ export function checkStyles(
   };
 
   // A component that says what it is in a theme follows the theme by itself.
-  const themed = [
-    ...new Set(config.themes.flatMap(selectorsOf).map((selector) => selector.replace(/^(?::root|html)(?=.)/, ''))),
-  ].filter((selector) => !ROOT.test(selector));
+  const themed = unique(config.themes.flatMap(selectorsOf).map(canonical)).filter((selector) => !ROOT.test(selector));
+  /** `[data-theme`, where a theme is `[data-theme='dark']`: the rule is about one, whichever. */
+  const attributes = unique(themed.flatMap((selector) => selector.match(/\[[\w-]+/g) ?? []));
   const isThemed = ({ context, within }: StyleDeclaration) =>
     context.some((rule) => /prefers-color-scheme|^mixin (?:where-)?(?:light|dark)\b/.test(rule)) ||
-    within.some((rule) => themed.some((selector) => normalize(rule).includes(selector)));
+    within.some((rule) => NAMES_THEME.test(rule) || themed.some((selector) => normalize(rule).includes(selector)) || attributes.some((name) => rule.includes(name)));
+  /** Where colors aren't the theme's: on paper, or when the browser picks them. */
+  const isElsewhere = ({ context }: StyleDeclaration) => context.some((rule) => /\bprint\b|forced-colors/.test(rule));
+  /** Where a declaration is, leaving out which theme it's for, to find the one it's the same as. */
   const placeOf = ({ file, property, within }: StyleDeclaration) => {
-    const bare = within.map((rule) => themed.reduce((left, selector) => left.replaceAll(selector, ''), normalize(rule)));
-    return [file, property, ...bare.map((rule) => rule.replace(/&/g, '').trim()).filter(Boolean)].join(' | ');
+    const bare = within.map((rule) =>
+      [...themed, ...attributes.map((name) => new RegExp(`\\${name}[^\\]]*\\]`, 'g'))]
+        .reduce<string>((left, part) => left.replaceAll(part, ''), normalize(rule))
+        .replace(new RegExp(NAMES_THEME, 'gi'), ' ')
+        .replace(/:(?:where|is|not|host-context|global|deep)\(\s*\)/g, '')
+        .replace(/(^|[\s,])(?::root|html|body|:host)(?=[\s,]|$)/g, '$1')
+        .replace(/&/g, '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    );
+    // A theme that sets `border-color` takes care of `border`.
+    const [family = property] = property.match(/^(?:border|background|outline|text-decoration)(?!-radius|-width|-style)/) ?? [];
+    return [file, family, ...bare.filter(Boolean)].join(' | ');
   };
-  const handled = new Set(styles.declarations.filter(isThemed).map(placeOf));
+  /** What a file says about one selector, in however many rules. */
+  const said = new Map<string, StyleDeclaration['siblings']>();
+  const whereOf = ({ file, within, context }: StyleDeclaration) => [file, ...context, ...within.map(normalize)].join(' | ');
+  for (const declaration of styles.declarations) {
+    if (!/^(?:color|background(?:-color)?|color-scheme)$/.test(declaration.property)) continue;
+    const key = whereOf(declaration);
+    said.set(key, [...(said.get(key) ?? []), { property: declaration.property, value: declaration.value }]);
+  }
+  /** Colors and tokens in each file. One with many of its own and no tokens isn't made with them. */
+  const apart = new Set<string>();
+  for (const file of new Set(styles.declarations.map((declaration) => declaration.file))) {
+    const inFile = styles.declarations.filter((declaration) => declaration.file === file);
+    if (inFile.some(({ value }) => [...value.matchAll(/var\(\s*(--[\w-]+)/g)].some((match) => names.has(match[1]!)))) continue;
+    if (new Set(inFile.flatMap(({ value }) => value.match(/#[\da-f]{3,8}\b|\b(?:rgb|hsl|oklch)a?\([^)]*\)/gi) ?? [])).size >= 5) apart.add(file);
+  }
+
+  const forTheme = [...styles.declarations, ...styles.alongside].filter(isThemed);
+  const handled = new Set([
+    ...forTheme.map(placeOf),
+    // A custom property is one thing wherever it's set.
+    ...forTheme.flatMap(({ property }) => (property.startsWith('--') ? [property] : [])),
+  ]);
+  const isHandled = (declaration: StyleDeclaration) => handled.has(placeOf(declaration)) || handled.has(declaration.property);
+
+  const isPlainText = (color: string) => colorKey(color) === (isDark(config.themes[0]!) ? '255 255 255' : '0 0 0');
+  /** What a rule's text and background come to in each theme, if both can be told. */
+  const contrasts = (declaration: StyleDeclaration) => {
+    const own = /^background(?:-color)?$/;
+    const other = declaration.property === 'color' ? own : own.test(declaration.property) ? /^color$/ : undefined;
+    const partner = other && [...(said.get(whereOf(declaration)) ?? []), ...declaration.siblings].filter(({ property }) => other.test(property)).at(-1);
+    if (!partner) return undefined;
+    // A theme's own rule may have set the partner there.
+    if (isHandled({ ...declaration, property: partner.property })) return undefined;
+    const ratios = themes.map((theme) => {
+      const [a, b] = [declaration.value, partner.value].map((value) => luminance(resolver.resolveValue(value, theme).value));
+      return { theme, ratio: a === undefined || b === undefined ? NaN : contrast(a, b) };
+    });
+    if (ratios.some(({ ratio }) => Number.isNaN(ratio))) return undefined;
+    // On a light surface, a pair is what the page was in one theme. On anything deeper it goes with that.
+    const back = luminance(resolver.resolveValue(declaration.property === 'color' ? partner.value : declaration.value, base).value);
+    const isPageLike = isDark(config.themes[0]!) ? back! <= DEEP : back! >= PALE;
+    const isStatic = new Set(themes.map((theme) => resolver.resolveValue(partner.value, theme).value)).size === 1;
+    const stays = isStatic && !isPageLike;
+    const [lost] = [...ratios].sort((x, y) => x.ratio - y.ratio);
+    const best = Math.max(...ratios.map(({ ratio }) => ratio));
+    // What can't be read in the theme it was made in is set some other way by the time it's seen.
+    const isLost = lost!.theme !== base && lost!.ratio < READABLE && best >= LEGIBLE;
+    return { partner, stays, lost: isLost ? lost : undefined };
+  };
 
   const tokenPrefix = commonPrefix([...names]);
-  const prefixes = [...styles.prefixes];
+  // Those of the tokens are all here, whatever reads them.
+  const unseen = [...styles.readPrefixes].filter((prefix) => ![...names].some((name) => name.startsWith(prefix)));
+  const prefixes = [...styles.prefixes, ...unseen];
   const known = (name: string) =>
     names.has(name) || styles.declared.has(name) || prefixes.some((prefix) => name.startsWith(prefix));
+
+  const namespaceOf = (name: string) => name.match(/^--_?[a-z\d]+/i)?.[0] ?? name;
+  // Where much is read that nothing sets, and all with something else to use, it's settings for others.
+  const unset = new Map<string, number>();
+  for (const name of styles.optional) {
+    if (!known(name)) unset.set(namespaceOf(name), (unset.get(namespaceOf(name)) ?? 0) + 1);
+  }
+  const own = new Map<string, number>();
+  for (const name of [...names, ...styles.declared]) own.set(namespaceOf(name), (own.get(namespaceOf(name)) ?? 0) + 1);
+  const isSettings = (name: string) => (unset.get(namespaceOf(name)) ?? 0) > (own.get(namespaceOf(name)) ?? 0);
+
+  /** The names that are read with nothing to use instead, and that nothing sets. */
+  const missing = new Set(
+    styles.declarations.flatMap(({ value }) =>
+      [...value.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)].map((match) => match[1]!).filter((name) => !known(name)),
+    ),
+  );
 
   /** The names a token goes by on the way to its value. One that's worked out from others stops there. */
   const aliasesFrom = (name: string): string[] => {
@@ -145,6 +286,43 @@ export function checkStyles(
     }
   };
 
+  /** How many of a scale's values are its tokens, and how many are the same things written in. */
+  const habits = new Map(SCALES.map((scale) => [scale, { tokens: 0, written: 0 }]));
+  const add = (scale: ScaleName, how: 'tokens' | 'written') => void habits.get(scale)![how]++;
+  /** Too few to say, or mostly tokens, so a value written in is the odd one out. */
+  const isUsual = ({ tokens, written }: { tokens: number; written: number }, times = 1) =>
+    tokens + written < ENOUGH || tokens >= written * (tokens + written < PLENTY ? 1 : times);
+  /** The same in each file, where a size that isn't a token's counts too: the file has a way of its own. */
+  const habitsIn = new Map<string, { tokens: number; written: number }>();
+  const addIn = (file: string, scale: ScaleName, how: 'tokens' | 'written') => {
+    const key = `${file} ${scale}`;
+    if (!habitsIn.has(key)) habitsIn.set(key, { ...NONE });
+    habitsIn.get(key)![how]++;
+  };
+  for (const { property, value, disabled, file, context } of (project ?? styles).declarations) {
+    const on = scalesOf(property).filter((scale) => scales.isScale(scale));
+    if (on.length === 0 || disabled || context.some((rule) => /^font-face/.test(rule))) continue;
+    valueParser(value).walk((node) => {
+      if (node.type === 'function' && node.value === 'var') {
+        const name = node.nodes.find((part) => part.type === 'word')?.value ?? '';
+        const scale = on.find((candidate) => aliasesFrom(name).some((step) => scales.of(step).includes(candidate)));
+        // A token of some other kind is still not a value written in.
+        const used = scale ?? (names.has(name) ? on[0] : undefined);
+        if (used) {
+          add(used, 'tokens');
+          addIn(file, used, 'tokens');
+        }
+        return false;
+      }
+      if (node.type !== 'word' || node.value.startsWith('-')) return undefined;
+      const size = measure(node.value, rem);
+      const scale = on.find((candidate) => size?.kind === KIND[candidate] && size && !isTrivial(candidate, size.amount));
+      if (scale) addIn(file, scale, 'written');
+      if (scale && scales.matching(scale, node.value).length) add(scale, 'written');
+      return undefined;
+    });
+  }
+
   const findings: Finding[] = [];
   const stats = { checked: 0, errors: 0, warnings: 0, allowed: 0 };
 
@@ -155,13 +333,14 @@ export function checkStyles(
     let checked = false;
     let worst: Severity | 'allowed' | undefined;
     const reported = new Set<string>();
+    const isForIcons = /icon|svg|glyph/i.test(declaration.within.join());
 
     const report = (
       rule: string,
       severity: Severity,
       written: string,
       message: string,
-      extra: Partial<Pick<Finding, 'values' | 'chain' | 'suggestions'>> = {},
+      extra: Partial<Pick<Finding, 'values' | 'chain' | 'suggestions' | 'cause' | 'maybe'>> = {},
       name?: string,
     ) => {
       checked = true;
@@ -182,6 +361,7 @@ export function checkStyles(
         line,
         endLine,
         token: name,
+        cause: `${rule} ${written}`,
         values: {},
         chain: [],
         suggestions: [],
@@ -214,17 +394,29 @@ export function checkStyles(
       if (known(name)) {
         checked = true;
       } else if (!hasFallback) {
-        const near = closest(name, names);
-        // Handing on a setting that isn't there is the same as not handing it on.
+        const near = closest(name, names, tokenPrefix);
         const handsOn = property.startsWith('--') && parsed.nodes.length === 1 && whole;
-        if (handsOn && !near && !(tokenPrefix && name.startsWith(tokenPrefix))) continue;
+        if (handsOn && !near) {
+          // Handing on a setting that isn't there is the same as not handing it on.
+          if (!(tokenPrefix && name.startsWith(tokenPrefix))) continue;
+          // And whatever reads it has something else to use.
+          if (styles.optional.has(property)) continue;
+        }
+        // Close to a name that's there, it's that one mistyped. With the prefix of a system whose tokens
+        // are all here, it isn't one of them. Anything else may be set somewhere that isn't listed.
+        const isSystems = !!tokenPrefix && name.startsWith(tokenPrefix) && styles.scripts && !handsOn && !styles.optional.has(name);
+        // With a file missing, what's in it is like what's here too, so only a slip of the keys is sure.
+        const isNear = !!near && (missing.size <= MANY || (!!tokenPrefix && name.startsWith(tokenPrefix)) || distance(name, near) <= 2);
+        const isSure = !isSettings(name) && (isNear || isSystems);
         report(
           UNKNOWN_TOKEN,
-          'error',
+          isSure ? 'error' : 'warning',
           `var(${name})`,
           `${name} isn't declared anywhere, so ${property} gets no value from it.` +
-            (near ? ` Did you mean ${near}?` : ''),
-          { suggestions: near ? [near] : [] },
+            (near ? ` Did you mean ${near}?` : '') +
+            (isSure ? '' : ` If a script or another package sets it, list that under "reads".`),
+          // Where much is missing, it's most likely a file.
+          { suggestions: near ? [near] : [], ...(!isSure && missing.size > MANY && { cause: UNKNOWN_TOKEN }) },
           name,
         );
       }
@@ -238,7 +430,13 @@ export function checkStyles(
         (declaration.onlyCustom && declaration.sets.filter((name) => names.has(name)).length >= THEME_SIZE));
     // `--dark: #000` beside `--light: #fff` is one for each theme.
     const namesTheme = property.startsWith('--') && /-(?:light|dark)(?:-|$)/.test(kebab(property));
-    if (!setsToken && !namesTheme && (COLOR_PROPERTY.test(property) || property.startsWith('--'))) {
+    const follows = isElsewhere(declaration) || isThemed(declaration) || isHandled(declaration);
+    const pair = themes.length > 1 && !follows ? contrasts(declaration) : undefined;
+    const isUnreadable = pair?.lost
+      ? ` With ${pair.partner.property === 'color' ? 'the text' : 'the background'} ${pair.partner.value}, its contrast in ` +
+        `${pair.lost.theme} is ${pair.lost.ratio.toFixed(2)}:1.`
+      : '';
+    if (!setsToken && !namesTheme && !isOwnPalette(property) && !declaration.disabled && !follows && (COLOR_PROPERTY.test(property) || property.startsWith('--'))) {
       const mixes = /color-mix\(/i.test(value);
       const isWheel = /gradient\(/i.test(value) && (value.match(PURE_HUES) ?? []).length >= 4;
       const flagRaw = (written: string) => {
@@ -247,23 +445,40 @@ export function checkStyles(
         if (/gradient\([^;]*\btransparent\b/i.test(value) && BLACK_OR_WHITE.test(written)) return;
         if (!isThemeableColor(written) && !NAMED_COLORS.has(written.toLowerCase())) return;
         const role = roleOfProperty(property);
-        const themed = themedFor(written, role);
-        const any = (themed.length ? themed : tokensFor(written, role)).slice(0, 3);
+        // With one theme there is nothing to follow, but a copy is a copy.
+        const themed = themes.length > 1 ? themedFor(written, role) : tokensFor(written, role);
+        // Two grays may be the same by chance, and so may a plain red. Two other colors for one use hardly.
+        const copied = themed.filter((name) => role && roleOfToken(name) === role);
+        const isExact = copied.length > 0 && !isNeutral(written) && !PURE.test(written);
+        if (!isUnreadable) {
+          // It tints whatever is under it, in any theme.
+          if ((alphaOf(written) ?? 1) < 1 && (!isExact || isNeutral(written))) return;
+          // Both halves of a pair stay put together.
+          if (pair?.stays || (!isExact && (themes.length < 2 || luminance(written) === undefined))) return;
+          // A shadow's black and a knob's white do their job in any theme, and so does a color that
+          // can be told from any page: a brand's, a status's, a chart's.
+          if (PLAIN.has(colorKey(written)) && !(property === 'color' && isPlainText(written))) return;
+          if (!isExact && (showsOnBoth(written) || isBright(written))) return;
+          if (apart.has(file) || said.get(whereOf(declaration))?.some(({ property }) => property === 'color-scheme')) return;
+          if ([property, ...declaration.within].some((name) => FIXED.test(name))) return;
+          if (declaration.within.some((rule) => COLOR_CLASS.test(rule))) return;
+          // The shades of a gradient are a picture.
+          if (/gradient\(/i.test(value)) return;
+        }
+        const any = (isExact ? copied : themed.length ? themed : tokensFor(written, role)).slice(0, 3);
         report(
           RAW_COLOR,
-          // A shadow's black does its job in every theme, and there may be no token for it.
-          OVERLAY.test(property) && any.length === 0 && (isShade(written) || (mixes && BLACK_OR_WHITE.test(written)))
-            ? 'warning'
-            : 'error',
+          // Two of the same color may be a coincidence when it's white, and hardly otherwise.
+          isUnreadable || isExact ? 'error' : 'warning',
           written,
           `${property} has the color ${written} written in, so it can't follow the theme or a ` +
-            `change to the palette. ` +
+            `change to the palette.${isUnreadable} ` +
             (any.length
               ? `The same color is ${either(any)}.`
               : colored(written).length
                 ? `No ${role ? `${role} ` : ''}token that follows the theme has this color.${misfit(written, role)}`
                 : `No token has this color.`),
-          { suggestions: any },
+          { suggestions: any, ...(!isUnreadable && !isExact && { maybe: true }) },
         );
       };
       const walk = (nodes: Node[]) => {
@@ -284,7 +499,7 @@ export function checkStyles(
       };
       walk(parsed.nodes);
 
-      if (themes.length > 1 && !isThemed(declaration) && !handled.has(placeOf(declaration))) {
+      if (themes.length > 1) {
         const overlays = OVERLAY.test(property) || /gradient\(/.test(value);
         for (const { name, switches } of references) {
           // `light-dark()` takes one color for each theme.
@@ -298,16 +513,21 @@ export function checkStyles(
           if (declaration.within.some((rule) => new RegExp(`[.-]${hue}(?![a-z])`, 'i').test(rule))) continue;
           const role = roleOfProperty(property);
           // White on a colored fill is white in any theme.
-          const isText = role === 'text' || /^(?:fill|stroke)$|^--.*-color$/.test(kebab(property)) && !role;
-          if (isText && colorKey(color) === colorKey('#ffffff')) continue;
+          if (!isUnreadable) {
+            if (isText(property, role) && colorKey(color) === colorKey('#ffffff')) continue;
+            if (pair?.stays || showsOnBoth(color) || isBright(color)) continue;
+            if ([property, name, ...declaration.within].some((of) => FIXED.test(of))) continue;
+            // Mixed into another color, or at some opacity, it's a shade of what's there.
+            if (/color-mix\(|\bfrom\s/i.test(value) || declaration.siblings.some(isFaint)) continue;
+          }
           const themed = themedFor(color, role).filter((token) => token !== name).slice(0, 3);
           report(
             PRIMITIVE_COLOR,
-            'error',
+            isUnreadable ? 'error' : 'warning',
             `var(${name})`,
             `${property} uses ${name} directly. It is ${color} in every theme, so this can't follow ` +
-              `the theme.` + (themed.length ? ` Did you mean ${either(themed)}?` : misfit(color, role)),
-            { suggestions: themed, values: valuesOf(name), chain: [name] },
+              `the theme.${isUnreadable}` + (themed.length ? ` Did you mean ${either(themed)}?` : misfit(color, role)),
+            { suggestions: themed, values: valuesOf(name), chain: [name], ...(!isUnreadable && { maybe: true }) },
             name,
           );
         }
@@ -315,8 +535,8 @@ export function checkStyles(
     }
 
     // --- off-scale, and wrong-scale
-    const expected = scalesOf(property).filter((scale) => scales.on(scale).length > 0);
-    if (expected.length && !context.some((rule) => /prefers-reduced-motion/.test(rule))) {
+    const expected = scalesOf(property).filter((scale) => scales.isScale(scale));
+    if (expected.length && !declaration.disabled && !context.some((rule) => /prefers-reduced-motion/.test(rule))) {
       for (const { name, whole } of references) {
         // Part of a sum is there for its size: half a radius is how far text clears a corner.
         if (!whole) continue;
@@ -331,7 +551,8 @@ export function checkStyles(
         const same = expected.flatMap((scale) => scales.matching(scale, resolved).map((token) => token.name));
         report(
           WRONG_SCALE,
-          'error',
+          // With no token of the right kind to use, it may be the size of the other thing that's meant.
+          same.length ? 'error' : 'warning',
           `var(${name})`,
           `${property} uses ${name}, which is a ${either(on.map((scale) => SCALE_LABEL[scale]))} token` +
             (chain.length > 1 ? ` (${chain.join(' → ')})` : '') +
@@ -363,41 +584,62 @@ export function checkStyles(
     function checkLiteral(node: Node, on: ScaleName[]) {
       if (node.type !== 'word' && !(node.type === 'function' && node.value === 'cubic-bezier')) return;
       const written = valueParser.stringify(node);
-      const size = measure(written, config.rem);
+      const size = measure(written, rem);
       const fits = on.filter((scale) =>
         scale === 'easing' ? node.type === 'function' : size && size.kind === KIND[scale],
       );
       const [first] = fits;
+      // No one's text is an icon's size but by chance.
+      // The page's own size is what a rem is.
+      if (property === 'font-size' && declaration.selectors.some((selector) => /^(?::root|html)$/.test(selector.trim()))) return;
+      if (first === 'iconSize' && property === 'font-size' && !isForIcons) return;
       if (!first || (size && isTrivial(first, size.amount))) return;
       checked = true;
 
+      // An endless animation's pace is its own, not a step on the scale for transitions.
+      if (first === 'duration' && property.startsWith('animation') && (/\binfinite\b/.test(value) || !scales.matching(first, written).length)) return;
+      // A nudge to line something up, by however much it takes.
+      if (written.startsWith('-')) return;
       const labels = either(fits.map((scale) => SCALE_LABEL[scale]));
-      const same = fits.flatMap((scale) => scales.matching(scale, written).map((token) => token.name));
+      // A scale that nothing here uses wasn't taken up.
+      if (habits.get(first)!.tokens === 0 && habits.get(first)!.written >= ENOUGH) return;
+      // A heading's size is for headings.
+      const forThis = (name: string) => {
+        const [heading] = kebab(name).match(/(?<=-)h[1-6]$/) ?? [];
+        return !heading || declaration.within.some((rule) => new RegExp(`\\b${heading}\\b`).test(rule));
+      };
+      const same = fits.flatMap((scale) => scales.matching(scale, written).map((token) => token.name)).filter(forThis);
       if (same.length) {
-        const negative = written.startsWith('-') && first !== 'zIndex';
-        const use = negative ? `calc(-1 * var(${same[0]}))` : either(same);
         // With tokens from two scales at one value, which is right depends on what this is.
         const pick = new Set(same.flatMap((name) => scales.of(name))).size > 1 ? ', whichever this is' : '';
+        const habit = habits.get(first)!;
+        const isHabit = isUsual(habit, MOSTLY) && isUsual(habitsIn.get(`${file} ${first}`) ?? NONE);
+        // An icon's size is for icons.
+        if (first === 'fontSize' && !same.some((name) => scales.of(name).includes('fontSize')) && !isForIcons) return;
         report(
           OFF_SCALE,
-          'error',
+          // Two things can be one size without one being a copy of the other.
+          'warning',
           written,
           `${property} has ${written} written in, which is the value of ${either(same)}. ` +
-            `It won't move when the token does. Use ${use}${pick}.`,
-          { suggestions: same },
+            `It won't move when the token does. Use ${either(same)}${pick}.` +
+            (isHabit
+              ? ''
+              : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written ` +
+                `in like this, so it's one decision to make rather than a slip.`),
+          { suggestions: same, ...(!isHabit && { cause: `${OFF_SCALE} ${first}` }) },
         );
         return;
       }
-      // An endless animation's pace is its own, not a step on the scale for transitions.
-      if (first === 'duration' && property.startsWith('animation')) return;
-      const near = scales.nearest(first, written);
+      // A size of its own is a choice. One a hair off a step is more likely that step, mistyped.
+      const near = first === 'zIndex' ? undefined : scales.almost(first, written);
+      if (!near || !forThis(near.name)) return;
       report(
         OFF_SCALE,
         'warning',
         written,
-        `${property} is ${written}, which isn't on the ${labels} scale.` +
-          (near ? ` The nearest is ${near.name} (${near.value}).` : ''),
-        { suggestions: near ? [near.name] : [] },
+        `${property} is ${written}, which is nearly ${near.name} (${near.value}) and isn't on the ${labels} scale.`,
+        { suggestions: [near.name] },
       );
     }
 
@@ -408,16 +650,20 @@ export function checkStyles(
     else if (worst === 'allowed') stats.allowed++;
   };
 
-  styles.declarations.forEach(checkOne);
+  // An @font-face describes a file, and var() means nothing there.
+  styles.declarations.filter(({ context }) => !context.some((rule) => /^(?:font-face|counter-style|property|page)\b/.test(rule))).forEach(checkOne);
   return { findings, stats };
 }
 
 /** The declared name a misspelled or half-remembered one was probably meant to be. */
-function closest(name: string, names: Set<string>): string | undefined {
+function closest(name: string, names: Set<string>, prefix: string): string | undefined {
   // Every word is there, in order, with some left out: `--line-height-tight` for `--font-line-height-tight`.
   const words = name.slice(2).split('-');
   const longer = [...names].filter((candidate) => {
     const theirs = candidate.slice(2).split('-');
+    // `--menu-level` isn't `--menu-level-padding` with a word left out, but something of its own.
+    if (theirs.at(-1) !== words.at(-1) && !candidate.startsWith(`${prefix || '--'}${name.slice(2)}`)) return false;
+    if (candidate.startsWith(`${name}-`)) return false;
     let next = 0;
     for (const word of theirs) if (word === words[next]) next++;
     return next === words.length;
