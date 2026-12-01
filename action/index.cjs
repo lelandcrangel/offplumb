@@ -2157,7 +2157,7 @@ var require_util = __commonJS({
     exports2.isAbsolute = function(aPath) {
       return aPath.charAt(0) === "/" || urlRegexp.test(aPath);
     };
-    function relative3(aRoot, aPath) {
+    function relative5(aRoot, aPath) {
       if (aRoot === "") {
         aRoot = ".";
       }
@@ -2176,7 +2176,7 @@ var require_util = __commonJS({
       }
       return Array(level + 1).join("../") + aPath.substr(aRoot.length + 1);
     }
-    exports2.relative = relative3;
+    exports2.relative = relative5;
     var supportsNullProto = (function() {
       var obj = /* @__PURE__ */ Object.create(null);
       return !("__proto__" in obj);
@@ -4097,7 +4097,7 @@ var require_previous_map = __commonJS({
   "node_modules/postcss/lib/previous-map.js"(exports2, module2) {
     "use strict";
     var { existsSync: existsSync3, readFileSync: readFileSync5, realpathSync: realpathSync3 } = require("fs");
-    var { dirname: dirname4, isAbsolute: isAbsolute2, join: join4, relative: relative3, sep: sep4 } = require("path");
+    var { dirname: dirname4, isAbsolute: isAbsolute2, join: join4, relative: relative5, sep: sep6 } = require("path");
     var { SourceMapConsumer, SourceMapGenerator } = require_source_map();
     function realPath(path) {
       try {
@@ -4170,8 +4170,8 @@ var require_previous_map = __commonJS({
         if (!trusted && !this.unsafeMap) {
           if (!/\.map$/i.test(path)) return void 0;
           if (!cssFile) return void 0;
-          let rel = relative3(realPath(dirname4(cssFile)), realPath(path));
-          if (rel === ".." || rel.startsWith(".." + sep4) || isAbsolute2(rel)) {
+          let rel = relative5(realPath(dirname4(cssFile)), realPath(path));
+          if (rel === ".." || rel.startsWith(".." + sep6) || isAbsolute2(rel)) {
             return void 0;
           }
         }
@@ -4549,7 +4549,7 @@ var require_list = __commonJS({
         if (typeof string !== "string") return [];
         let array = [];
         let current = "";
-        let split = false;
+        let split2 = false;
         let func = 0;
         let inQuote = false;
         let prevQuote = "";
@@ -4587,13 +4587,13 @@ var require_list = __commonJS({
           } else if (letter === ")") {
             if (func > 0) func -= 1;
           } else if (func === 0) {
-            if (separators.includes(letter)) split = true;
+            if (separators.includes(letter)) split2 = true;
           }
-          if (split) {
+          if (split2) {
             let value2 = current.trim();
             if (last || value2 !== "") array.push(value2);
             current = "";
-            split = false;
+            split2 = false;
           } else {
             current += letter;
           }
@@ -4620,8 +4620,8 @@ var require_rule = __commonJS({
       }
       set selectors(values) {
         let match = this.selector ? this.selector.match(/,\s*/) : null;
-        let sep4 = match ? match[0] : "," + this.raw("between", "beforeOpen");
-        this.selector = values.join(sep4);
+        let sep6 = match ? match[0] : "," + this.raw("between", "beforeOpen");
+        this.selector = values.join(sep6);
       }
       constructor(defaults) {
         super(defaults);
@@ -4733,12 +4733,12 @@ var require_fromJSON = __commonJS({
 var require_map_generator = __commonJS({
   "node_modules/postcss/lib/map-generator.js"(exports2, module2) {
     "use strict";
-    var { dirname: dirname4, relative: relative3, resolve: resolve6, sep: sep4 } = require("path");
+    var { dirname: dirname4, relative: relative5, resolve: resolve6, sep: sep6 } = require("path");
     var { SourceMapConsumer, SourceMapGenerator } = require_source_map();
     var { pathToFileURL } = require("url");
     var Input2 = require_input();
     var sourceMapAvailable = Boolean(SourceMapConsumer && SourceMapGenerator);
-    var pathAvailable = Boolean(dirname4 && resolve6 && relative3 && sep4);
+    var pathAvailable = Boolean(dirname4 && resolve6 && relative5 && sep6);
     var MapGenerator = class {
       constructor(stringify2, root2, opts, cssString) {
         this.stringify = stringify2;
@@ -4976,7 +4976,7 @@ var require_map_generator = __commonJS({
         if (typeof this.mapOpts.annotation === "string") {
           from = dirname4(resolve6(from, this.mapOpts.annotation));
         }
-        let path = relative3(from, file);
+        let path = relative5(from, file);
         this.memoizedPaths.set(file, path);
         return path;
       }
@@ -5049,7 +5049,7 @@ var require_map_generator = __commonJS({
       toUrl(path) {
         let cached = this.memoizedURLs.get(path);
         if (cached) return cached;
-        if (sep4 === "\\") {
+        if (sep6 === "\\") {
           path = path.replace(/\\/g, "/");
         }
         let url = encodeURI(path).replace(/[#?]/g, encodeURIComponent);
@@ -6957,7 +6957,7 @@ var require_lib = __commonJS({
 // packages/action/src/run.ts
 var import_node_fs5 = require("node:fs");
 var import_node_crypto = require("node:crypto");
-var import_node_path8 = require("node:path");
+var import_node_path10 = require("node:path");
 
 // packages/core/dist/diff.js
 var import_node_child_process = require("node:child_process");
@@ -7278,11 +7278,11 @@ function onlyChanged(report, diff, after, before) {
 }
 
 // packages/core/dist/check.js
-var import_node_path7 = require("node:path");
+var import_node_path9 = require("node:path");
 var import_node_fs4 = require("node:fs");
 
 // packages/core/dist/css-vars.js
-var import_node_path3 = require("node:path");
+var import_node_path4 = require("node:path");
 
 // node_modules/postcss/lib/postcss.mjs
 var import_postcss = __toESM(require_postcss(), 1);
@@ -7312,6 +7312,290 @@ var Rule = import_postcss.default.Rule;
 var Root = import_postcss.default.Root;
 var Node = import_postcss.default.Node;
 
+// packages/core/dist/styles.js
+var import_node_fs3 = require("node:fs");
+var import_node_path3 = require("node:path");
+var SCRIPT = /* @__PURE__ */ new Set([".js", ".jsx", ".mjs", ".ts", ".tsx", ".mts"]);
+var MARKUP = /* @__PURE__ */ new Set([".html", ".vue", ".svelte", ".astro"]);
+var TAILWIND = "color font text spacing radius shadow ease animate container tracking leading blur default tw".split(" ").map((name) => `--${name}${name === "spacing" ? "" : "-"}`);
+var NAMES_ONLY = /* @__PURE__ */ new Set([".scss", ".sass", ".less", ".styl", ".pcss", ".postcss"]);
+var SKIPPED_DIRECTORIES = /* @__PURE__ */ new Set(["__tests__", "__mocks__", "__fixtures__", "node_modules", "dist", "build", "coverage", ".git"]);
+var isStyleFile = (name) => {
+  const extension = (0, import_node_path3.extname)(name);
+  if (/\.(?:spec|test|stories|story)\.|\.d\.ts$/.test(name))
+    return false;
+  return extension === ".css" || NAMES_ONLY.has(extension) || SCRIPT.has(extension) || MARKUP.has(extension);
+};
+function expand(paths) {
+  const files = paths.flatMap((given) => {
+    const path = (0, import_node_path3.resolve)(given);
+    if (!(0, import_node_fs3.existsSync)(path))
+      throw new Error(`Style file not found: ${path}`);
+    if (!(0, import_node_fs3.statSync)(path).isDirectory())
+      return [path];
+    return (0, import_node_fs3.readdirSync)(path, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name)).flatMap((entry) => {
+      const child = (0, import_node_path3.join)(path, entry.name);
+      if (entry.isDirectory())
+        return SKIPPED_DIRECTORIES.has(entry.name) ? [] : expand([child]);
+      return isStyleFile(entry.name) ? [child] : [];
+    });
+  });
+  return [...new Set(files)];
+}
+var blank = (text) => text.replace(/[^\n]/g, " ");
+function closing(text, open) {
+  const pairs = { "{": "}", "(": ")", "[": "]" };
+  const stack = [];
+  for (let index = open; index < text.length; index++) {
+    const char = text[index];
+    if (char === '"' || char === "'" || char === "`") {
+      for (index++; index < text.length && text[index] !== char; index++) {
+        if (text[index] === "\\")
+          index++;
+        else if (char === "`" && text.startsWith("${", index))
+          index = closing(text, index + 1) - 1;
+      }
+    } else if (pairs[char])
+      stack.push(pairs[char]);
+    else if (char === stack.at(-1)) {
+      stack.pop();
+      if (stack.length === 0)
+        return index + 1;
+    }
+  }
+  return text.length;
+}
+var withoutComments = (text) => text.replace(/(?<=^|\s)\/\*[\s\S]*?\*\//g, blank).replace(/(?<=^|\s)\/\/.*$/gm, blank);
+function cssTemplates(text) {
+  const found = [];
+  for (const match of text.matchAll(/\bcss`/g)) {
+    const start = match.index + match[0].length;
+    let css = "";
+    let index = start;
+    while (index < text.length && text[index] !== "`") {
+      if (text.startsWith("${", index)) {
+        const end = closing(text, index + 1);
+        css += `/*${blank(text.slice(index + 2, end - 2))}*/`.slice(0, end - index);
+        index = end;
+      } else {
+        const length = text[index] === "\\" ? 2 : 1;
+        css += text.slice(index, index + length);
+        index += length;
+      }
+    }
+    found.push({ css, offset: start });
+  }
+  return found;
+}
+function disabledLines(css) {
+  if (!css.includes("stylelint-disable"))
+    return () => false;
+  const lines = css.split("\n");
+  const off = /* @__PURE__ */ new Set();
+  let on = true;
+  lines.forEach((text, at2) => {
+    const [, kind] = text.match(/stylelint-(disable-next-line|disable-line|disable|enable)\b/) ?? [];
+    if (kind === "disable-next-line") {
+      let next = at2;
+      while (next < lines.length - 1 && !lines[next].includes("*/"))
+        next++;
+      off.add(next + 2);
+    } else if (kind === "disable-line")
+      off.add(at2 + 1);
+    else if (kind === "disable")
+      on = false;
+    else if (kind === "enable")
+      on = true;
+    if (!on)
+      off.add(at2 + 1);
+  });
+  return (line) => off.has(line);
+}
+function cssIn(file, text) {
+  const extension = (0, import_node_path3.extname)(file);
+  const parts = SCRIPT.has(extension) ? cssTemplates(withoutComments(text)).map(({ css, offset }) => ({ css, offset })) : [...text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((block) => ({
+    css: block[1],
+    offset: block.index + block[0].indexOf(">") + 1
+  }));
+  let out = "";
+  for (const { css, offset } of parts)
+    out += blank(text.slice(out.length, offset)) + css;
+  return out;
+}
+var kebab = (name) => name.startsWith("--") ? name : name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+var UNITLESS = /^(?:opacity|z-index|font-weight|line-height|flex|flex-grow|flex-shrink|order|zoom)$/;
+function jsxStyles(text) {
+  const found = [];
+  for (const match of text.matchAll(/\bstyle=\{\s*\{/g)) {
+    const open = match.index + match[0].length - 1;
+    const body = text.slice(open + 1, closing(text, open) - 1);
+    const pair = /(?:^|[,{\n])\s*(?:(['"])([\w-]+)\1|(\w+))\s*:\s*(?:(['"])([^'"\n]*)\4|(-?[\d.]+))\s*(?=,|$|\n)/g;
+    for (const entry of body.matchAll(pair)) {
+      const property = kebab(entry[2] ?? entry[3]);
+      const number = entry[6];
+      const unit2 = number && number !== "0" && !UNITLESS.test(property) ? "px" : "";
+      const leading = entry[0].match(/^[,{\s]*/)[0].length;
+      found.push({
+        property,
+        value: entry[5] ?? `${number}${unit2}`,
+        offset: open + 1 + entry.index + leading
+      });
+    }
+  }
+  return found;
+}
+function readText(file, text, styles) {
+  const lineAt = (offset) => text.slice(0, offset).split("\n").length;
+  const known = /* @__PURE__ */ new Map();
+  const setIn = (rule2) => {
+    if (!known.has(rule2)) {
+      const names = (rule2?.nodes ?? []).flatMap((node) => node.type === "decl" && node.prop.startsWith("--") ? [node.prop] : []);
+      known.set(rule2, names);
+    }
+    return known.get(rule2);
+  };
+  const siblings = /* @__PURE__ */ new Map();
+  const besides = (rule2) => {
+    if (!siblings.has(rule2)) {
+      siblings.set(rule2, (rule2?.nodes ?? []).flatMap((node) => node.type === "decl" ? [{ property: node.prop.toLowerCase(), value: node.value.trim() }] : []));
+    }
+    return siblings.get(rule2);
+  };
+  const readCss = (css, offset, inline = false) => {
+    const firstLine = lineAt(offset) - 1;
+    let root2;
+    try {
+      root2 = postcss_default.parse(css);
+    } catch (error) {
+      const { line = 1, reason = String(error) } = error;
+      styles.unreadable.push({ file, line: firstLine + line, reason });
+      return;
+    }
+    root2.walkAtRules("import", (rule2) => {
+      if (/^['"]tailwindcss\b/.test(rule2.params))
+        for (const prefix of TAILWIND)
+          styles.prefixes.add(prefix);
+    });
+    root2.walkAtRules(/^(?:property|mixin|include|apply)$/, (rule2) => {
+      for (const name of namesIn(rule2))
+        styles.declared.add(name);
+    });
+    root2.walkRules((rule2) => {
+      for (const [name] of rule2.selector.matchAll(/(?<![\w-])--[\w-]+/g))
+        styles.declared.add(name);
+    });
+    const letBe = disabledLines(css);
+    root2.walkDecls((declaration) => {
+      if (declaration.prop.startsWith("--"))
+        styles.declared.add(declaration.prop);
+      const context = [];
+      const within = [];
+      let parent = declaration.parent;
+      while (parent && parent.type !== "root") {
+        if (parent.type === "atrule") {
+          const { name, params } = parent;
+          context.push(`${name} ${params}`.trim());
+        } else if (parent.type === "rule")
+          within.unshift(parent.selector);
+        parent = parent.parent;
+      }
+      const rule2 = declaration.parent?.type === "rule" ? declaration.parent : void 0;
+      styles.declarations.push({
+        property: declaration.prop.startsWith("--") ? declaration.prop : declaration.prop.toLowerCase(),
+        value: declaration.value.trim(),
+        file,
+        line: firstLine + (inline ? 1 : declaration.source?.start?.line ?? 1),
+        endLine: firstLine + (inline ? 1 : declaration.source?.end?.line ?? 1),
+        context,
+        selectors: rule2?.selectors ?? [],
+        within,
+        onlyCustom: !!declaration.parent?.every((node) => node.type !== "decl" || node.prop.startsWith("--") || node.prop === "color-scheme"),
+        sets: setIn(declaration.parent),
+        siblings: besides(declaration.parent),
+        disabled: letBe(declaration.source?.start?.line ?? 1)
+      });
+    });
+  };
+  const declareInStrings = (code) => {
+    for (const match of code.matchAll(/[`'"][^`'"\n]*?[`'"]/g)) {
+      for (const [, name] of match[0].matchAll(/(?<![\w-])(--[\w-]+)\s*:/g))
+        styles.declared.add(name);
+    }
+  };
+  const extension = (0, import_node_path3.extname)(file);
+  if (NAMES_ONLY.has(extension)) {
+    for (const [, name] of text.matchAll(/(?<![\w-])(--[\w-]+)\s*:/g))
+      styles.declared.add(name);
+    return;
+  }
+  if (extension !== ".css")
+    styles.scripts = true;
+  for (const match of text.matchAll(/var\(\s*(--[\w-]+)\s*,/g))
+    styles.optional.add(match[1]);
+  if (extension === ".css") {
+    readCss(text, 0);
+  } else if (SCRIPT.has(extension)) {
+    for (const match of text.matchAll(/@cssprop(?:erty)?\s+(?:\{[^}]*\}\s*)?\[?(--[\w-]+)/g))
+      styles.declared.add(match[1]);
+    const code = withoutComments(text);
+    for (const match of code.matchAll(/(['"`])(--[\w-]+)\1/g))
+      styles.declared.add(match[2]);
+    for (const match of code.matchAll(/var\((--[\w-]*-)\$\{/g))
+      styles.readPrefixes.add(match[1]);
+    for (const match of code.matchAll(/(?<!var\()(--[\w-]*-)\$\{|(['"])(--[\w-]*-)\2\s*\+/g)) {
+      styles.prefixes.add(match[1] ?? match[3]);
+    }
+    declareInStrings(code);
+    for (const { css, offset } of cssTemplates(code))
+      readCss(css, offset);
+    for (const { property, value, offset } of jsxStyles(code)) {
+      if (property.startsWith("--"))
+        styles.declared.add(property);
+      const line = lineAt(offset);
+      styles.declarations.push({ property, value, file, line, endLine: line, context: [], selectors: [], within: [], onlyCustom: false, sets: [], siblings: [], disabled: false });
+    }
+  } else {
+    const markup = text.replace(/<!--[\s\S]*?-->/g, blank);
+    for (const block of markup.matchAll(/<style\b([^>]*)>([\s\S]*?)<\/style>/gi)) {
+      const offset = block.index + block[0].indexOf(">") + 1;
+      if (/\blang=["'](?!css|postcss)/.test(block[1])) {
+        styles.unreadable.push({ file, line: lineAt(offset), reason: "only plain CSS is read" });
+      } else
+        readCss(block[2], offset);
+    }
+    const outside = markup.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, blank).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, blank);
+    for (const match of outside.matchAll(/(?<![:\w.[-])style=(["'])([^"'{}]*)\1/g)) {
+      readCss(match[2], match.index + match[0].indexOf(match[1]) + 1, true);
+    }
+    for (const match of markup.matchAll(/(['"`])(--[\w-]+)\1/g))
+      styles.declared.add(match[2]);
+    declareInStrings(markup);
+    for (const match of markup.matchAll(/define:vars=\{\{([\s\S]*?)\}\}/g)) {
+      for (const [, quoted, plain3] of match[1].matchAll(/(?:^|,)\s*(?:['"]([\w-]+)['"]|(\w+))\s*(?=[:,]|$)/g)) {
+        styles.declared.add(`--${quoted ?? plain3}`);
+      }
+    }
+    for (const [, name] of markup.matchAll(/\s(?:style:)?(--[\w-]+)=/g))
+      styles.declared.add(name);
+  }
+}
+var empty = () => ({
+  declarations: [],
+  alongside: [],
+  declared: /* @__PURE__ */ new Set(),
+  prefixes: /* @__PURE__ */ new Set(),
+  readPrefixes: /* @__PURE__ */ new Set(),
+  optional: /* @__PURE__ */ new Set(),
+  scripts: false,
+  unreadable: []
+});
+function readStyles(paths) {
+  const styles = empty();
+  for (const file of expand(paths))
+    readText(file, (0, import_node_fs3.readFileSync)(file, "utf8"), styles);
+  return styles;
+}
+
 // packages/core/dist/css-vars.js
 var normalize = (selector) => selector.replace(/\s+/g, " ").replace(/\[\s*([\w|-]+)\s*([~|^$*]?=)\s*(?:"([^"\]]*)"|'([^'\]]*)'|([^\s"'\]]+))\s*\]/g, (_, name, sign, ...values) => {
   const value = values.slice(0, 3).find((part) => part !== void 0) ?? "";
@@ -7328,6 +7612,7 @@ function specificity(selector) {
   return classes * 10 + (seen.match(/(?:^|[\s>+~])[a-z][\w-]*/gi)?.length ?? 0);
 }
 var IMPORT = /^(?:url\()?\s*['"]?([^'")\s]+)['"]?\s*\)?/;
+var cssOf = (path, view) => path.endsWith(".css") ? view.read(path) : cssIn(path, view.read(path));
 var mediaKey = (query) => query.toLowerCase().replace(/^@media\s*/, "").replace(/\s+/g, "");
 var isSupported = (query) => !/^\s*not\b|-(?:moz|ms|webkit|apple|o)-/i.test(query);
 function conditions(rule2) {
@@ -7366,15 +7651,15 @@ function readAll(files, view) {
   const names = /* @__PURE__ */ new Set();
   const visited = /* @__PURE__ */ new Set();
   const visit2 = (file) => {
-    const path = (0, import_node_path3.resolve)(file);
+    const path = (0, import_node_path4.resolve)(file);
     if (visited.has(path) || !view.exists(path))
       return;
     visited.add(path);
-    const root2 = postcss_default.parse(view.read(path), { from: path });
+    const root2 = postcss_default.parse(cssOf(path, view), { from: path });
     root2.walkAtRules("import", (rule2) => {
       const target = rule2.params.match(IMPORT)?.[1];
       if (target && !/^[a-z]+:/i.test(target))
-        visit2((0, import_node_path3.resolve)((0, import_node_path3.dirname)(path), target));
+        visit2((0, import_node_path4.resolve)((0, import_node_path4.dirname)(path), target));
     });
     root2.walkAtRules(/^(?:property|mixin|include|apply)$/, (rule2) => {
       for (const name of namesIn(rule2))
@@ -7400,18 +7685,18 @@ function loadThemeLayers(files, themes, view = disk) {
   });
   const visited = /* @__PURE__ */ new Set();
   const visit2 = (file) => {
-    const path = (0, import_node_path3.resolve)(file);
+    const path = (0, import_node_path4.resolve)(file);
     if (visited.has(path))
       return;
     visited.add(path);
     if (!view.exists(path))
       throw new Error(`CSS file not found: ${path}`);
-    const root2 = postcss_default.parse(view.read(path), { from: path });
+    const root2 = postcss_default.parse(cssOf(path, view), { from: path });
     root2.walkAtRules("import", (rule2) => {
       const target = rule2.params.match(IMPORT)?.[1];
       if (!target || /^[a-z]+:/i.test(target))
         return;
-      const imported = (0, import_node_path3.resolve)((0, import_node_path3.dirname)(path), target);
+      const imported = (0, import_node_path4.resolve)((0, import_node_path4.dirname)(path), target);
       if (view.exists(imported))
         visit2(imported);
     });
@@ -7456,11 +7741,11 @@ function loadThemeLayers(files, themes, view = disk) {
 }
 
 // packages/core/dist/rules/styles.js
-var import_node_path4 = require("node:path");
+var import_node_path5 = require("node:path");
 var import_postcss_value_parser2 = __toESM(require_lib(), 1);
 
 // packages/core/dist/match.js
-var kebab = (name) => name.replace(/([a-z\d])([A-Z])/g, "$1-$2").toLowerCase();
+var kebab2 = (name) => name.replace(/([a-z\d])([A-Z])/g, "$1-$2").toLowerCase();
 function matches(name, pattern) {
   if (!pattern.includes("*"))
     return name === pattern;
@@ -7715,7 +8000,7 @@ function isPaletteColor(name, hues, configured = []) {
     return true;
   if (JOINED.test(name) && hues.has(name.replace(JOINED, "")))
     return true;
-  const words2 = kebab(name).replace(STEP, "").replace(/^--/, "").split("-");
+  const words2 = kebab2(name).replace(STEP, "").replace(/^--/, "").split("-");
   while (words2.length > 1 && /^(?:light|lighter|lightest|dark|darker|darkest)$/.test(words2.at(-1)))
     words2.pop();
   return HUES.has(words2.at(-1).replace(/\d+$/, ""));
@@ -7811,6 +8096,44 @@ function pickScheme(value, dark) {
   return pick(parsed.nodes);
 }
 
+// packages/core/dist/themes.js
+var NAMES_THEME = /(?:^|[\s.>+~(])(?:\.(?:[\w-]+-)?(dark|light)(?:-(?:mode|theme))?(?![\w-])|\[[\w-]+[~|^$*]?=\s*['"]?(dark|light)\b[^\]]*\])/i;
+function themesIn(config) {
+  const own = config.themes.map((theme) => ({
+    theme,
+    selectors: selectorsOf(theme).map(canonical).filter((selector) => !ROOT.test(selector))
+  }));
+  const themed = [...new Set(own.flatMap(({ selectors }) => selectors))];
+  const attributes = [...new Set(themed.flatMap((selector) => selector.match(/\[[\w-]+/g) ?? []))];
+  const isThemed = ({ context, within }) => context.some((rule2) => /prefers-color-scheme|^mixin (?:where-)?(?:light|dark)\b/.test(rule2)) || within.some((rule2) => NAMES_THEME.test(rule2) || themed.some((selector) => normalize(rule2).includes(selector)) || attributes.some((name) => rule2.includes(name)));
+  const themesOf = (declaration) => {
+    if (!isThemed(declaration))
+      return config.themes.map(({ name }) => name);
+    const { context, within } = declaration;
+    const named = own.filter(({ selectors }) => selectors.some((selector) => within.some((rule2) => normalize(rule2).replace(/:not\([^()]*\)/g, "").includes(selector))));
+    if (named.length)
+      return named.map(({ theme }) => theme.name);
+    const schemes = [
+      ...context.map((rule2) => rule2.match(/prefers-color-scheme:\s*(dark|light)/)?.[1] ?? rule2.match(/^mixin (?:where-)?(light|dark)\b/)?.[1]),
+      ...within.map((rule2) => {
+        const match = rule2.replace(/:not\([^()]*\)/g, "").match(NAMES_THEME);
+        return (match?.[1] ?? match?.[2])?.toLowerCase();
+      })
+    ].filter((scheme) => scheme !== void 0);
+    if (new Set(schemes).size !== 1)
+      return void 0;
+    return config.themes.filter((theme) => isDark(theme) === (schemes[0] === "dark")).map(({ name }) => name);
+  };
+  const isElsewhere = ({ context }) => context.some((rule2) => /\bprint\b|forced-colors/.test(rule2));
+  const bareSelector = (rule2) => [...themed, ...attributes.map((name) => new RegExp(`\\${name}[^\\]]*\\]`, "g"))].reduce((left, part) => left.replaceAll(part, ""), normalize(rule2)).replace(new RegExp(NAMES_THEME, "gi"), " ").replace(/:(?:where|is|not|host-context|global|deep)\(\s*\)/g, "").replace(/(^|[\s,])(?::root|html|body|:host)(?=[\s,]|$)/g, "$1").replace(/&/g, "").replace(/\s+/g, " ").trim();
+  const placeOf = ({ file, property, within }) => {
+    const [family = property] = property.match(/^(?:border|background|outline|text-decoration)(?!-radius|-width|-style)/) ?? [];
+    return [file, family, ...within.map(bareSelector).filter(Boolean)].join(" | ");
+  };
+  const isThemeSelector = (selector) => themed.includes(canonical(selector));
+  return { isThemed, isElsewhere, isThemeSelector, themesOf, bareSelector, placeOf };
+}
+
 // packages/core/dist/roles.js
 var ROLES = [
   [/^(?:text|foreground|fg|label|icon|link)$/, "text"],
@@ -7818,7 +8141,7 @@ var ROLES = [
   [/^(?:border|outline|divider)$/, "border"]
 ];
 var STATE = /^(?:disabled|hover|active|pressed|selected|focus|focused|invalid|checked|visited|inverse)$/;
-var words = (name) => kebab(name).split(/[-_]+/).filter(Boolean);
+var words = (name) => kebab2(name).split(/[-_]+/).filter(Boolean);
 function roleOfToken(name) {
   let role;
   for (const word of words(name))
@@ -7943,7 +8266,7 @@ var Scales = class {
     const prefix = commonPrefix(all);
     for (const [scale, patterns] of Object.entries(this.patterns)) {
       const isOn = (name) => matchesAny(name, patterns);
-      const isOnKebab = (name) => !/-trim(?:-|$)/.test(name) && isOn(kebab(name));
+      const isOnKebab = (name) => !/-trim(?:-|$)/.test(name) && isOn(kebab2(name));
       const isOnWithout = (name) => isOnKebab(name.replace(prefix, "--"));
       const member = configured[scale] ? isOn : !prefix || all.some(isOnKebab) ? isOnKebab : isOnWithout;
       this.members.set(scale, member);
@@ -8010,7 +8333,6 @@ var UNKNOWN_TOKEN = "unknown-token";
 var COLOR_PROPERTY = /^(?:color|background(?:-color|-image)?|border(?:-\w+)*(?:-color)?|outline(?:-color)?|fill|stroke|box-shadow|text-shadow|filter|caret-color|accent-color|text-decoration(?:-color)?|text-emphasis-color|column-rule(?:-color)?|stop-color|flood-color|scrollbar-color)$/;
 var OVERLAY = /^(?:box-shadow|text-shadow|filter|backdrop-filter|background-image|--.*(?:shadow|gradient|overlay|highlight).*)$/i;
 var PURE_HUES = /#(?:f00|ff0|0f0|0ff|00f|f0f|ff0000|ffff00|00ff00|00ffff|0000ff|ff00ff)\b|\b(?:red|yellow|lime|cyan|aqua|blue|magenta|fuchsia)\b|rgb\(\s*(?:255|0)[\s,]+(?:255|0)[\s,]+(?:255|0)\s*\)/gi;
-var NAMES_THEME = /(?:^|[\s.>+~(])(?:\.(?:[\w-]+-)?(?:dark|light)(?:-(?:mode|theme))?(?![\w-])|\[[\w-]+[~|^$*]?=\s*['"]?(?:dark|light)\b[^\]]*\])/i;
 var PURE = new RegExp(`^(?:${PURE_HUES.source.replaceAll("\\b", "")})$`, "i");
 var PLAIN = new Set(["#000000", "#ffffff"].map(colorKey));
 var FIXED = /(?:^|[.\s-])(?:charts?|brands?|logo|avatar|swatch|mockup|rainbow)(?![a-z])/i;
@@ -8048,11 +8370,13 @@ var LEGIBLE = 4.5;
 var PALE = 0.7;
 var DEEP = 0.1;
 var MOSTLY = 3;
+var DARK_PAGE2 = 6e-3;
+var BUNDLE = 5e3;
 var NONE = { tokens: 0, written: 0 };
 var SCALES = Object.keys(SCALE_LABEL);
 var unique = (items) => [...new Set(items)];
 var either = (names) => names.join(" or ");
-var isText = (property, role) => role === "text" || !role && /^(?:fill|stroke)$|^--.*-color$/.test(kebab(property));
+var isText = (property, role) => role === "text" || !role && /^(?:fill|stroke)$|^--.*-color$/.test(kebab2(property));
 var isFaint = ({ property, value }) => property === "opacity" && parseFloat(value) < (value.endsWith("%") ? 100 : 1);
 function rootSize(declarations) {
   const sizes = declarations.flatMap(({ property, value, selectors, context }) => {
@@ -8062,6 +8386,10 @@ function rootSize(declarations) {
     return amount ? [unit2 === "%" ? parseFloat(amount) / 100 * 16 : parseFloat(amount)] : [];
   });
   return new Set(sizes).size === 1 ? sizes[0] : void 0;
+}
+var tidy = (value) => value.replace(/\s+/g, " ").trim().toLowerCase();
+function colorsIn(value, look) {
+  return [...value.matchAll(/var\(\s*(--[\w-]+)|(#[\da-f]{3,8}\b|\b(?:rgb|hsl|oklch|oklab)a?\([^()]*\))/gi)].map(([, name, written]) => name ? look(name) : written).filter(isThemeableColor);
 }
 function checkStyles(styles, layers, config, project) {
   const base = config.themes[0].name;
@@ -8102,15 +8430,7 @@ function checkStyles(styles, layers, config, project) {
     const why = own2 && role && own2 !== role ? `a ${own2} token` : state ? `for the ${state} state` : "";
     return why && ` ${name} has the same value today, but it's ${why}.`;
   };
-  const themed = unique(config.themes.flatMap(selectorsOf).map(canonical)).filter((selector) => !ROOT.test(selector));
-  const attributes = unique(themed.flatMap((selector) => selector.match(/\[[\w-]+/g) ?? []));
-  const isThemed = ({ context, within }) => context.some((rule2) => /prefers-color-scheme|^mixin (?:where-)?(?:light|dark)\b/.test(rule2)) || within.some((rule2) => NAMES_THEME.test(rule2) || themed.some((selector) => normalize(rule2).includes(selector)) || attributes.some((name) => rule2.includes(name)));
-  const isElsewhere = ({ context }) => context.some((rule2) => /\bprint\b|forced-colors/.test(rule2));
-  const placeOf = ({ file, property, within }) => {
-    const bare = within.map((rule2) => [...themed, ...attributes.map((name) => new RegExp(`\\${name}[^\\]]*\\]`, "g"))].reduce((left, part) => left.replaceAll(part, ""), normalize(rule2)).replace(new RegExp(NAMES_THEME, "gi"), " ").replace(/:(?:where|is|not|host-context|global|deep)\(\s*\)/g, "").replace(/(^|[\s,])(?::root|html|body|:host)(?=[\s,]|$)/g, "$1").replace(/&/g, "").replace(/\s+/g, " ").trim());
-    const [family = property] = property.match(/^(?:border|background|outline|text-decoration)(?!-radius|-width|-style)/) ?? [];
-    return [file, family, ...bare.filter(Boolean)].join(" | ");
-  };
+  const { isThemed, isElsewhere, isThemeSelector, placeOf } = themesIn(config);
   const said = /* @__PURE__ */ new Map();
   const whereOf = ({ file, within, context }) => [file, ...context, ...within.map(normalize)].join(" | ");
   for (const declaration of styles.declarations) {
@@ -8158,6 +8478,44 @@ function checkStyles(styles, layers, config, project) {
     const isLost = lost.theme !== base && lost.ratio < READABLE && best >= LEGIBLE;
     return { partner, stays, lost: isLost ? lost : void 0 };
   };
+  const usedIn = /* @__PURE__ */ new Map();
+  const countIn = /* @__PURE__ */ new Map();
+  const changed = /* @__PURE__ */ new Map();
+  const familyOf = (property) => property.match(/^(?:border|background|outline)/)?.[0] ?? property;
+  for (const declaration of styles.declarations) {
+    const { file, property, value } = declaration;
+    if (!usedIn.has(file))
+      usedIn.set(file, /* @__PURE__ */ new Set());
+    for (const match of value.matchAll(/var\(\s*(--[\w-]+)/g))
+      usedIn.get(file).add(match[1]);
+    countIn.set(file, (countIn.get(file) ?? 0) + 1);
+    if (isThemed(declaration) || !COLOR_PROPERTY.test(property) || !handled.has(placeOf(declaration)))
+      continue;
+    for (const color of colorsIn(value, (name) => resolver.resolve(name, base).value)) {
+      const key2 = `${familyOf(property)} ${colorKey(color)}`;
+      changed.set(key2, (changed.get(key2) ?? /* @__PURE__ */ new Set()).add(placeOf(declaration)));
+    }
+  }
+  const evidence = (declaration, color, role) => {
+    const { property, file } = declaration;
+    const same = tokensFor(color, role).filter((name) => !isPrimitive(name));
+    if (!isNeutral(color) && !PURE.test(color) && same.length)
+      return "";
+    if (themes.length < 2)
+      return "";
+    const isPlain = PLAIN.has(colorKey(color)) || (countIn.get(file) ?? 0) > BUNDLE;
+    const beside = !isPlain && same.find((name) => role && roleOfToken(name) === role && moves(name) && usedIn.get(file)?.has(name));
+    if (beside)
+      return ` ${beside} has this color and follows the theme, and is used in this file.`;
+    const others = [...changed.get(`${familyOf(property)} ${colorKey(color)}`) ?? []].filter((place) => place !== placeOf(declaration));
+    if (!isPlain && others.length >= 2)
+      return ` ${others.length} other places change this same color for a theme.`;
+    const light = luminance(color);
+    if (!isDark(config.themes[0]) && /^(?:color|outline(?:-color)?)$/.test(property) && light !== void 0 && light > 0.03 && light < 0.08 && !isNeutral(color)) {
+      return ` It is ${contrast(light, DARK_PAGE2).toFixed(1)}:1 on a dark page.`;
+    }
+    return "";
+  };
   const tokenPrefix = commonPrefix([...names]);
   const unseen = [...styles.readPrefixes].filter((prefix) => ![...names].some((name) => name.startsWith(prefix)));
   const prefixes = [...styles.prefixes, ...unseen];
@@ -8172,6 +8530,7 @@ function checkStyles(styles, layers, config, project) {
   for (const name of [...names, ...styles.declared])
     own.set(namespaceOf(name), (own.get(namespaceOf(name)) ?? 0) + 1);
   const isSettings = (name) => (unset.get(namespaceOf(name)) ?? 0) > (own.get(namespaceOf(name)) ?? 0);
+  const outside = new Set([...styles.declarations, ...styles.alongside].filter((each) => !isThemed(each) && each.property.startsWith("--") && !ROOT.test(each.selectors[0] ?? "")).map(({ property }) => property));
   const missing = new Set(styles.declarations.flatMap(({ value }) => [...value.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)].map((match) => match[1]).filter((name) => !known(name))));
   const aliasesFrom = (name) => {
     const chain = [name];
@@ -8222,7 +8581,7 @@ function checkStyles(styles, layers, config, project) {
   const stats = { checked: 0, errors: 0, warnings: 0, allowed: 0 };
   const checkOne = (declaration) => {
     const { property, value, file, line, endLine, context } = declaration;
-    const path = (0, import_node_path4.relative)(config.root ?? process.cwd(), file).split(import_node_path4.sep).join("/");
+    const path = (0, import_node_path5.relative)(config.root ?? process.cwd(), file).split(import_node_path5.sep).join("/");
     const parsed = (0, import_postcss_value_parser2.default)(value);
     let checked = false;
     let worst;
@@ -8277,7 +8636,18 @@ function checkStyles(styles, layers, config, project) {
     };
     collect(parsed.nodes, false, true);
     for (const { name, hasFallback, whole } of references) {
-      if (known(name)) {
+      const only = names.has(name) && !resolver.declaration(name, base) ? themes.filter((theme) => layers.get(theme).has(name)) : [];
+      if (only.length && !hasFallback && !isThemed(declaration) && !isElsewhere(declaration) && !outside.has(name) && !/print/i.test(file.split(/[\\/]/).at(-1))) {
+        report(
+          UNKNOWN_TOKEN,
+          // Text with no color takes the one around it, which may be what's meant.
+          property === "color" ? "warning" : "error",
+          `var(${name})`,
+          `${name} is only set in ${either(only)}, so in ${base} ${property} gets no value from it.`,
+          {},
+          name
+        );
+      } else if (known(name)) {
         checked = true;
       } else if (!hasFallback) {
         const near = closest(name, names, tokenPrefix);
@@ -8302,8 +8672,9 @@ function checkStyles(styles, layers, config, project) {
         );
       }
     }
-    const setsToken = names.has(property) && (declaration.selectors.some((selector) => ROOT.test(selector) || themed.includes(normalize(selector))) || declaration.onlyCustom && declaration.sets.filter((name) => names.has(name)).length >= THEME_SIZE);
-    const namesTheme = property.startsWith("--") && /-(?:light|dark)(?:-|$)/.test(kebab(property));
+    const isDefinition = declaration.onlyCustom && declaration.selectors.length > 0 && declaration.selectors.every((selector) => ROOT.test(selector));
+    const setsToken = isDefinition || names.has(property) && (declaration.selectors.some((selector) => ROOT.test(selector) || isThemeSelector(selector)) || declaration.onlyCustom && declaration.sets.filter((name) => names.has(name)).length >= THEME_SIZE);
+    const namesTheme = property.startsWith("--") && /-(?:light|dark)(?:-|$)/.test(kebab2(property));
     const follows = isElsewhere(declaration) || isThemed(declaration) || isHandled(declaration);
     const pair = themes.length > 1 && !follows ? contrasts(declaration) : void 0;
     const isUnreadable = pair?.lost ? ` With ${pair.partner.property === "color" ? "the text" : "the background"} ${pair.partner.value}, its contrast in ${pair.lost.theme} is ${pair.lost.ratio.toFixed(2)}:1.` : "";
@@ -8318,17 +8689,20 @@ function checkStyles(styles, layers, config, project) {
         if (!isThemeableColor(written) && !NAMED_COLORS.has(written.toLowerCase()))
           return;
         const role = roleOfProperty(property);
-        const themed2 = themes.length > 1 ? themedFor(written, role) : tokensFor(written, role);
-        const copied = themed2.filter((name) => role && roleOfToken(name) === role);
+        const themed = themes.length > 1 ? themedFor(written, role) : tokensFor(written, role);
+        const copied = themed.filter((name) => role && roleOfToken(name) === role);
         const isExact = copied.length > 0 && !isNeutral(written) && !PURE.test(written);
-        if (!isUnreadable) {
-          if ((alphaOf(written) ?? 1) < 1 && (!isExact || isNeutral(written)))
+        const isCopy = !isExact && property !== "box-shadow" && !isNeutral(written) && !PURE.test(written) && !NAMED_COLORS.has(written.toLowerCase()) && tokensFor(written, role).length > 0;
+        const why = isUnreadable || isExact ? "" : evidence(declaration, written, role) || (isCopy ? " " : "");
+        if (!isUnreadable && !isCopy) {
+          const isLine = /^(?:border|outline)/.test(property) && isNeutral(written) && luminance(withoutAlpha(written)) === 0;
+          if ((alphaOf(written) ?? 1) < 1 && !isLine && !why && (!isExact || isNeutral(written)))
             return;
-          if (pair?.stays || !isExact && (themes.length < 2 || luminance(written) === void 0))
+          if (pair?.stays || !isExact && !why && !isLine && (themes.length < 2 || luminance(written) === void 0))
             return;
-          if (PLAIN.has(colorKey(written)) && !(property === "color" && isPlainText(written)))
+          if (PLAIN.has(colorKey(written)) && !why && !(property === "color" && isPlainText(written)))
             return;
-          if (!isExact && (showsOnBoth(written) || isBright(written)))
+          if (!isExact && !why && (showsOnBoth(written) || isBright(written)))
             return;
           if (apart.has(file) || said.get(whereOf(declaration))?.some(({ property: property2 }) => property2 === "color-scheme"))
             return;
@@ -8339,14 +8713,14 @@ function checkStyles(styles, layers, config, project) {
           if (/gradient\(/i.test(value))
             return;
         }
-        const any = (isExact ? copied : themed2.length ? themed2 : tokensFor(written, role)).slice(0, 3);
+        const any = (isExact ? copied : themed.length ? themed : tokensFor(written, role)).slice(0, 3);
         report(
           RAW_COLOR,
           // Two of the same color may be a coincidence when it's white, and hardly otherwise.
           isUnreadable || isExact ? "error" : "warning",
           written,
-          `${property} has the color ${written} written in, so it can't follow the theme or a change to the palette.${isUnreadable} ` + (any.length ? `The same color is ${either(any)}.` : colored(written).length ? `No ${role ? `${role} ` : ""}token that follows the theme has this color.${misfit(written, role)}` : `No token has this color.`),
-          { suggestions: any, ...!isUnreadable && !isExact && { maybe: true } }
+          `${property} has the color ${written} written in, so it can't follow the theme or a change to the palette.${isUnreadable}${why.trimEnd()} ` + (any.length ? `The same color is ${either(any)}.` : colored(written).length ? `No ${role ? `${role} ` : ""}token that follows the theme has this color.${misfit(written, role)}` : `No token has this color.`),
+          { suggestions: any, ...!isUnreadable && !isExact && !why && { maybe: true } }
         );
       };
       const walk = (nodes) => {
@@ -8369,37 +8743,56 @@ function checkStyles(styles, layers, config, project) {
         }
       };
       walk(parsed.nodes);
+      const switched = value.match(/light-dark\((?:[^()]|\([^()]*\))*\)/i)?.[0];
+      if (switched && themes.length > 1 && config.themes.some((theme) => isDark(theme)) && config.themes.some((theme) => !isDark(theme))) {
+        const role = roleOfProperty(property);
+        const picked = config.themes.map((theme) => ({ theme: theme.name, text: tidy(pickScheme(switched, isDark(theme))) }));
+        const same = [...names].filter((name) => picked.every(({ theme, text }) => tidy(resolver.declaration(name, theme)?.value ?? "") === text)).filter((name) => suits(name, role) >= 0 && name !== property && !stateOfToken(name) && !/-(?:code|placeholder|backdrop|skeleton)(?:-|$)/.test(name)).sort((a, b) => rank(b, role) - rank(a, role)).slice(0, 3);
+        if (same.length && new Set(picked.map(({ text }) => text)).size > 1) {
+          report(RAW_COLOR, "warning", switched, `${property} writes out what ${either(same)} is in each theme, so it won't change with it. Use the token.`, { suggestions: same });
+        }
+      }
       if (themes.length > 1) {
         const overlays = OVERLAY.test(property) || /gradient\(/.test(value);
         for (const { name, switches } of references) {
           if (switches)
             continue;
+          const both = name.match(/^(--.+?)(?:-on)?-(?:light|dark)$/)?.[1];
+          if (both && names.has(both) && names.has(name) && moves(both) && !moves(name) && both !== property && !namesTheme) {
+            const here = valuesOf(both);
+            if (Object.values(here).includes(resolver.resolve(name, base).value)) {
+              report(PRIMITIVE_COLOR, "warning", `var(${name})`, `${property} uses ${name}, which is for one theme, in all of them. ${both} is the same color there, and follows the theme.`, { suggestions: [both], values: valuesOf(name), chain: [name], maybe: true }, name);
+              continue;
+            }
+          }
           if (!isPrimitive(name) || moves(name))
             continue;
           const color = resolver.resolve(name, base).value;
           if (!isThemeableColor(color) || overlays && isShade(color))
             continue;
-          const hue = kebab(name).split("-").at(-1);
+          const hue = kebab2(name).split("-").at(-1);
           if (declaration.within.some((rule2) => new RegExp(`[.-]${hue}(?![a-z])`, "i").test(rule2)))
             continue;
           const role = roleOfProperty(property);
+          const why = isUnreadable ? "" : evidence(declaration, color, role);
           if (!isUnreadable) {
             if (isText(property, role) && colorKey(color) === colorKey("#ffffff"))
               continue;
-            if (pair?.stays || showsOnBoth(color) || isBright(color))
+            if (pair?.stays || !why && (showsOnBoth(color) || isBright(color)))
               continue;
             if ([property, name, ...declaration.within].some((of) => FIXED.test(of)))
               continue;
             if (/color-mix\(|\bfrom\s/i.test(value) || declaration.siblings.some(isFaint))
               continue;
           }
-          const themed2 = themedFor(color, role).filter((token) => token !== name).slice(0, 3);
-          report(PRIMITIVE_COLOR, isUnreadable ? "error" : "warning", `var(${name})`, `${property} uses ${name} directly. It is ${color} in every theme, so this can't follow the theme.${isUnreadable}` + (themed2.length ? ` Did you mean ${either(themed2)}?` : misfit(color, role)), { suggestions: themed2, values: valuesOf(name), chain: [name], ...!isUnreadable && { maybe: true } }, name);
+          const themed = themedFor(color, role).filter((token) => token !== name).slice(0, 3);
+          report(PRIMITIVE_COLOR, isUnreadable ? "error" : "warning", `var(${name})`, `${property} uses ${name} directly. It is ${color} in every theme, so this can't follow the theme.${isUnreadable}${why}` + (themed.length ? ` Did you mean ${either(themed)}?` : misfit(color, role)), { suggestions: themed, values: valuesOf(name), chain: [name], ...!isUnreadable && !why && { maybe: true } }, name);
         }
       }
     }
     const expected = scalesOf(property).filter((scale) => scales.isScale(scale));
-    if (expected.length && !declaration.disabled && !context.some((rule2) => /prefers-reduced-motion/.test(rule2))) {
+    const isOnScale = scalesOf(property).length > 0 && references.some(({ name, whole }) => whole && aliasesFrom(name).some((step) => scales.of(step).length));
+    if ((expected.length || isOnScale) && !declaration.disabled && !context.some((rule2) => /prefers-reduced-motion/.test(rule2))) {
       for (const { name, whole } of references) {
         if (!whole)
           continue;
@@ -8419,8 +8812,8 @@ function checkStyles(styles, layers, config, project) {
           // With no token of the right kind to use, it may be the size of the other thing that's meant.
           same.length ? "error" : "warning",
           `var(${name})`,
-          `${property} uses ${name}, which is a ${either(on.map((scale) => SCALE_LABEL[scale]))} token` + (chain.length > 1 ? ` (${chain.join(" → ")})` : "") + `. The value may look right today, but changing that scale would change this too. ` + (same.length ? `The ${SCALE_LABEL[expected[0]]} token with the same value is ${either(same)}.` : `Use a ${either(expected.map((scale) => SCALE_LABEL[scale]))} token.`),
-          { suggestions: same, chain },
+          `${property} uses ${name}, which is a ${either(on.map((scale) => SCALE_LABEL[scale]))} token` + (chain.length > 1 ? ` (${chain.join(" → ")})` : "") + `. The value may look right today, but changing that scale would change this too. ` + (same.length ? `The ${SCALE_LABEL[expected[0]]} token with the same value is ${either(same)}.` : expected.length ? `Use a ${either(expected.map((scale) => SCALE_LABEL[scale]))} token.` : `There are no ${either(scalesOf(property).map((scale) => SCALE_LABEL[scale]))} tokens to use.`),
+          { suggestions: same, chain, ...expected.length === 0 && { maybe: true } },
           name
         );
       }
@@ -8455,7 +8848,7 @@ function checkStyles(styles, layers, config, project) {
       if (habits.get(first).tokens === 0 && habits.get(first).written >= ENOUGH)
         return;
       const forThis = (name) => {
-        const [heading] = kebab(name).match(/(?<=-)h[1-6]$/) ?? [];
+        const [heading] = kebab2(name).match(/(?<=-)h[1-6]$/) ?? [];
         return !heading || declaration.within.some((rule2) => new RegExp(`\\b${heading}\\b`).test(rule2));
       };
       const same = fits.flatMap((scale) => scales.matching(scale, written).map((token) => token.name)).filter(forThis);
@@ -8533,6 +8926,375 @@ function distance(a, b) {
   return row[b.length];
 }
 
+// packages/core/dist/rules/contrast.js
+var import_node_path6 = require("node:path");
+var THEME_CONTRAST = "theme-contrast";
+var READABLE2 = 3;
+var LEGIBLE2 = 4.5;
+var STATE2 = /::?[\w-]+(?:\([^()]*\))?$|\[[^\]]*\]$|\.[\w-]+$/;
+var EXEMPT = /disabled|placeholder|::(?!part|slotted)|:not\(/i;
+var COLOR_CLASS2 = /\.(?:has-)?(?:text|color|is|bg|fg|tone)-[\w-]+$/i;
+function split(selector) {
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  for (let at2 = 0; at2 <= selector.length; at2++) {
+    const char = selector[at2];
+    if (char === "(" || char === "[")
+      depth++;
+    else if (char === ")" || char === "]")
+      depth--;
+    else if (at2 === selector.length || char === "," && depth === 0) {
+      parts.push(selector.slice(start, at2).trim());
+      start = at2 + 1;
+    }
+  }
+  return parts.filter(Boolean);
+}
+function fullSelectors(within) {
+  return within.reduce((outer, rule2) => {
+    const own = split(rule2);
+    if (outer.length === 0)
+      return own;
+    return outer.flatMap((parent) => own.map((child) => child.includes("&") ? child.replaceAll("&", parent) : `${parent} ${child}`));
+  }, []);
+}
+function checkThemeContrast(styles, layers, config) {
+  if (config.themes.length < 2)
+    return [];
+  const base = config.themes[0].name;
+  const themes = config.themes.map(({ name }) => name);
+  const resolver = new ThemeResolver(layers, base);
+  const tokens = new Set([...layers.values()].flatMap((layer) => [...layer.keys()]));
+  const { isElsewhere, isThemeSelector, themesOf, bareSelector } = themesIn(config);
+  const isThemeRoot = (within) => fullSelectors(within).every((selector) => ROOT.test(selector) || isThemeSelector(selector) || ROOT.test(bareSelector(selector) || ":root"));
+  const locals = /* @__PURE__ */ new Map();
+  const ambiguous = /* @__PURE__ */ new Set();
+  const places = /* @__PURE__ */ new Map();
+  for (const declaration of [...styles.alongside, ...styles.declarations]) {
+    const { property, value, file, within, context } = declaration;
+    if (!property.startsWith("--"))
+      continue;
+    if (tokens.has(property)) {
+      if (within.length && !isThemeRoot(within))
+        ambiguous.add(property);
+      continue;
+    }
+    const place = [file, ...within.map(bareSelector).filter(Boolean)].join(" | ");
+    const where = themesOf(declaration);
+    if (!where || isElsewhere(declaration) || context.some((rule2) => /^(?:media|container)/.test(rule2) && !/prefers-color-scheme/.test(rule2))) {
+      ambiguous.add(property);
+      continue;
+    }
+    if ((places.get(property) ?? place) !== place)
+      ambiguous.add(property);
+    places.set(property, place);
+    if (!locals.has(property))
+      locals.set(property, /* @__PURE__ */ new Map());
+    for (const theme of where)
+      locals.get(property).set(theme, value);
+  }
+  let inDoubt = false;
+  const fill = (value, theme, depth = 0) => {
+    let unknown = depth > 6;
+    const filled = value.replace(/var\(\s*(--[\w-]+)\s*(,(?:[^()]|\([^()]*\))*)?\)/g, (whole, name, fallback) => {
+      if (tokens.has(name)) {
+        if (ambiguous.has(name))
+          inDoubt = true;
+        return whole;
+      }
+      const own = !ambiguous.has(name) ? locals.get(name)?.get(theme) ?? locals.get(name)?.get(base) : void 0;
+      if (own !== void 0) {
+        const inner = fill(own, theme, depth + 1);
+        if (inner === void 0)
+          unknown = true;
+        return inner ?? whole;
+      }
+      if (ambiguous.has(name) || styles.declared.has(name) || !fallback || [...styles.prefixes].some((prefix) => name.startsWith(prefix))) {
+        unknown = true;
+        return whole;
+      }
+      return fallback.slice(1).trim();
+    });
+    return unknown ? void 0 : filled;
+  };
+  const lightness = (value, theme) => {
+    const filled = fill(value, theme);
+    return filled === void 0 ? void 0 : luminance(resolver.resolveValue(filled, theme).value);
+  };
+  const elements = /* @__PURE__ */ new Map();
+  const order = [];
+  for (const declaration of styles.declarations) {
+    const side = declaration.property === "color" ? "color" : /^background(?:-color)?$/.test(declaration.property) ? "background" : void 0;
+    if (!side || declaration.within.length === 0 || isElsewhere(declaration))
+      continue;
+    if (declaration.context.some((rule2) => !/^(?:layer|supports|mixin|media \(prefers-color-scheme|scope)/.test(rule2)))
+      continue;
+    const where = themesOf(declaration);
+    for (const full of fullSelectors(declaration.within)) {
+      const selector = bareSelector(full);
+      const key2 = `${declaration.file} | ${selector}`;
+      if (!elements.has(key2))
+        elements.set(key2, { selector, color: /* @__PURE__ */ new Map(), background: /* @__PURE__ */ new Map() });
+      order.push({ element: elements.get(key2), side, declaration, where: where ?? [], rank: where?.length === themes.length ? 0 : 1 });
+      if (!where)
+        for (const theme of themes)
+          order.push({ element: elements.get(key2), side, declaration: { ...declaration, value: "" }, where: [theme], rank: 2 });
+    }
+  }
+  for (const { element, side, declaration, where } of order.sort((a, b) => a.rank - b.rank)) {
+    for (const theme of where)
+      element[side].set(theme, { value: declaration.value, declaration });
+  }
+  const lineage = (file, selector) => {
+    const found = [];
+    for (let at2 = selector; at2; ) {
+      const element = elements.get(`${file} | ${at2}`);
+      if (element)
+        found.push(element);
+      const cut = at2.replace(STATE2, "");
+      if (cut === at2 || /[\s>+~]$/.test(cut))
+        break;
+      at2 = cut;
+    }
+    return found;
+  };
+  const ALSO = /^(?:color|border|outline|box-shadow|opacity|text-decoration|transform|filter|font-weight|fill|stroke|translate|scale|--)/;
+  const hexOf = (value, theme) => {
+    const filled = value === void 0 ? void 0 : fill(value, theme);
+    const resolved2 = filled === void 0 ? void 0 : resolver.resolveValue(filled, theme).value;
+    return resolved2 !== void 0 && luminance(resolved2) !== void 0 ? colorKey(resolved2) : void 0;
+  };
+  const colored = /* @__PURE__ */ new Map();
+  for (const [key2, { selector, color, background }] of elements) {
+    if (!color.size && !background.size)
+      continue;
+    for (const [name] of (selector.split(/[\s>+~]+/).at(-1) ?? "").matchAll(/\.[\w-]+/g)) {
+      colored.set(name, (colored.get(name) ?? /* @__PURE__ */ new Set()).add(key2));
+    }
+  }
+  const isSetElsewhere = (key2, element, file) => {
+    const own = /* @__PURE__ */ new Set([key2, ...lineage(file, element.selector).map(({ selector }) => `${file} | ${selector}`)]);
+    const names = [...(element.selector.split(/[\s>+~]+/).at(-1) ?? "").matchAll(/\.[\w-]+/g)].map(([name]) => name);
+    return names.some((name) => [...colored.get(name) ?? []].some((other) => {
+      if (own.has(other))
+        return false;
+      const last = other.split(" | ")[1].split(/[\s>+~]+/).at(-1);
+      const states = last.match(/::?[\w-]+|\[[^\]]*\]/g) ?? [];
+      const kinds = last.match(/\.[\w-]+/g) ?? [];
+      return names.every((each) => last.includes(each)) && kinds.length === names.length && states.every((state) => element.selector.includes(state));
+    }));
+  };
+  const surfaces = [...tokens].filter((name) => {
+    if (roleOfToken(name) !== "background" || stateOfToken(name))
+      return false;
+    const all = config.themes.map((theme) => ({ dark: isDark(theme), light: luminance(resolver.resolve(name, theme.name).value) }));
+    return all.every(({ dark, light }) => light !== void 0 && (dark ? light <= 0.05 : light >= 0.85));
+  });
+  const findings = [];
+  const seen = /* @__PURE__ */ new Set();
+  const onPages = (element, file, all) => {
+    const own = element.color.get(base);
+    if (surfaces.length < 2 || !own || all.some(({ background }) => background.size) || seen.has(`${file}:${own.declaration.line}`))
+      return;
+    if (/-(?:on|invert|inverse|contrast)(?=[-,)\s])|-invert-/.test(own.value) || COLOR_CLASS2.test(element.selector) || file.endsWith(".html"))
+      return;
+    if (own.declaration.disabled || own.declaration.siblings.some(({ property: property2 }) => /^background/.test(property2)))
+      return;
+    const inTheme = themes.map((theme) => {
+      const text = element.color.get(theme);
+      const light = text && lightness(text.value, theme);
+      const ratios = light === void 0 ? [] : surfaces.map((name) => contrast(light, luminance(resolver.resolve(name, theme).value)));
+      return { theme, ratios };
+    });
+    if (inTheme.some(({ ratios }) => ratios.length === 0))
+      return;
+    const value = resolver.resolveValue(fill(own.value, base) ?? own.value, base).value;
+    const inBase = inTheme[0];
+    const lost = inTheme.slice(1).find(({ ratios }) => Math.max(...ratios) < READABLE2);
+    const depth = luminance(value) ?? 0;
+    if (!lost || Math.min(...inBase.ratios) < LEGIBLE2 || isNeutral(value) || depth < 0.03 || depth > 0.9)
+      return;
+    seen.add(`${file}:${own.declaration.line}`);
+    const { property, line, endLine } = own.declaration;
+    findings.push({
+      rule: THEME_CONTRAST,
+      severity: "warning",
+      property,
+      value: own.value,
+      message: `${element.selector} has ${own.value} text, which is ${Math.min(...inBase.ratios).toFixed(2)}:1 or more on every surface in ${base} and ${Math.max(...lost.ratios).toFixed(2)}:1 at most in ${lost.theme}, where it can't be read unless it's on something else.`,
+      file,
+      line,
+      endLine,
+      cause: `${THEME_CONTRAST} ${own.value}`,
+      values: {},
+      chain: [],
+      suggestions: [],
+      pairedWith: [],
+      restated: []
+    });
+  };
+  for (const [key2, element] of elements) {
+    const file = key2.split(" | ")[0];
+    if (EXEMPT.test(element.selector))
+      continue;
+    const all = lineage(file, element.selector);
+    if (all.length > 1 && /:hover$|:active$|[.-](?:active|selected|hover|is-[\w-]+)$|\[aria-(?:selected|pressed|current|checked)[^\]]*\]$/.test(element.selector)) {
+      const rest = all[1];
+      const isSame = (theme) => {
+        const [one, two] = [element.background.get(theme), rest.background.get(theme)].map((found) => hexOf(found?.value, theme));
+        return one === void 0 || two === void 0 ? void 0 : one === two;
+      };
+      const same = themes.map((theme) => ({ theme, is: isSame(theme) }));
+      const gone = same.filter(({ is }) => is).map(({ theme }) => theme);
+      const own2 = element.background.get(gone[0] ?? base)?.declaration;
+      const also = own2?.siblings.some(({ property: property2 }) => ALSO.test(property2));
+      if (own2 && !also && gone.length && gone.length < themes.length && same.every(({ is }) => is !== void 0) && !own2.disabled && !seen.has(`${file}:${own2.line}`)) {
+        seen.add(`${file}:${own2.line}`);
+        findings.push({
+          rule: THEME_CONTRAST,
+          severity: "warning",
+          property: own2.property,
+          value: own2.value,
+          message: `${element.selector} has the background ${rest.selector} already has in ${gone.join(" and ")}, so the state can't be seen there.`,
+          file,
+          line: own2.line,
+          endLine: own2.endLine,
+          cause: `${THEME_CONTRAST} ${file}:${own2.line}`,
+          values: {},
+          chain: [],
+          suggestions: [],
+          pairedWith: [],
+          restated: []
+        });
+      }
+    }
+    inDoubt = false;
+    const side = (which, theme) => all.map((each) => each[which].get(theme)).find(Boolean);
+    const ratios = themes.map((theme) => {
+      const [text, surface] = [side("color", theme), side("background", theme)];
+      const [a, b] = [text && lightness(text.value, theme), surface && lightness(surface.value, theme)];
+      return { theme, text, surface, ratio: a === void 0 || b === void 0 ? NaN : contrast(a, b) };
+    });
+    if (ratios.some(({ ratio }) => Number.isNaN(ratio))) {
+      onPages(element, file, all);
+      continue;
+    }
+    const lost = [...ratios].sort((a, b) => a.ratio - b.ratio)[0];
+    const best = [...ratios].sort((a, b) => b.ratio - a.ratio)[0];
+    if (lost.theme === base || lost.ratio >= READABLE2 || best.ratio < LEGIBLE2)
+      continue;
+    const own = (element.color.get(lost.theme) ?? element.background.get(lost.theme)).declaration;
+    const { property, value, line, endLine } = own;
+    if (seen.has(`${file}:${line}`))
+      continue;
+    const path = (0, import_node_path6.relative)(config.root ?? process.cwd(), file).split(import_node_path6.sep).join("/");
+    if (own.disabled || isAllowed(config.allow ?? [], { rule: THEME_CONTRAST, file: path, value }))
+      continue;
+    seen.add(`${file}:${line}`);
+    const together = element.color.has(lost.theme) && element.background.has(lost.theme);
+    findings.push({
+      rule: THEME_CONTRAST,
+      severity: together && !inDoubt && !isSetElsewhere(key2, element, file) ? "error" : "warning",
+      property,
+      value,
+      message: `${element.selector} has ${lost.text.value} text on ${lost.surface.value}, which is ${best.ratio.toFixed(2)}:1 in ${best.theme} and ${lost.ratio.toFixed(2)}:1 in ${lost.theme}, where it can't be read.` + (together ? "" : ` One of the two comes from ${all.at(-1).selector}.`),
+      file,
+      line,
+      endLine,
+      cause: `${THEME_CONTRAST} ${file}:${line}`,
+      values: Object.fromEntries(ratios.map(({ theme, ratio }) => [theme, `${ratio.toFixed(2)}:1`])),
+      chain: [],
+      suggestions: [],
+      pairedWith: [lost.text.value, lost.surface.value],
+      restated: []
+    });
+  }
+  return findings;
+}
+
+// packages/core/dist/rules/invalid-color.js
+var import_node_path7 = require("node:path");
+var INVALID_COLOR = "invalid-color";
+var COLOR_PROPERTY2 = /^(?:color|background-color|border(?:-\w+)*-color|outline-color|fill|stroke|caret-color|accent-color|text-decoration-color)$/;
+function checkInvalidColors(styles, layers, config) {
+  const resolver = new ThemeResolver(layers, config.themes[0].name);
+  const { isThemed } = themesIn(config);
+  const found = [];
+  for (const declaration of [...styles.declarations, ...styles.alongside]) {
+    const { property, value } = declaration;
+    const bare = value.match(/^([\da-f]{6}|[\da-f]{8})$/i)?.[1];
+    if (COLOR_PROPERTY2.test(property) && bare && /\d/.test(bare)) {
+      found.push({ declaration, written: bare, suggestion: `#${bare}`, message: `${property} is ${bare}, which isn't a color without its #, so the browser ignores it. Write #${bare}.` });
+    }
+    const quoted = value.match(/^(['"])([a-z]+)\1$/i);
+    if (COLOR_PROPERTY2.test(property) && quoted) {
+      found.push({ declaration, written: value, suggestion: quoted[2], message: `${property} is ${value}, which is text and not a color, so the browser ignores it. Write ${quoted[2]} without quotes.` });
+    }
+    const slashed = value.match(/(#[\da-f]{3,8})\s*\/\s*[\d.]+%?(?=\s*[,)]|$)/i);
+    if (slashed && (COLOR_PROPERTY2.test(property) || property.startsWith("--"))) {
+      found.push({ declaration, written: slashed[0], message: `${property} has ${slashed[0]}, which isn't a color: opacity can't follow a hex with a slash, so the browser ignores it. Write it in rgb(), or add the opacity to the hex.` });
+    }
+    const inner = value.match(/\b(?:rgb|hsl)a?\(\s*var\(\s*(--[\w-]+)\s*\)/i);
+    const color = inner && resolver.declaration(inner[1], config.themes[0].name) && resolver.resolve(inner[1], config.themes[0].name).value;
+    const isLocal = inner && styles.declarations.some((each) => each.property === inner[1] && !each.selectors.some((selector) => ROOT.test(selector)));
+    if (inner && color && !isLocal && isThemeableColor(color)) {
+      found.push({ declaration, written: value, message: `${property} puts ${inner[1]} inside ${inner[0].match(/^\w+/)[0]}(), which takes numbers, and it is ${color}, so the browser ignores it. Use color-mix(), or a token with the channels.` });
+    }
+    const bar = property === "scrollbar-color" && value.match(/^var\(\s*(--[\w-]*track[\w-]*).*?\)\s+var\(\s*(--[\w-]*thumb[\w-]*)/i);
+    if (bar) {
+      found.push({ declaration, written: value, message: `scrollbar-color takes the thumb and then the track, and this gives it ${bar[1]} and then ${bar[2]}, so each has the other's color.` });
+    }
+    if (!COLOR_PROPERTY2.test(property) && !/^(?:background|border|outline|box-shadow)|^--/.test(property))
+      continue;
+    const call = value.match(/\b(?:rgb|hsl)a?\(\s*([^(),/]+)\)/i);
+    const parts = call?.[1].trim().split(/\s+/);
+    if (parts?.length === 4 && parts.every((part) => /^[-+.\d]+(?:deg|%|turn|rad)?$/.test(part))) {
+      const right = `${call[0].slice(0, call[0].indexOf("(") + 1)}${parts.slice(0, 3).join(" ")} / ${parts[3]})`;
+      found.push({ declaration, written: call[0], suggestion: right, message: `${property} has ${call[0]}, which isn't a color: opacity needs a slash before it, so the browser ignores it. Write ${right}.` });
+    }
+  }
+  const schemes = [...styles.declarations, ...styles.alongside].filter(({ property }) => property === "color-scheme");
+  const onPage = schemes.filter(({ selectors, context }) => context.length === 0 && selectors.some((selector) => /^(?::root|html|body)$/.test(selector.trim())));
+  const isTwo = new Set(config.themes.map(({ name, scheme }) => scheme ?? (/dark/i.test(name) ? "dark" : "light"))).size > 1;
+  if (isTwo && onPage.length === 1 && !schemes.some(isThemed) && schemes.length === 1 && /^(?:only )?(?:dark|light)$/.test(onPage[0].value)) {
+    const [declaration] = onPage;
+    found.push({
+      declaration,
+      written: declaration.value,
+      message: `color-scheme is ${declaration.value} in every theme, so scrollbars, form controls and light-dark() don't follow the others.`
+    });
+  }
+  const seen = /* @__PURE__ */ new Set();
+  return found.flatMap(({ declaration, written, message, suggestion }) => {
+    const { property, file, line, endLine } = declaration;
+    const key2 = `${file}:${line}:${property}`;
+    const path = (0, import_node_path7.relative)(config.root ?? process.cwd(), file).split(import_node_path7.sep).join("/");
+    if (seen.has(key2) || /[\\/]node_modules[\\/]/.test(file))
+      return [];
+    seen.add(key2);
+    if (isAllowed(config.allow ?? [], { rule: INVALID_COLOR, file: path, value: written }))
+      return [];
+    return [
+      {
+        rule: INVALID_COLOR,
+        severity: property === "color-scheme" ? "warning" : "error",
+        property,
+        value: written,
+        message,
+        file,
+        line,
+        endLine,
+        values: {},
+        chain: [],
+        suggestions: suggestion ? [suggestion] : [],
+        pairedWith: [],
+        restated: []
+      }
+    ];
+  });
+}
+
 // packages/core/dist/rules/theme-collapse.js
 var THEME_COLLAPSE = "theme-collapse";
 var BACKGROUND = /^(--.+?)-(?:background|bg|surface)(?:-color)?(?:-(?:rest|(hover|active|pressed|selected|checked|focus)))?$/;
@@ -8545,7 +9307,7 @@ function checkThemeCollapse(layers, config) {
     if (config.include?.length ? !matchesAny(name, config.include) : !written.includes("var(") || isPackage(file)) {
       return [];
     }
-    const match = kebab(name).match(BACKGROUND);
+    const match = kebab2(name).match(BACKGROUND);
     if (!match || !isThemeableColor(resolver.resolve(name, base.name).value))
       return [];
     return [{ name, stem: match[1], state: match[2] }];
@@ -8600,11 +9362,74 @@ function checkThemeCollapse(layers, config) {
   });
 }
 
+// packages/core/dist/rules/stale-twin.js
+var STALE_TWIN = "stale-twin";
+var CHANNELS = /^(\d{1,3})(?:\s*,\s*|\s+)(\d{1,3})(?:\s*,\s*|\s+)(\d{1,3})$/;
+function differs(name, color, written, value, where) {
+  const channels = written.match(CHANNELS);
+  if (!channels || !isThemeableColor(value) || !/^\d+ \d+ \d+$/.test(colorKey(value)))
+    return void 0;
+  if (colorKey(`rgb(${channels.slice(1).join(", ")})`) === colorKey(value))
+    return void 0;
+  const right = colorKey(value).split(" ").join(", ");
+  return {
+    right,
+    message: `${name} is ${written}${where}, and ${color} is ${value} there, which is ${right}. Whatever is made from the channels is another color. Change one of them, or make one from the other.`
+  };
+}
+var twinOf = (name) => name.match(/^(--.+)-(?:rgb|channels)$/)?.[1];
+function checkStaleTwins(layers, config, rules = []) {
+  const base = config.themes[0].name;
+  const resolver = new ThemeResolver(layers, base);
+  const findings = [];
+  const seen = /* @__PURE__ */ new Set();
+  const report = (name, color, { file, line, endLine }, found, values) => {
+    if (!found || seen.has(`${file}:${line}`))
+      return;
+    if (config.include?.length ? !matchesAny(name, config.include) : isPackage(file))
+      return;
+    if (isAllowed(config.allow ?? [], { rule: STALE_TWIN, name }))
+      return;
+    seen.add(`${file}:${line}`);
+    findings.push({
+      rule: STALE_TWIN,
+      severity: "error",
+      property: name,
+      message: found.message,
+      file,
+      line,
+      endLine,
+      values,
+      chain: [name],
+      suggestions: [found.right],
+      pairedWith: [color],
+      restated: []
+    });
+  };
+  for (const { name: theme } of config.themes) {
+    for (const [name, declaration] of layers.get(theme)) {
+      const color = twinOf(name);
+      if (!color || !resolver.declaration(color, theme))
+        continue;
+      const found = differs(name, color, resolver.resolve(name, theme).value, resolver.resolve(color, theme).value, ` in ${theme}`);
+      const values = Object.fromEntries(config.themes.map((each) => [each.name, resolver.resolve(name, each.name).value]));
+      report(name, color, declaration, found, values);
+    }
+  }
+  for (const declaration of rules) {
+    const color = twinOf(declaration.property);
+    const other = color && declaration.siblings.filter(({ property }) => property === color).at(-1);
+    if (color && other)
+      report(declaration.property, color, declaration, differs(declaration.property, color, declaration.value, other.value, ""), {});
+  }
+  return findings;
+}
+
 // packages/core/dist/pairs.js
 var FOREGROUND = "text-color|text|foreground-color|foreground|fg-color|fg|label|icon|on|(?<!(?:background|bg|border|outline|shadow|ring|text|foreground|fg|icon|label|surface|fill|link)-)color";
 var BACKGROUND2 = "background-color|bg-color|background|bg|surface|fill";
-var STATE2 = "rest|hover|active|pressed|focus|selected|disabled|loud|normal|quiet";
-var ROLE = new RegExp(`^(--(?:.+-)?)(?:(${FOREGROUND})|(${BACKGROUND2}))(?:-(${STATE2}))?$`);
+var STATE3 = "rest|hover|active|pressed|focus|selected|disabled|loud|normal|quiet";
+var ROLE = new RegExp(`^(--(?:.+-)?)(?:(${FOREGROUND})|(${BACKGROUND2}))(?:-(${STATE3}))?$`);
 function findPairs(names, configured = []) {
   const all = [...names];
   const backgroundsOf = /* @__PURE__ */ new Map();
@@ -8634,7 +9459,7 @@ function findPairs(names, configured = []) {
   }
   const stems = /* @__PURE__ */ new Map();
   for (const name of all) {
-    const role = kebab(name).match(ROLE);
+    const role = kebab2(name).match(ROLE);
     if (!role)
       continue;
     const [, stem, foreground, , written = ""] = role;
@@ -8676,8 +9501,8 @@ function findPairs(names, configured = []) {
 
 // packages/core/dist/rules/theme-static.js
 var THEME_STATIC = "theme-static-color";
-var READABLE2 = 3;
-var LEGIBLE2 = 4.5;
+var READABLE3 = 3;
+var LEGIBLE3 = 4.5;
 var roleByEnding = (name) => name.endsWith("-color") ? "text" : name.endsWith("-base") ? "background" : void 0;
 var PALE2 = 0.7;
 var DEEP2 = 0.1;
@@ -8727,6 +9552,27 @@ function checkThemeStatic(layers, config) {
     for (const name of layer.keys())
       names.add(name);
   const hues = findHues(names);
+  const families = /* @__PURE__ */ new Map();
+  const familyOf = (name) => kebab2(name).split("-").slice(0, 5).join("-");
+  for (const { name: theme } of others) {
+    for (const [name, own] of layers.get(theme)) {
+      if (own !== layers.get(base.name).get(name))
+        families.set(familyOf(name), (families.get(familyOf(name)) ?? 0) + 1);
+    }
+  }
+  const isForgotten = (name) => {
+    const role = roleOfToken(name);
+    if (role !== "text" && role !== "background")
+      return false;
+    if (isPaletteColor(name, hues, config.palette) || /(?:^|-)(?:on|inverse|inverted|contrast|brand|light|lighter|lightest|dark|darker|darkest)(?:-|$)/.test(kebab2(name)))
+      return false;
+    if (others.some((theme) => layers.get(theme.name).has(name)))
+      return false;
+    if ((families.get(familyOf(name)) ?? 0) < 3)
+      return false;
+    const value = resolver.resolve(name, base.name).value;
+    return isThemeableColor(value) && (role === "background" ? isPageLike(value) && luminance(value) !== void 0 : isTextLike(value));
+  };
   const isCandidate = (name) => {
     const declaration = resolver.declaration(name, base.name);
     if (!declaration)
@@ -8735,9 +9581,11 @@ function checkThemeStatic(layers, config) {
       return matchesAny(name, config.include);
     if (isPackage(declaration.file))
       return false;
-    if (/-(?:light|dark|static)(?:-|$)/.test(kebab(name)))
+    if (/-(?:light|dark|static)(?:-|$)/.test(kebab2(name)))
       return false;
-    return declaration.value.includes("var(") && !isPaletteStep(name, declaration.value, hues);
+    if (!declaration.value.includes("var("))
+      return isForgotten(name);
+    return !isPaletteStep(name, declaration.value, hues);
   };
   const resolved2 = /* @__PURE__ */ new Map();
   const valuesOf = (name) => {
@@ -8783,7 +9631,7 @@ function checkThemeStatic(layers, config) {
     const back = luminance(valuesOf(background)[base.name]);
     if (front === void 0 || back === void 0)
       return false;
-    return contrast(front, back) >= READABLE2 && front > back === !isDark(base);
+    return contrast(front, back) >= READABLE3 && front > back === !isDark(base);
   };
   const pairing = (name) => {
     const isColor = (partner) => isThemeableColor(valuesOf(partner)[base.name]);
@@ -8799,11 +9647,11 @@ function checkThemeStatic(layers, config) {
       return { other, theme, ratio };
     }));
     const ratios = ratiosOn(moving);
-    const readable = moving.length > 0 && moving.length === backgrounds.length && ratios.every(({ ratio }) => ratio !== void 0 && ratio >= LEGIBLE2);
+    const readable = moving.length > 0 && moving.length === backgrounds.length && ratios.every(({ ratio }) => ratio !== void 0 && ratio >= LEGIBLE3);
     const all = [...ratios, ...ratiosOn(foregrounds.filter((foreground) => !isStaticColor(foreground)))];
     const lost = all.filter(({ other, theme, ratio }) => {
       const inBase = all.find((entry) => entry.other === other && entry.theme === base.name).ratio;
-      return theme !== base.name && ratio !== void 0 && ratio < LEGIBLE2 && inBase !== void 0 && inBase >= LEGIBLE2;
+      return theme !== base.name && ratio !== void 0 && ratio < LEGIBLE3 && inBase !== void 0 && inBase >= LEGIBLE3;
     }).sort((a, b) => a.ratio - b.ratio)[0];
     const isPair = partners.length > 0 && partners.every(isStaticColor);
     const isOnFill = isPair && !(backgrounds.length ? backgrounds : [name]).some((background) => isPageLike(valuesOf(background)[base.name]));
@@ -8853,7 +9701,7 @@ function checkThemeStatic(layers, config) {
       consistent++;
       continue;
     }
-    const role = roleOfToken(name) ?? roleByEnding(kebab(name));
+    const role = roleOfToken(name) ?? roleByEnding(kebab2(name));
     const isSurface = role === "background" && luminance(baseValue) !== void 0 && isPageLike(baseValue);
     const isRestated = restatedSteps.length > 0;
     if (isRestated)
@@ -8861,7 +9709,7 @@ function checkThemeStatic(layers, config) {
     if (!lost) {
       if (isRestated && (!isSurface || pairedWith.length > 0))
         continue;
-      if (isTranslucent(baseValue) || FIXED2.test(kebab(name)) || isFixed(name, baseValue))
+      if (isTranslucent(baseValue) || FIXED2.test(kebab2(name)) || isFixed(name, baseValue))
         continue;
       const isMid = showsOnBoth(baseValue);
       if (!isPair && (isBright(baseValue) || isMid && !isNeutral(baseValue)))
@@ -8870,7 +9718,8 @@ function checkThemeStatic(layers, config) {
         continue;
     }
     const declaration = resolver.declaration(name, base.name);
-    const isProven = !!lost || !isRestated && (isSurface || role === "text" && isTextLike(baseValue));
+    const forgotten = !declaration.value.includes("var(") && !config.include?.length;
+    const isProven = !!lost || !forgotten && (!isRestated && (isSurface || role === "text" && isTextLike(baseValue)));
     const chain = [name, ...resolver.resolve(name, base.name).chain.filter((step) => step !== name)];
     const state = stateOfToken(name);
     const rank = (token) => suits(token, role, state) * 2 + Number(token.includes("semantic"));
@@ -8885,10 +9734,11 @@ function checkThemeStatic(layers, config) {
       rule: THEME_STATIC,
       severity: isProven ? "error" : "warning",
       property: name,
-      message: isRestated && !lost ? `${name} is ${baseValue} in every theme, because ${setAgain === name ? "it" : setAgain} is set again in ${otherNames} and comes to the same value. That may be a decision, but it leaves a light surface there. If it is one, add ${setAgain} to "allow" with a reason; if not, give it its own value there.` : `${name} is ${baseValue} in every theme. Its chain (${chain.join(" → ")}) never reaches a token that ${otherNames} overrides, so it can't follow the theme.` + (lost ? ` ${pairs.foregroundsOn(name).includes(lost.other) ? "With" : "On"} ${lost.other} its contrast in ${lost.theme} is ${lost.ratio.toFixed(2)}:1.` : "") + (suggestions.length ? ` Did you mean ${suggestions.join(" or ")}?` : "") + (pairedWith.length ? ` ${pairedWith.join(", ")} is static with it, so move them together.` : ""),
+      message: isRestated && !lost ? `${name} is ${baseValue} in every theme, because ${setAgain === name ? "it" : setAgain} is set again in ${otherNames} and comes to the same value. That may be a decision, but it leaves a light surface there. If it is one, add ${setAgain} to "allow" with a reason; if not, give it its own value there.` : forgotten && !lost ? `${name} is ${baseValue} in every theme. ${otherNames} sets ${families.get(familyOf(name))} tokens like it and not this one, so it leaves ${role === "text" ? "text" : "a surface"} made for ${base.name} there.` : `${name} is ${baseValue} in every theme. Its chain (${chain.join(" → ")}) never reaches a token that ${otherNames} overrides, so it can't follow the theme.` + (lost ? ` ${pairs.foregroundsOn(name).includes(lost.other) ? "With" : "On"} ${lost.other} its contrast in ${lost.theme} is ${lost.ratio.toFixed(2)}:1.` : "") + (suggestions.length ? ` Did you mean ${suggestions.join(" or ")}?` : "") + (pairedWith.length ? ` ${pairedWith.join(", ")} is static with it, so move them together.` : ""),
       file: declaration.file,
       line: declaration.line,
       endLine: declaration.endLine,
+      cause: forgotten && !lost ? `${THEME_STATIC} forgotten` : void 0,
       values,
       chain,
       suggestions,
@@ -8906,281 +9756,8 @@ function checkThemeStatic(layers, config) {
   return { findings, stats: { checked, themeAware, consistent, restated, allowed } };
 }
 
-// packages/core/dist/styles.js
-var import_node_fs3 = require("node:fs");
-var import_node_path5 = require("node:path");
-var SCRIPT = /* @__PURE__ */ new Set([".js", ".jsx", ".mjs", ".ts", ".tsx", ".mts"]);
-var MARKUP = /* @__PURE__ */ new Set([".html", ".vue", ".svelte", ".astro"]);
-var TAILWIND = "color font text spacing radius shadow ease animate container tracking leading blur default tw".split(" ").map((name) => `--${name}${name === "spacing" ? "" : "-"}`);
-var NAMES_ONLY = /* @__PURE__ */ new Set([".scss", ".sass", ".less", ".styl", ".pcss", ".postcss"]);
-var SKIPPED_DIRECTORIES = /* @__PURE__ */ new Set(["__tests__", "__mocks__", "__fixtures__", "node_modules", "dist", "build", "coverage", ".git"]);
-var isStyleFile = (name) => {
-  const extension = (0, import_node_path5.extname)(name);
-  if (/\.(?:spec|test|stories|story)\.|\.d\.ts$/.test(name))
-    return false;
-  return extension === ".css" || NAMES_ONLY.has(extension) || SCRIPT.has(extension) || MARKUP.has(extension);
-};
-function expand(paths) {
-  const files = paths.flatMap((given) => {
-    const path = (0, import_node_path5.resolve)(given);
-    if (!(0, import_node_fs3.existsSync)(path))
-      throw new Error(`Style file not found: ${path}`);
-    if (!(0, import_node_fs3.statSync)(path).isDirectory())
-      return [path];
-    return (0, import_node_fs3.readdirSync)(path, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name)).flatMap((entry) => {
-      const child = (0, import_node_path5.join)(path, entry.name);
-      if (entry.isDirectory())
-        return SKIPPED_DIRECTORIES.has(entry.name) ? [] : expand([child]);
-      return isStyleFile(entry.name) ? [child] : [];
-    });
-  });
-  return [...new Set(files)];
-}
-var blank = (text) => text.replace(/[^\n]/g, " ");
-function closing(text, open) {
-  const pairs = { "{": "}", "(": ")", "[": "]" };
-  const stack = [];
-  for (let index = open; index < text.length; index++) {
-    const char = text[index];
-    if (char === '"' || char === "'" || char === "`") {
-      for (index++; index < text.length && text[index] !== char; index++) {
-        if (text[index] === "\\")
-          index++;
-        else if (char === "`" && text.startsWith("${", index))
-          index = closing(text, index + 1) - 1;
-      }
-    } else if (pairs[char])
-      stack.push(pairs[char]);
-    else if (char === stack.at(-1)) {
-      stack.pop();
-      if (stack.length === 0)
-        return index + 1;
-    }
-  }
-  return text.length;
-}
-var withoutComments = (text) => text.replace(/(?<=^|\s)\/\*[\s\S]*?\*\//g, blank).replace(/(?<=^|\s)\/\/.*$/gm, blank);
-function cssTemplates(text) {
-  const found = [];
-  for (const match of text.matchAll(/\bcss`/g)) {
-    const start = match.index + match[0].length;
-    let css = "";
-    let index = start;
-    while (index < text.length && text[index] !== "`") {
-      if (text.startsWith("${", index)) {
-        const end = closing(text, index + 1);
-        css += `/*${blank(text.slice(index + 2, end - 2))}*/`.slice(0, end - index);
-        index = end;
-      } else {
-        const length = text[index] === "\\" ? 2 : 1;
-        css += text.slice(index, index + length);
-        index += length;
-      }
-    }
-    found.push({ css, offset: start });
-  }
-  return found;
-}
-function disabledLines(css) {
-  if (!css.includes("stylelint-disable"))
-    return () => false;
-  const lines = css.split("\n");
-  const off = /* @__PURE__ */ new Set();
-  let on = true;
-  lines.forEach((text, at2) => {
-    const [, kind] = text.match(/stylelint-(disable-next-line|disable-line|disable|enable)\b/) ?? [];
-    if (kind === "disable-next-line") {
-      let next = at2;
-      while (next < lines.length - 1 && !lines[next].includes("*/"))
-        next++;
-      off.add(next + 2);
-    } else if (kind === "disable-line")
-      off.add(at2 + 1);
-    else if (kind === "disable")
-      on = false;
-    else if (kind === "enable")
-      on = true;
-    if (!on)
-      off.add(at2 + 1);
-  });
-  return (line) => off.has(line);
-}
-var kebab2 = (name) => name.startsWith("--") ? name : name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-var UNITLESS = /^(?:opacity|z-index|font-weight|line-height|flex|flex-grow|flex-shrink|order|zoom)$/;
-function jsxStyles(text) {
-  const found = [];
-  for (const match of text.matchAll(/\bstyle=\{\s*\{/g)) {
-    const open = match.index + match[0].length - 1;
-    const body = text.slice(open + 1, closing(text, open) - 1);
-    const pair = /(?:^|[,{\n])\s*(?:(['"])([\w-]+)\1|(\w+))\s*:\s*(?:(['"])([^'"\n]*)\4|(-?[\d.]+))\s*(?=,|$|\n)/g;
-    for (const entry of body.matchAll(pair)) {
-      const property = kebab2(entry[2] ?? entry[3]);
-      const number = entry[6];
-      const unit2 = number && number !== "0" && !UNITLESS.test(property) ? "px" : "";
-      const leading = entry[0].match(/^[,{\s]*/)[0].length;
-      found.push({
-        property,
-        value: entry[5] ?? `${number}${unit2}`,
-        offset: open + 1 + entry.index + leading
-      });
-    }
-  }
-  return found;
-}
-function readText(file, text, styles) {
-  const lineAt = (offset) => text.slice(0, offset).split("\n").length;
-  const known = /* @__PURE__ */ new Map();
-  const setIn = (rule2) => {
-    if (!known.has(rule2)) {
-      const names = (rule2?.nodes ?? []).flatMap((node) => node.type === "decl" && node.prop.startsWith("--") ? [node.prop] : []);
-      known.set(rule2, names);
-    }
-    return known.get(rule2);
-  };
-  const siblings = /* @__PURE__ */ new Map();
-  const besides = (rule2) => {
-    if (!siblings.has(rule2)) {
-      siblings.set(rule2, (rule2?.nodes ?? []).flatMap((node) => node.type === "decl" ? [{ property: node.prop.toLowerCase(), value: node.value.trim() }] : []));
-    }
-    return siblings.get(rule2);
-  };
-  const readCss = (css, offset, inline = false) => {
-    const firstLine = lineAt(offset) - 1;
-    let root2;
-    try {
-      root2 = postcss_default.parse(css);
-    } catch (error) {
-      const { line = 1, reason = String(error) } = error;
-      styles.unreadable.push({ file, line: firstLine + line, reason });
-      return;
-    }
-    root2.walkAtRules("import", (rule2) => {
-      if (/^['"]tailwindcss\b/.test(rule2.params))
-        for (const prefix of TAILWIND)
-          styles.prefixes.add(prefix);
-    });
-    root2.walkAtRules(/^(?:property|mixin|include|apply)$/, (rule2) => {
-      for (const name of namesIn(rule2))
-        styles.declared.add(name);
-    });
-    root2.walkRules((rule2) => {
-      for (const [name] of rule2.selector.matchAll(/(?<![\w-])--[\w-]+/g))
-        styles.declared.add(name);
-    });
-    const letBe = disabledLines(css);
-    root2.walkDecls((declaration) => {
-      if (declaration.prop.startsWith("--"))
-        styles.declared.add(declaration.prop);
-      const context = [];
-      const within = [];
-      let parent = declaration.parent;
-      while (parent && parent.type !== "root") {
-        if (parent.type === "atrule") {
-          const { name, params } = parent;
-          context.push(`${name} ${params}`.trim());
-        } else if (parent.type === "rule")
-          within.unshift(parent.selector);
-        parent = parent.parent;
-      }
-      const rule2 = declaration.parent?.type === "rule" ? declaration.parent : void 0;
-      styles.declarations.push({
-        property: declaration.prop.startsWith("--") ? declaration.prop : declaration.prop.toLowerCase(),
-        value: declaration.value.trim(),
-        file,
-        line: firstLine + (inline ? 1 : declaration.source?.start?.line ?? 1),
-        endLine: firstLine + (inline ? 1 : declaration.source?.end?.line ?? 1),
-        context,
-        selectors: rule2?.selectors ?? [],
-        within,
-        onlyCustom: !!declaration.parent?.every((node) => node.type !== "decl" || node.prop.startsWith("--") || node.prop === "color-scheme"),
-        sets: setIn(declaration.parent),
-        siblings: besides(declaration.parent),
-        disabled: letBe(declaration.source?.start?.line ?? 1)
-      });
-    });
-  };
-  const declareInStrings = (code) => {
-    for (const match of code.matchAll(/[`'"][^`'"\n]*?[`'"]/g)) {
-      for (const [, name] of match[0].matchAll(/(?<![\w-])(--[\w-]+)\s*:/g))
-        styles.declared.add(name);
-    }
-  };
-  const extension = (0, import_node_path5.extname)(file);
-  if (NAMES_ONLY.has(extension)) {
-    for (const [, name] of text.matchAll(/(?<![\w-])(--[\w-]+)\s*:/g))
-      styles.declared.add(name);
-    return;
-  }
-  if (extension !== ".css")
-    styles.scripts = true;
-  for (const match of text.matchAll(/var\(\s*(--[\w-]+)\s*,/g))
-    styles.optional.add(match[1]);
-  if (extension === ".css") {
-    readCss(text, 0);
-  } else if (SCRIPT.has(extension)) {
-    for (const match of text.matchAll(/@cssprop(?:erty)?\s+(?:\{[^}]*\}\s*)?\[?(--[\w-]+)/g))
-      styles.declared.add(match[1]);
-    const code = withoutComments(text);
-    for (const match of code.matchAll(/(['"`])(--[\w-]+)\1/g))
-      styles.declared.add(match[2]);
-    for (const match of code.matchAll(/var\((--[\w-]*-)\$\{/g))
-      styles.readPrefixes.add(match[1]);
-    for (const match of code.matchAll(/(?<!var\()(--[\w-]*-)\$\{|(['"])(--[\w-]*-)\2\s*\+/g)) {
-      styles.prefixes.add(match[1] ?? match[3]);
-    }
-    declareInStrings(code);
-    for (const { css, offset } of cssTemplates(code))
-      readCss(css, offset);
-    for (const { property, value, offset } of jsxStyles(code)) {
-      if (property.startsWith("--"))
-        styles.declared.add(property);
-      const line = lineAt(offset);
-      styles.declarations.push({ property, value, file, line, endLine: line, context: [], selectors: [], within: [], onlyCustom: false, sets: [], siblings: [], disabled: false });
-    }
-  } else {
-    const markup = text.replace(/<!--[\s\S]*?-->/g, blank);
-    for (const block of markup.matchAll(/<style\b([^>]*)>([\s\S]*?)<\/style>/gi)) {
-      const offset = block.index + block[0].indexOf(">") + 1;
-      if (/\blang=["'](?!css|postcss)/.test(block[1])) {
-        styles.unreadable.push({ file, line: lineAt(offset), reason: "only plain CSS is read" });
-      } else
-        readCss(block[2], offset);
-    }
-    const outside = markup.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, blank).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, blank);
-    for (const match of outside.matchAll(/(?<![:\w.[-])style=(["'])([^"'{}]*)\1/g)) {
-      readCss(match[2], match.index + match[0].indexOf(match[1]) + 1, true);
-    }
-    for (const match of markup.matchAll(/(['"`])(--[\w-]+)\1/g))
-      styles.declared.add(match[2]);
-    declareInStrings(markup);
-    for (const match of markup.matchAll(/define:vars=\{\{([\s\S]*?)\}\}/g)) {
-      for (const [, quoted, plain3] of match[1].matchAll(/(?:^|,)\s*(?:['"]([\w-]+)['"]|(\w+))\s*(?=[:,]|$)/g)) {
-        styles.declared.add(`--${quoted ?? plain3}`);
-      }
-    }
-    for (const [, name] of markup.matchAll(/\s(?:style:)?(--[\w-]+)=/g))
-      styles.declared.add(name);
-  }
-}
-var empty = () => ({
-  declarations: [],
-  alongside: [],
-  declared: /* @__PURE__ */ new Set(),
-  prefixes: /* @__PURE__ */ new Set(),
-  readPrefixes: /* @__PURE__ */ new Set(),
-  optional: /* @__PURE__ */ new Set(),
-  scripts: false,
-  unreadable: []
-});
-function readStyles(paths) {
-  const styles = empty();
-  for (const file of expand(paths))
-    readText(file, (0, import_node_fs3.readFileSync)(file, "utf8"), styles);
-  return styles;
-}
-
 // packages/core/dist/tokens.js
-var import_node_path6 = require("node:path");
+var import_node_path8 = require("node:path");
 
 // node_modules/jsonc-parser/lib/esm/impl/scanner.js
 function createScanner(text, ignoreTrivia = false) {
@@ -9678,11 +10255,11 @@ function parseTree(text, errors = [], options = ParseOptions.DEFAULT) {
       onValue({ type: getNodeType(value), offset, length, parent: currentParent, value });
       ensurePropertyComplete(offset + length);
     },
-    onSeparator: (sep4, offset, length) => {
+    onSeparator: (sep6, offset, length) => {
       if (currentParent.type === "property") {
-        if (sep4 === ":") {
+        if (sep6 === ":") {
           currentParent.colonOffset = offset;
-        } else if (sep4 === ",") {
+        } else if (sep6 === ",") {
           ensurePropertyComplete(offset);
         }
       }
@@ -10146,20 +10723,20 @@ function cssName(path, prefix) {
 }
 function expand2(paths, view) {
   return paths.flatMap((given) => {
-    const path = (0, import_node_path6.resolve)(given);
+    const path = (0, import_node_path8.resolve)(given);
     const files = view.list(path);
     if (!files)
       throw new Error(`Token file not found: ${path}`);
     if (files.length === 1 && files[0] === path)
       return files;
     return files.filter((file) => {
-      const name = (0, import_node_path6.basename)(file);
+      const name = (0, import_node_path8.basename)(file);
       return /\.jsonc?$/.test(name) && !/^\$|\.resolver\.json$/.test(name);
     });
   });
 }
 function readFile(file, view) {
-  if ((0, import_node_path6.basename)(file).endsWith(".resolver.json")) {
+  if ((0, import_node_path8.basename)(file).endsWith(".resolver.json")) {
     throw new Error(`${file}: resolver documents aren't supported yet. List the token files themselves.`);
   }
   const text = view.read(file);
@@ -10408,7 +10985,7 @@ function check(config, options = {}) {
   }
   const changed = onlyChanged(report, diff, layers, before);
   const sources = [
-    ...cssOf(config),
+    ...cssOf2(config),
     ...config.tokens ?? [],
     ...config.themes.flatMap((theme) => theme.tokens ?? []),
     ...config.styles ?? []
@@ -10431,6 +11008,8 @@ function withoutMaybes(report) {
 }
 function runRules(config, layers, before) {
   const themes = config.themes.length > 1 ? themeRules(layers, config) : { findings: [], stats: { checked: 0, themeAware: 0, consistent: 0, restated: 0, allowed: 0 } };
+  const twins = checkStaleTwins(layers, config, tokenRules(config));
+  themes.findings.push(...twins);
   if (!config.styles?.length) {
     const stats = { checked: 0, errors: 0, warnings: 0, allowed: 0 };
     return { findings: themes.findings, stats: { ...themes.stats, styles: stats }, unreadable: [] };
@@ -10438,18 +11017,28 @@ function runRules(config, layers, before) {
   const styles = projectStyles(config, before);
   styles.declarations = withoutTokens(styles.declarations, config);
   const result = checkStyles(styles, layers, config);
+  const more = [...contrastOf(styles, layers, config, result.findings), ...checkInvalidColors(styles, layers, config)];
   return {
-    findings: [...themes.findings, ...result.findings],
-    stats: { ...themes.stats, styles: result.stats },
+    findings: [...themes.findings, ...result.findings, ...more],
+    stats: { ...themes.stats, styles: withMore(result.stats, more) },
     unreadable: styles.unreadable
   };
 }
 function withoutTokens(declarations, config) {
-  const defining = withImports(cssOf(config));
+  const defining = withImports(cssOf2(config));
   const themes = new Set(config.themes.flatMap(selectorsOf));
   const isToken = ({ property, file, selectors, onlyCustom }) => property.startsWith("--") && defining.has(file) && (onlyCustom || selectors.some((selector) => ROOT.test(selector) || themes.has(normalize(selector))));
   return declarations.filter((declaration) => !isToken(declaration));
 }
+function withMore(stats, more) {
+  const errors = more.filter(({ severity }) => severity === "error").length;
+  return { ...stats, checked: stats.checked + more.length, errors: stats.errors + errors, warnings: stats.warnings + more.length - errors };
+}
+function contrastOf(styles, layers, config, found) {
+  const said = found.filter(({ message }) => message.includes("its contrast in"));
+  return checkThemeContrast(styles, layers, config).filter(({ file, pairedWith }) => !said.some((one) => one.file === file && pairedWith.includes(one.value ?? "") && pairedWith.some((other) => one.message.includes(` ${other},`))));
+}
+var tokenRules = (config) => readStyles(cssOf2(config).filter((path) => path.endsWith(".css"))).declarations;
 function projectStyles(config, before) {
   const paths = config.styles ?? [];
   const styles = readStyles(paths);
@@ -10463,15 +11052,15 @@ function projectStyles(config, before) {
   for (const name of other.optional)
     styles.optional.add(name);
   styles.scripts ||= other.scripts;
-  styles.alongside = readStyles(cssOf(config).filter((path) => path.endsWith(".css"))).declarations;
-  const css = [...cssOf(config), ...paths.filter((path) => path.endsWith(".css"))];
+  styles.alongside = tokenRules(config);
+  const css = [...cssOf2(config), ...paths.filter((path) => path.endsWith(".css"))];
   for (const name of declaredIn(css, before?.view))
     styles.declared.add(name);
   for (const name of before?.removed ?? [])
     styles.declared.add(name);
   return styles;
 }
-var cssOf = (config) => [
+var cssOf2 = (config) => [
   ...config.css ?? [],
   ...config.themes.flatMap((theme) => theme.css ?? [])
 ];
@@ -10517,7 +11106,7 @@ function loadLayers(config, view = disk) {
   return layers;
 }
 function loadConfig(path) {
-  const absolute = (0, import_node_path7.resolve)(path);
+  const absolute = (0, import_node_path9.resolve)(path);
   const raw = JSON.parse((0, import_node_fs4.readFileSync)(absolute, "utf8"));
   for (const key2 of ["css", "tokens", "styles", "reads"]) {
     if (raw[key2] !== void 0 && !Array.isArray(raw[key2])) {
@@ -10548,14 +11137,14 @@ function loadConfig(path) {
       throw new Error(`${path}: the pair background ${pair.background} must be one property, not a pattern.`);
     }
   }
-  const files = (list2) => list2?.map((file) => (0, import_node_path7.resolve)((0, import_node_path7.dirname)(absolute), file));
+  const files = (list2) => list2?.map((file) => (0, import_node_path9.resolve)((0, import_node_path9.dirname)(absolute), file));
   return {
     ...raw,
     css: files(raw.css),
     tokens: files(raw.tokens),
     styles: files(raw.styles),
     reads: files(raw.reads),
-    root: (0, import_node_path7.dirname)(absolute),
+    root: (0, import_node_path9.dirname)(absolute),
     themes: raw.themes.map((theme) => ({ ...theme, css: files(theme.css), tokens: files(theme.tokens) }))
   };
 }
@@ -10653,7 +11242,7 @@ function summary(report, pathOf, headline) {
 }
 function run(env, print) {
   const workspace = real2(env.GITHUB_WORKSPACE || process.cwd());
-  const directory = (0, import_node_path8.resolve)(workspace, input(env, "working-directory", "."));
+  const directory = (0, import_node_path10.resolve)(workspace, input(env, "working-directory", "."));
   const failOn = input(env, "fail-on", "error");
   if (!["error", "warning", "never"].includes(failOn)) {
     print(annotation("error", `fail-on is "${failOn}". It can be error, warning or never.`));
@@ -10662,7 +11251,7 @@ function run(env, print) {
   let report;
   let base;
   try {
-    const config = loadConfig((0, import_node_path8.resolve)(directory, input(env, "config", "offplumb.config.json")));
+    const config = loadConfig((0, import_node_path10.resolve)(directory, input(env, "config", "offplumb.config.json")));
     base = chooseBase(input(env, "base"), readEvent(env), config.root);
     report = check(config, { diff: base });
   } catch (error) {
@@ -10674,8 +11263,8 @@ function run(env, print) {
   const errors = report.findings.filter((finding) => finding.severity === "error");
   const warnings = report.findings.filter((finding) => finding.severity === "warning");
   const inside = (file) => {
-    const path = (0, import_node_path8.relative)(workspace, file);
-    return path && !path.startsWith("..") && !(0, import_node_path8.isAbsolute)(path) ? path.split(import_node_path8.sep).join("/") : void 0;
+    const path = (0, import_node_path10.relative)(workspace, file);
+    return path && !path.startsWith("..") && !(0, import_node_path10.isAbsolute)(path) ? path.split(import_node_path10.sep).join("/") : void 0;
   };
   const pathOf = (file) => inside(file) ?? file;
   const annotate = (findings) => {

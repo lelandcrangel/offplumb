@@ -4,12 +4,15 @@ import { coveredBy, invisibleTo, onlyChanged, readDiff, type Before } from './di
 import { disk, type FileView } from './files.js';
 import { declaredIn, loadThemeLayers, normalize, ROOT, selectorsOf, withImports, type ThemeLayers } from './css-vars.js';
 import { checkStyles } from './rules/styles.js';
+import { checkThemeContrast } from './rules/contrast.js';
+import { checkInvalidColors } from './rules/invalid-color.js';
 import { checkThemeCollapse } from './rules/theme-collapse.js';
+import { checkStaleTwins } from './rules/stale-twin.js';
 import { checkThemeStatic } from './rules/theme-static.js';
 import { readStyles, readStyleText, type StyleDeclaration, type Styles } from './styles.js';
 import { loadTokenLayers } from './tokens.js';
 import { hasLightDark, isDark, pickScheme } from './scheme.js';
-import type { OffplumbConfig, Report, ThemeConfig } from './types.js';
+import type { Finding, OffplumbConfig, Report, ThemeConfig } from './types.js';
 
 export interface CheckOptions {
   /** Report only what changed since this commit or branch. */
@@ -67,6 +70,8 @@ function runRules(config: OffplumbConfig, layers: ThemeLayers, before?: { view: 
     config.themes.length > 1
       ? themeRules(layers, config)
       : { findings: [], stats: { checked: 0, themeAware: 0, consistent: 0, restated: 0, allowed: 0 } };
+  const twins = checkStaleTwins(layers, config, tokenRules(config));
+  themes.findings.push(...twins);
   if (!config.styles?.length) {
     const stats = { checked: 0, errors: 0, warnings: 0, allowed: 0 };
     return { findings: themes.findings, stats: { ...themes.stats, styles: stats }, unreadable: [] };
@@ -74,9 +79,10 @@ function runRules(config: OffplumbConfig, layers: ThemeLayers, before?: { view: 
   const styles = projectStyles(config, before);
   styles.declarations = withoutTokens(styles.declarations, config);
   const result = checkStyles(styles, layers, config);
+  const more = [...contrastOf(styles, layers, config, result.findings), ...checkInvalidColors(styles, layers, config)];
   return {
-    findings: [...themes.findings, ...result.findings],
-    stats: { ...themes.stats, styles: result.stats },
+    findings: [...themes.findings, ...result.findings, ...more],
+    stats: { ...themes.stats, styles: withMore(result.stats, more) },
     unreadable: styles.unreadable,
   };
 }
@@ -96,6 +102,24 @@ function withoutTokens(declarations: StyleDeclaration[], config: OffplumbConfig)
   return declarations.filter((declaration) => !isToken(declaration));
 }
 
+/** Counts the declarations that these are about, too. */
+function withMore(stats: Report['stats']['styles'], more: Finding[]): Report['stats']['styles'] {
+  const errors = more.filter(({ severity }) => severity === 'error').length;
+  return { ...stats, checked: stats.checked + more.length, errors: stats.errors + errors, warnings: stats.warnings + more.length - errors };
+}
+
+/** Text that can't be read in some theme, where no rule about one of its two colors has said so. */
+function contrastOf(styles: Styles, layers: ThemeLayers, config: OffplumbConfig, found: Finding[]): Finding[] {
+  const said = found.filter(({ message }) => message.includes('its contrast in'));
+  return checkThemeContrast(styles, layers, config).filter(
+    ({ file, pairedWith }) =>
+      !said.some((one) => one.file === file && pairedWith.includes(one.value ?? '') && pairedWith.some((other) => one.message.includes(` ${other},`))),
+  );
+}
+
+/** What the token files' rules set. */
+const tokenRules = (config: OffplumbConfig) => readStyles(cssOf(config).filter((path) => path.endsWith('.css'))).declarations;
+
 /** The component styles, and every custom property anything in the project declares. */
 function projectStyles(config: OffplumbConfig, before?: { view: FileView; removed: Set<string> }): Styles {
   const paths = config.styles ?? [];
@@ -106,7 +130,7 @@ function projectStyles(config: OffplumbConfig, before?: { view: FileView; remove
   for (const prefix of other.readPrefixes) styles.readPrefixes.add(prefix);
   for (const name of other.optional) styles.optional.add(name);
   styles.scripts ||= other.scripts;
-  styles.alongside = readStyles(cssOf(config).filter((path) => path.endsWith('.css'))).declarations;
+  styles.alongside = tokenRules(config);
   const css = [...cssOf(config), ...paths.filter((path) => path.endsWith('.css'))];
   for (const name of declaredIn(css, before?.view)) styles.declared.add(name);
   for (const name of before?.removed ?? []) styles.declared.add(name);
@@ -126,10 +150,12 @@ export function checkCode(config: OffplumbConfig, file: string, code: string): R
   styles.scripts = project.scripts;
   styles.alongside = project.alongside;
   styles.declarations = withoutTokens(styles.declarations, config);
-  const { findings, stats } = checkStyles(styles, layers, config, project);
+  const { findings: own, stats } = checkStyles(styles, layers, config, project);
+  const more = [...contrastOf(styles, layers, config, own), ...checkInvalidColors({ ...styles, alongside: [] }, layers, config)];
+  const findings = [...own, ...more];
   return {
     findings,
-    stats: { checked: 0, themeAware: 0, consistent: 0, restated: 0, allowed: 0, styles: stats },
+    stats: { checked: 0, themeAware: 0, consistent: 0, restated: 0, allowed: 0, styles: withMore(stats, more) },
     unreadable: styles.unreadable,
   };
 }

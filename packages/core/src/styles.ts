@@ -148,6 +148,20 @@ function disabledLines(css: string): (line: number) => boolean {
   return (line) => off.has(line);
 }
 
+/** All the CSS in a file that isn't a stylesheet, on the lines it's on. */
+export function cssIn(file: string, text: string): string {
+  const extension = extname(file);
+  const parts = SCRIPT.has(extension)
+    ? cssTemplates(withoutComments(text)).map(({ css, offset }) => ({ css, offset }))
+    : [...text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((block) => ({
+        css: block[1]!,
+        offset: block.index + block[0].indexOf('>') + 1,
+      }));
+  let out = '';
+  for (const { css, offset } of parts) out += blank(text.slice(out.length, offset)) + css;
+  return out;
+}
+
 const kebab = (name: string) =>
   name.startsWith('--') ? name : name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 

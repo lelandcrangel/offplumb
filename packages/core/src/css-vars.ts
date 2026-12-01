@@ -1,6 +1,7 @@
 import { dirname, resolve } from 'node:path';
 import postcss, { type AtRule, type ChildNode, type Container, type Document, type Rule } from 'postcss';
 import { disk, type FileView } from './files.js';
+import { cssIn } from './styles.js';
 import type { ThemeConfig } from './types.js';
 
 export interface Declaration {
@@ -42,6 +43,9 @@ function specificity(selector: string): number {
 }
 
 const IMPORT = /^(?:url\()?\s*['"]?([^'")\s]+)['"]?\s*\)?/;
+
+/** A file's CSS. Tokens may be kept in a script's css`` or in a component's <style>. */
+const cssOf = (path: string, view: FileView) => (path.endsWith('.css') ? view.read(path) : cssIn(path, view.read(path)));
 
 const mediaKey = (query: string) => query.toLowerCase().replace(/^@media\s*/, '').replace(/\s+/g, '');
 
@@ -100,7 +104,7 @@ function readAll(files: string[], view: FileView) {
     const path = resolve(file);
     if (visited.has(path) || !view.exists(path)) return;
     visited.add(path);
-    const root = postcss.parse(view.read(path), { from: path });
+    const root = postcss.parse(cssOf(path, view), { from: path });
     root.walkAtRules('import', (rule) => {
       const target = rule.params.match(IMPORT)?.[1];
       if (target && !/^[a-z]+:/i.test(target)) visit(resolve(dirname(path), target));
@@ -148,7 +152,7 @@ export function loadThemeLayers(
     visited.add(path);
     if (!view.exists(path)) throw new Error(`CSS file not found: ${path}`);
 
-    const root = postcss.parse(view.read(path), { from: path });
+    const root = postcss.parse(cssOf(path, view), { from: path });
 
     root.walkAtRules('import', (rule) => {
       const target = rule.params.match(IMPORT)?.[1];

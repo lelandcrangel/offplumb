@@ -54,6 +54,9 @@ It exits `1` when there are errors, so it can gate CI. `--json` prints the whole
 | `wrong-scale` | A token from the wrong scale, such as a radius used as padding |
 | `off-scale` | Spacing, radius, type, duration, easing or shadow written in |
 | `unknown-token` | A `var()` that nothing declares |
+| `theme-contrast` | Text that can be read on its background in one theme and not in another |
+| `stale-twin` | Channels that aren't their color's any more |
+| `invalid-color` | A color the browser ignores |
 
 Errors are proven: a name that isn't there, a color that can't be read in some theme, a token of the wrong kind. The rest are warnings, and colors that may be meant to stay the same are only reported on changed lines, or with `--strict`.
 

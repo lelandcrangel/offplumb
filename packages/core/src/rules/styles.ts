@@ -1,13 +1,14 @@
 import { relative, sep } from 'node:path';
 import valueParser, { type Node } from 'postcss-value-parser';
 import { isAllowed } from '../allow.js';
-import { alphaOf, colorKey, contrast, isBright, isNeutral, isShade, isThemeableColor, luminance, showsOnBoth } from '../color.js';
+import { alphaOf, colorKey, contrast, isBright, isNeutral, isShade, isThemeableColor, luminance, showsOnBoth, withoutAlpha } from '../color.js';
 import { canonical, normalize, ROOT, selectorsOf, type ThemeLayers } from '../css-vars.js';
 import { NAMED_COLORS } from '../named-colors.js';
 import { findHues, isPaletteColor } from '../palette.js';
 import { kebab } from '../match.js';
 import { ThemeResolver } from '../resolve.js';
-import { isDark } from '../scheme.js';
+import { isDark, pickScheme } from '../scheme.js';
+import { themesIn } from '../themes.js';
 import { roleOfProperty, roleOfToken, stateOfToken, suits, type Role } from '../roles.js';
 import { commonPrefix, measure, SCALE_LABEL, Scales, scalesOf } from '../scales.js';
 import type { StyleDeclaration, Styles } from '../styles.js';
@@ -29,9 +30,6 @@ const OVERLAY = /^(?:box-shadow|text-shadow|filter|backdrop-filter|background-im
 /** The six hues a color wheel goes through, however they're written. */
 const PURE_HUES =
   /#(?:f00|ff0|0f0|0ff|00f|f0f|ff0000|ffff00|00ff00|00ffff|0000ff|ff00ff)\b|\b(?:red|yellow|lime|cyan|aqua|blue|magenta|fuchsia)\b|rgb\(\s*(?:255|0)[\s,]+(?:255|0)[\s,]+(?:255|0)\s*\)/gi;
-
-/** A selector for what a thing is in one theme, going by its name. */
-const NAMES_THEME = /(?:^|[\s.>+~(])(?:\.(?:[\w-]+-)?(?:dark|light)(?:-(?:mode|theme))?(?![\w-])|\[[\w-]+[~|^$*]?=\s*['"]?(?:dark|light)\b[^\]]*\])/i;
 
 /** One of the six hues as a screen has it. */
 const PURE = new RegExp(`^(?:${PURE_HUES.source.replaceAll('\\b', '')})$`, 'i');
@@ -93,6 +91,12 @@ const DEEP = 0.1;
 /** How many times as many tokens as values written in make one that's written in a slip. */
 const MOSTLY = 3;
 
+/** A dark theme's page. */
+const DARK_PAGE = 0.006;
+
+/** More declarations than anyone writes in one file. */
+const BUNDLE = 5000;
+
 const NONE = { tokens: 0, written: 0 };
 
 const SCALES = Object.keys(SCALE_LABEL) as ScaleName[];
@@ -114,6 +118,15 @@ function rootSize(declarations: StyleDeclaration[]): number | undefined {
     return amount ? [unit === '%' ? (parseFloat(amount) / 100) * 16 : parseFloat(amount)] : [];
   });
   return new Set(sizes).size === 1 ? sizes[0] : undefined;
+}
+
+const tidy = (value: string) => value.replace(/\s+/g, ' ').trim().toLowerCase();
+
+/** The colors in a value, with its tokens looked up. */
+function colorsIn(value: string, look: (name: string) => string): string[] {
+  return [...value.matchAll(/var\(\s*(--[\w-]+)|(#[\da-f]{3,8}\b|\b(?:rgb|hsl|oklch|oklab)a?\([^()]*\))/gi)]
+    .map(([, name, written]) => (name ? look(name) : written!))
+    .filter(isThemeableColor);
 }
 
 /** Checks component styles against the tokens. */
@@ -177,31 +190,7 @@ export function checkStyles(
     return why && ` ${name} has the same value today, but it's ${why}.`;
   };
 
-  // A component that says what it is in a theme follows the theme by itself.
-  const themed = unique(config.themes.flatMap(selectorsOf).map(canonical)).filter((selector) => !ROOT.test(selector));
-  /** `[data-theme`, where a theme is `[data-theme='dark']`: the rule is about one, whichever. */
-  const attributes = unique(themed.flatMap((selector) => selector.match(/\[[\w-]+/g) ?? []));
-  const isThemed = ({ context, within }: StyleDeclaration) =>
-    context.some((rule) => /prefers-color-scheme|^mixin (?:where-)?(?:light|dark)\b/.test(rule)) ||
-    within.some((rule) => NAMES_THEME.test(rule) || themed.some((selector) => normalize(rule).includes(selector)) || attributes.some((name) => rule.includes(name)));
-  /** Where colors aren't the theme's: on paper, or when the browser picks them. */
-  const isElsewhere = ({ context }: StyleDeclaration) => context.some((rule) => /\bprint\b|forced-colors/.test(rule));
-  /** Where a declaration is, leaving out which theme it's for, to find the one it's the same as. */
-  const placeOf = ({ file, property, within }: StyleDeclaration) => {
-    const bare = within.map((rule) =>
-      [...themed, ...attributes.map((name) => new RegExp(`\\${name}[^\\]]*\\]`, 'g'))]
-        .reduce<string>((left, part) => left.replaceAll(part, ''), normalize(rule))
-        .replace(new RegExp(NAMES_THEME, 'gi'), ' ')
-        .replace(/:(?:where|is|not|host-context|global|deep)\(\s*\)/g, '')
-        .replace(/(^|[\s,])(?::root|html|body|:host)(?=[\s,]|$)/g, '$1')
-        .replace(/&/g, '')
-        .replace(/\s+/g, ' ')
-        .trim(),
-    );
-    // A theme that sets `border-color` takes care of `border`.
-    const [family = property] = property.match(/^(?:border|background|outline|text-decoration)(?!-radius|-width|-style)/) ?? [];
-    return [file, family, ...bare.filter(Boolean)].join(' | ');
-  };
+  const { isThemed, isElsewhere, isThemeSelector, placeOf } = themesIn(config);
   /** What a file says about one selector, in however many rules. */
   const said = new Map<string, StyleDeclaration['siblings']>();
   const whereOf = ({ file, within, context }: StyleDeclaration) => [file, ...context, ...within.map(normalize)].join(' | ');
@@ -252,6 +241,44 @@ export function checkStyles(
     return { partner, stays, lost: isLost ? lost : undefined };
   };
 
+  /** The tokens each file uses. */
+  const usedIn = new Map<string, Set<string>>();
+  const countIn = new Map<string, number>();
+  /** The colors that rules of a theme's own change, by what they color, with where. */
+  const changed = new Map<string, Set<string>>();
+  const familyOf = (property: string) => property.match(/^(?:border|background|outline)/)?.[0] ?? property;
+  for (const declaration of styles.declarations) {
+    const { file, property, value } = declaration;
+    if (!usedIn.has(file)) usedIn.set(file, new Set());
+    for (const match of value.matchAll(/var\(\s*(--[\w-]+)/g)) usedIn.get(file)!.add(match[1]!);
+    countIn.set(file, (countIn.get(file) ?? 0) + 1);
+    if (isThemed(declaration) || !COLOR_PROPERTY.test(property) || !handled.has(placeOf(declaration))) continue;
+    for (const color of colorsIn(value, (name) => resolver.resolve(name, base).value)) {
+      const key = `${familyOf(property)} ${colorKey(color)}`;
+      changed.set(key, (changed.get(key) ?? new Set()).add(placeOf(declaration)));
+    }
+  }
+
+  /** What says a color that stays put isn't meant to, beyond that it could be wrong. */
+  const evidence = (declaration: StyleDeclaration, color: string, role?: Role): string => {
+    const { property, file } = declaration;
+    const same = tokensFor(color, role).filter((name) => !isPrimitive(name));
+    if (!isNeutral(color) && !PURE.test(color) && same.length) return '';
+    if (themes.length < 2) return '';
+    // Every file of a bundle is one file, and white is for anything.
+    const isPlain = PLAIN.has(colorKey(color)) || (countIn.get(file) ?? 0) > BUNDLE;
+    const beside = !isPlain && same.find((name) => role && roleOfToken(name) === role && moves(name) && usedIn.get(file)?.has(name));
+    if (beside) return ` ${beside} has this color and follows the theme, and is used in this file.`;
+    const others = [...(changed.get(`${familyOf(property)} ${colorKey(color)}`) ?? [])].filter((place) => place !== placeOf(declaration));
+    if (!isPlain && others.length >= 2) return ` ${others.length} other places change this same color for a theme.`;
+    const light = luminance(color);
+    // Blue is the one that's plain on white and lost on black.
+    if (!isDark(config.themes[0]!) && /^(?:color|outline(?:-color)?)$/.test(property) && light !== undefined && light > 0.03 && light < 0.08 && !isNeutral(color)) {
+      return ` It is ${contrast(light, DARK_PAGE).toFixed(1)}:1 on a dark page.`;
+    }
+    return '';
+  };
+
   const tokenPrefix = commonPrefix([...names]);
   // Those of the tokens are all here, whatever reads them.
   const unseen = [...styles.readPrefixes].filter((prefix) => ![...names].some((name) => name.startsWith(prefix)));
@@ -268,6 +295,9 @@ export function checkStyles(
   const own = new Map<string, number>();
   for (const name of [...names, ...styles.declared]) own.set(namespaceOf(name), (own.get(namespaceOf(name)) ?? 0) + 1);
   const isSettings = (name: string) => (unset.get(namespaceOf(name)) ?? 0) > (own.get(namespaceOf(name)) ?? 0);
+
+  /** What something besides the themes sets. */
+  const outside = new Set([...styles.declarations, ...styles.alongside].filter((each) => !isThemed(each) && each.property.startsWith('--') && !ROOT.test(each.selectors[0] ?? '')).map(({ property }) => property));
 
   /** The names that are read with nothing to use instead, and that nothing sets. */
   const missing = new Set(
@@ -391,7 +421,18 @@ export function checkStyles(
 
     // --- unknown-token
     for (const { name, hasFallback, whole } of references) {
-      if (known(name)) {
+      const only = names.has(name) && !resolver.declaration(name, base) ? themes.filter((theme) => layers.get(theme)!.has(name)) : [];
+      if (only.length && !hasFallback && !isThemed(declaration) && !isElsewhere(declaration) && !outside.has(name) && !/print/i.test(file.split(/[\\/]/).at(-1)!)) {
+        report(
+          UNKNOWN_TOKEN,
+          // Text with no color takes the one around it, which may be what's meant.
+          property === 'color' ? 'warning' : 'error',
+          `var(${name})`,
+          `${name} is only set in ${either(only)}, so in ${base} ${property} gets no value from it.`,
+          {},
+          name,
+        );
+      } else if (known(name)) {
         checked = true;
       } else if (!hasFallback) {
         const near = closest(name, names, tokenPrefix);
@@ -424,9 +465,10 @@ export function checkStyles(
 
     // --- raw-color, and primitive-color
     // Setting a token again for a page or a theme is theming, not styling.
+    const isDefinition = declaration.onlyCustom && declaration.selectors.length > 0 && declaration.selectors.every((selector) => ROOT.test(selector));
     const setsToken =
-      names.has(property) &&
-      (declaration.selectors.some((selector) => ROOT.test(selector) || themed.includes(normalize(selector))) ||
+      isDefinition || names.has(property) &&
+      (declaration.selectors.some((selector) => ROOT.test(selector) || isThemeSelector(selector)) ||
         (declaration.onlyCustom && declaration.sets.filter((name) => names.has(name)).length >= THEME_SIZE));
     // `--dark: #000` beside `--light: #fff` is one for each theme.
     const namesTheme = property.startsWith('--') && /-(?:light|dark)(?:-|$)/.test(kebab(property));
@@ -450,15 +492,20 @@ export function checkStyles(
         // Two grays may be the same by chance, and so may a plain red. Two other colors for one use hardly.
         const copied = themed.filter((name) => role && roleOfToken(name) === role);
         const isExact = copied.length > 0 && !isNeutral(written) && !PURE.test(written);
-        if (!isUnreadable) {
+        // A color this particular is hardly a token's by chance, whatever the token is called.
+        const isCopy = !isExact && property !== 'box-shadow' && !isNeutral(written) && !PURE.test(written) && !NAMED_COLORS.has(written.toLowerCase()) && tokensFor(written, role).length > 0;
+        const why = isUnreadable || isExact ? '' : evidence(declaration, written, role) || (isCopy ? ' ' : '');
+        if (!isUnreadable && !isCopy) {
+          // Black lets a light page through, and a dark page has nothing to let through.
+          const isLine = /^(?:border|outline)/.test(property) && isNeutral(written) && luminance(withoutAlpha(written)) === 0;
           // It tints whatever is under it, in any theme.
-          if ((alphaOf(written) ?? 1) < 1 && (!isExact || isNeutral(written))) return;
+          if ((alphaOf(written) ?? 1) < 1 && !isLine && !why && (!isExact || isNeutral(written))) return;
           // Both halves of a pair stay put together.
-          if (pair?.stays || (!isExact && (themes.length < 2 || luminance(written) === undefined))) return;
+          if (pair?.stays || (!isExact && !why && !isLine && (themes.length < 2 || luminance(written) === undefined))) return;
           // A shadow's black and a knob's white do their job in any theme, and so does a color that
           // can be told from any page: a brand's, a status's, a chart's.
-          if (PLAIN.has(colorKey(written)) && !(property === 'color' && isPlainText(written))) return;
-          if (!isExact && (showsOnBoth(written) || isBright(written))) return;
+          if (PLAIN.has(colorKey(written)) && !why && !(property === 'color' && isPlainText(written))) return;
+          if (!isExact && !why && (showsOnBoth(written) || isBright(written))) return;
           if (apart.has(file) || said.get(whereOf(declaration))?.some(({ property }) => property === 'color-scheme')) return;
           if ([property, ...declaration.within].some((name) => FIXED.test(name))) return;
           if (declaration.within.some((rule) => COLOR_CLASS.test(rule))) return;
@@ -472,13 +519,13 @@ export function checkStyles(
           isUnreadable || isExact ? 'error' : 'warning',
           written,
           `${property} has the color ${written} written in, so it can't follow the theme or a ` +
-            `change to the palette.${isUnreadable} ` +
+            `change to the palette.${isUnreadable}${why.trimEnd()} ` +
             (any.length
               ? `The same color is ${either(any)}.`
               : colored(written).length
                 ? `No ${role ? `${role} ` : ''}token that follows the theme has this color.${misfit(written, role)}`
                 : `No token has this color.`),
-          { suggestions: any, ...(!isUnreadable && !isExact && { maybe: true }) },
+          { suggestions: any, ...(!isUnreadable && !isExact && !why && { maybe: true }) },
         );
       };
       const walk = (nodes: Node[]) => {
@@ -499,11 +546,49 @@ export function checkStyles(
       };
       walk(parsed.nodes);
 
+      // Written out as a token is, theme for theme, which isn't by chance.
+      const switched = value.match(/light-dark\((?:[^()]|\([^()]*\))*\)/i)?.[0];
+      if (switched && themes.length > 1 && config.themes.some((theme) => isDark(theme)) && config.themes.some((theme) => !isDark(theme))) {
+        const role = roleOfProperty(property);
+        const picked = config.themes.map((theme) => ({ theme: theme.name, text: tidy(pickScheme(switched, isDark(theme))) }));
+        const same = [...names]
+          .filter((name) => picked.every(({ theme, text }) => tidy(resolver.declaration(name, theme)?.value ?? '') === text))
+          // One for a thing or a state of its own has its color by chance.
+          .filter((name) => suits(name, role) >= 0 && name !== property && !stateOfToken(name) && !/-(?:code|placeholder|backdrop|skeleton)(?:-|$)/.test(name))
+          .sort((a, b) => rank(b, role) - rank(a, role))
+          .slice(0, 3);
+        if (same.length && new Set(picked.map(({ text }) => text)).size > 1) {
+          report(
+            RAW_COLOR,
+            'warning',
+            switched,
+            `${property} writes out what ${either(same)} is in each theme, so it won't change with it. Use the token.`,
+            { suggestions: same },
+          );
+        }
+      }
+
       if (themes.length > 1) {
         const overlays = OVERLAY.test(property) || /gradient\(/.test(value);
         for (const { name, switches } of references) {
           // `light-dark()` takes one color for each theme.
           if (switches) continue;
+          // `--border-on-light` in a rule that's for both, where `--border` is for both.
+          const both = name.match(/^(--.+?)(?:-on)?-(?:light|dark)$/)?.[1];
+          if (both && names.has(both) && names.has(name) && moves(both) && !moves(name) && both !== property && !namesTheme) {
+            const here = valuesOf(both);
+            if (Object.values(here).includes(resolver.resolve(name, base).value)) {
+              report(
+                PRIMITIVE_COLOR,
+                'warning',
+                `var(${name})`,
+                `${property} uses ${name}, which is for one theme, in all of them. ${both} is the same color there, and follows the theme.`,
+                { suggestions: [both], values: valuesOf(name), chain: [name], maybe: true },
+                name,
+              );
+              continue;
+            }
+          }
           // A static alias is the theme rule's to report, once, where it's declared.
           if (!isPrimitive(name) || moves(name)) continue;
           const color = resolver.resolve(name, base).value;
@@ -512,10 +597,11 @@ export function checkStyles(
           const hue = kebab(name).split('-').at(-1)!;
           if (declaration.within.some((rule) => new RegExp(`[.-]${hue}(?![a-z])`, 'i').test(rule))) continue;
           const role = roleOfProperty(property);
+          const why = isUnreadable ? '' : evidence(declaration, color, role);
           // White on a colored fill is white in any theme.
           if (!isUnreadable) {
             if (isText(property, role) && colorKey(color) === colorKey('#ffffff')) continue;
-            if (pair?.stays || showsOnBoth(color) || isBright(color)) continue;
+            if (pair?.stays || (!why && (showsOnBoth(color) || isBright(color)))) continue;
             if ([property, name, ...declaration.within].some((of) => FIXED.test(of))) continue;
             // Mixed into another color, or at some opacity, it's a shade of what's there.
             if (/color-mix\(|\bfrom\s/i.test(value) || declaration.siblings.some(isFaint)) continue;
@@ -526,8 +612,8 @@ export function checkStyles(
             isUnreadable ? 'error' : 'warning',
             `var(${name})`,
             `${property} uses ${name} directly. It is ${color} in every theme, so this can't follow ` +
-              `the theme.${isUnreadable}` + (themed.length ? ` Did you mean ${either(themed)}?` : misfit(color, role)),
-            { suggestions: themed, values: valuesOf(name), chain: [name], ...(!isUnreadable && { maybe: true }) },
+              `the theme.${isUnreadable}${why}` + (themed.length ? ` Did you mean ${either(themed)}?` : misfit(color, role)),
+            { suggestions: themed, values: valuesOf(name), chain: [name], ...(!isUnreadable && !why && { maybe: true }) },
             name,
           );
         }
@@ -536,7 +622,8 @@ export function checkStyles(
 
     // --- off-scale, and wrong-scale
     const expected = scalesOf(property).filter((scale) => scales.isScale(scale));
-    if (expected.length && !declaration.disabled && !context.some((rule) => /prefers-reduced-motion/.test(rule))) {
+    const isOnScale = scalesOf(property).length > 0 && references.some(({ name, whole }) => whole && aliasesFrom(name).some((step) => scales.of(step).length));
+    if ((expected.length || isOnScale) && !declaration.disabled && !context.some((rule) => /prefers-reduced-motion/.test(rule))) {
       for (const { name, whole } of references) {
         // Part of a sum is there for its size: half a radius is how far text clears a corner.
         if (!whole) continue;
@@ -559,8 +646,10 @@ export function checkStyles(
             `. The value may look right today, but changing that scale would change this too. ` +
             (same.length
               ? `The ${SCALE_LABEL[expected[0]!]} token with the same value is ${either(same)}.`
-              : `Use a ${either(expected.map((scale) => SCALE_LABEL[scale]))} token.`),
-          { suggestions: same, chain },
+              : expected.length
+                ? `Use a ${either(expected.map((scale) => SCALE_LABEL[scale]))} token.`
+                : `There are no ${either(scalesOf(property).map((scale) => SCALE_LABEL[scale]))} tokens to use.`),
+          { suggestions: same, chain, ...(expected.length === 0 && { maybe: true }) },
           name,
         );
       }

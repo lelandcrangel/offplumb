@@ -245,6 +245,8 @@ describe('a component that says what it is in a theme', () => {
     expect(found({ 'tokens.css': TOKENS, 'src/a.css': css })).toEqual([
       'primitive-color var(--gray-800)',
       'primitive-color var(--gray-100)',
+      // Dark text, on the dark background that only .a's background was given.
+      'theme-contrast color',
     ]);
   });
 });

@@ -10,6 +10,12 @@ Fewer findings, and more of them right. It was tried on 408 labeled findings fro
 - **`off-scale` is a warning.** Two things can be one size without one being a copy of the other. Where most of a scale's values in a project are written in, that's one warning about the habit, and a scale the project never uses isn't checked.
 - **A color that may be meant to stay the same** is reported on changed lines, and in a whole project only with `--strict`.
 - **The command line says findings with one cause once.**
+- **`theme-contrast`:** text that can be read on its background in one theme and not in another, wherever the two meet, and a state that looks like the thing itself in one theme.
+- **`stale-twin`:** `--bg-rgb` that isn't `--bg` any more.
+- **`invalid-color`:** a color the browser ignores.
+- **Copies:** a color that's exactly a token's, whatever the token is called, and a `light-dark()` that writes a token out, are warnings. So is a gray whose token is used in the same file, or that other places change for a theme.
+- **A token a theme forgot** while setting others like it, and one that only one theme sets, are reported.
+- **Tokens kept in a script's `` css`…` ``** can be listed under `css`.
 - **Not reported any more:** tints, white on a fill, inverted pairs, brands, charts and logos, colors that show on any page, values a theme sets again, negative nudges, sizes of a component's own, what a `stylelint-disable` comment covers, and tokens of packages in `node_modules` unless `include` names them.
 - **A size a hair off a token** (`999px` for `9999px`) is a warning.
 - **Themes** are found however their selector is quoted, with or without `:root`, `html` or `:where()`, nested, in an `@supports` or a nested `@layer`, and by the more specific of two rules.

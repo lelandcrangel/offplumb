@@ -1,7 +1,7 @@
 {
  "totals": {
-  "error": 367,
-  "warning": 477
+  "error": 377,
+  "warning": 665
  },
  "reported": {
   "bootstrap": {
@@ -22,7 +22,7 @@
   },
   "bulma": {
    "raw-color | bulma-built/css/bulma.css | 19531 | background-color | hsl(221, 14%, 14%)": "none",
-   "raw-color | bulma-built/css/bulma.css | 19539 | background-color | hsl(221, 14%, 21%)": "none",
+   "raw-color | bulma-built/css/bulma.css | 19539 | background-color | hsl(221, 14%, 21%)": "warning",
    "raw-color | bulma-built/css/bulma.css | 19563 | background-color | hsl(221, 14%, 71%)": "none",
    "raw-color | bulma-built/css/bulma.css | 19575 | color | hsl(221, 14%, 96%)": "none",
    "raw-color | bulma-built/css/bulma.css | 19583 | color | hsl(221, 14%, 98%)": "none",
@@ -402,8 +402,8 @@
    "off-scale | vant-built/lib/index.css | 1 | transition | cubic-bezier(.25,.8,.5,1)": "none",
    "off-scale | vant-built/lib/index.css | 1 | transition-timing-function | cubic-bezier(.18,.89,.32,1)": "none",
    "primitive-color | vant-built/lib/index.css | 1 | background | var(--van-black)": "none",
-   "primitive-color | vant-built/lib/index.css | 1 | background | var(--van-gray-2)": "none",
-   "primitive-color | vant-built/lib/index.css | 1 | background-color | var(--van-gray-2)": "none",
+   "primitive-color | vant-built/lib/index.css | 1 | background | var(--van-gray-2)": "warning",
+   "primitive-color | vant-built/lib/index.css | 1 | background-color | var(--van-gray-2)": "warning",
    "primitive-color | vant-built/lib/index.css | 1 | border-color | var(--van-gray-7)": "none",
    "primitive-color | vant-built/lib/index.css | 1 | box-shadow | var(--van-gray-6)": "none",
    "raw-color | vant-built/lib/index.css | 1 | background-color | #0bc15f": "none",

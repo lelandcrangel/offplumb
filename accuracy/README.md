@@ -58,3 +58,18 @@ The key said 74% before the first of these and 83% before the last, so it was fa
 - Only about one in six raw and palette colors was a real problem, so a whole project's aren't reported without `--strict`.
 
 The same reader then read 30 of the apps' style files for problems and found 12, none of which Offplumb had reported. Most are colors that only go wrong once their values are compared: a hover that turns pale in dark, a fallback in a `var()`, an `-rgb` twin that no longer matches. What it says is mostly right; what it doesn't say is a lot.
+
+## What it misses
+
+The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.
+
+| Problems found by hand | Reported, at first | Reported, after the list was opened |
+| --- | --- | --- |
+| 12 in 30 app files | 0 | 6 |
+| 94 in 56 files of ten projects | 11 | 35 |
+| 55 in 56 files of eleven projects, sealed | 1 | 17 |
+| 34 in 39 files of JupyterLab, Trilium, FreeTube and CyberChef, sealed | 1, or 6 with `--strict` | 4, or 9 with `--strict` |
+
+On that last set 6 of 12 errors and 7 of 22 warnings were right. Four of the six wrong errors were colors that a stronger selector replaces, so a color that another selector sets too isn't an error any more.
+
+So it doesn't find most of what a careful reader does. About half of those lists is text or an icon on a background that comes from some other element, a hover close to what's around it, or low contrast in every theme. Rules can't see the first without the page, and the last is another tool's job. What the rules do find from these lists is mostly one pattern at a time, and a new project brings new ones.

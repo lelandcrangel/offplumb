@@ -121,6 +121,21 @@ for (const system of systems) {
       tally('contrast', system, `${where} ${value} with ${partner}`, Math.abs(measured - Number(ratio)) < 0.06, () =>
         `Offplumb: ${ratio}. Chrome's colors: ${measured.toFixed(2)}.`,
       );
+    } else if (rule === 'theme-contrast' && finding.pairedWith.length) {
+      for (const [theme, ratio] of Object.entries(finding.values)) {
+        const [one, two] = await colors(pages.get(theme).page, finding.pairedWith);
+        // A component's own properties aren't set on the page this asks on.
+        if (!one || !two) continue;
+        tally('contrast', system, `${where} in ${theme}`, Math.abs(contrast(one, two) - parseFloat(ratio)) < 0.06, () =>
+          `Offplumb: ${ratio} for ${finding.pairedWith.join(' on ')}. Chrome's colors: ${contrast(one, two).toFixed(2)}.`,
+        );
+      }
+    } else if (rule === 'invalid-color' && /^\w+\(/.test(value) && value.endsWith(')')) {
+      const [color] = await colors(page, [value]);
+      tally('not a color', system, where, color === null, () => `${value} is ${show(color)}`);
+    } else if (rule === 'stale-twin') {
+      const [channels, color] = await colors(page, [`rgb(${finding.values[base.name]})`, `var(${finding.pairedWith[0]})`]);
+      if (channels && color) tally('twin is another color', system, property, !same(channels, color), () => `${show(channels)} and ${show(color)}`);
     } else if (rule === 'theme-collapse') {
       const [under] = finding.pairedWith;
       const lost = themes.slice(1).filter((theme) => same(inTheme(theme, property), inTheme(theme, under)));

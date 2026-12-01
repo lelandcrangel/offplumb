@@ -7,6 +7,7 @@ export { contrast, isThemeableColor, luminance } from './color.js';
 export { findPairs, type Pairs } from './pairs.js';
 export { roleOfProperty, roleOfToken, suits, type Role } from './roles.js';
 export { checkThemeCollapse, THEME_COLLAPSE } from './rules/theme-collapse.js';
+export { checkStaleTwins, STALE_TWIN } from './rules/stale-twin.js';
 export { checkStyles } from './rules/styles.js';
 export { readStyles, readStyleText, type StyleDeclaration, type Styles } from './styles.js';
 export { DEFAULT_SCALES, measure, scalesOf, SCALE_LABEL } from './scales.js';

@@ -27,7 +27,7 @@ Some things are meant to look the same in every theme. A tooltip that is light o
 
 A neutral badge is a static pair too, but dark on light, like the light page it was drawn for. It only looks right there, so it's an error. The finding names the other half, because moving just one leaves unreadable text.
 
-A pair is told by its names (`--pf-tooltip-text` on `--pf-tooltip-bg`), with a state such as `-hover` falling back to the plain name. List the rest under `pairs`. Where only one half follows the theme, the contrast in each theme decides.
+A pair is told by its names (`--pf-tooltip-text` on `--pf-tooltip-bg`), with a state such as `-hover` falling back to the plain name. List the rest under `pairs`. Where only one half follows the theme, the contrast in each theme decides. A token that a theme leaves out while it sets others like it is a warning.
 
 An error is proven: text that can't be read in a theme, or a surface or text made for the base theme that stays that way. A color that may be meant to stay is a warning or isn't reported: a brand's, a chart's, one that can be told from a light page and a dark one, or a tint over whatever is there.
 
@@ -38,6 +38,10 @@ When a theme sets an alias to the same thing the base does, as with white text o
 ## `theme-collapse`
 
 Two of a component's backgrounds that are told apart in one theme and are the same color in another: a meter's track that becomes its card's color in dark mode, or a hover that becomes the resting color. Both follow the theme, so each is fine alone. It happens when a token is picked for its value in one theme. A part lost on its container is an error, and a state that can't be seen is a warning. Which background sits on which comes from the names: `--pf-meter-track-bg` is on `--pf-meter-bg`.
+
+## `stale-twin`
+
+A color's channels that aren't the color's any more: `--bg-rgb: 18, 18, 18` beside `--bg: #1e1e1e`. Nothing keeps the two together, and they mostly come apart in one theme.
 
 ## Suggestions
 
@@ -53,7 +57,9 @@ List your components under `styles` and their values are checked against the tok
 | `primitive-color` | A token that is the same in every theme, used directly: `background: var(--color-gray-100)` | Error when it can't be read with the rule's other color in some theme. Otherwise it may be meant: a warning on changed lines, or with `--strict` |
 | `wrong-scale` | A token from the wrong scale: `padding: var(--radius-md)`, also through an alias. The value may be right today, until that scale changes | Error when the right scale has that value, otherwise a warning |
 | `off-scale` | Spacing, radius, font size, weight, line height, duration, easing or shadow written in | Warning when a token has that value, or is a hair off it. Where most of a scale's values are written in, that's one warning about the habit. An error only for a shadow written out, which can't match by chance |
-| `unknown-token` | A `var()` that nothing declares and that has no fallback | Error when it's close to one that is declared, or when it has the prefix nearly all your tokens have and the scripts are read too. Otherwise a warning: something that isn't listed may set it |
+| `unknown-token` | A `var()` that nothing declares and that has no fallback | Error when it's close to one that is declared, when it has the prefix nearly all your tokens have and the scripts are read too, or when only another theme sets it. Otherwise a warning: something that isn't listed may set it |
+| `theme-contrast` | Text that can be read on its background in one theme and not in another, where each is a token that's fine alone: in one rule, in two for one selector, or in a state that takes one of them from the element. Also a state that looks like the thing itself in one theme, and a color that can't be read on any of a theme's surfaces | Error where one rule says both and no other selector colors the same thing. Otherwise a warning |
+| `invalid-color` | A color the browser ignores: `757575` without its `#`, a quoted keyword, `rgb(var(--x) / 0.5)` where `--x` is a color already, opacity without its slash. Also a page whose `color-scheme` never changes | Error. A warning for `color-scheme` |
 
 They stay quiet about colors that work in any theme: tints, white on a fill, both halves of an inverted pair, brands, charts, print, and anything a theme's own rule sets. And about things that aren't a step on a scale: negative nudges, a size of a component's own, `0`, a 1px hairline, `line-height: 1`, percentages and `em`, math in `calc()`, positions and sizes, a color in a mask, a `var()` fallback, and anything under `prefers-reduced-motion`. A `stylelint-disable` comment is taken as a decision. A scale with no tokens, or one size, or that the project never uses, isn't checked.
 
@@ -85,6 +91,7 @@ node packages/cli/dist/index.js check --config path/to/offplumb.config.json
 ```
 
 - `css` — files declaring tokens and aliases. Relative `@import`s are followed.
+- `css` — the files that declare your tokens: CSS, or a script's `` css`…` `` or a component's `<style>`. Imports are followed.
 - `tokens` — design-token JSON, as files or directories. Use it with `css`, or instead of it. Where both declare a name, the CSS wins.
 - `tokenPrefix` — the prefix your build puts on token names.
 - `themes` — the first is the base; the rest override it. A theme is dark if its name says so; otherwise set `"scheme": "dark"`.

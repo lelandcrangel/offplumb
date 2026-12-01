@@ -217,7 +217,7 @@ export const isTranslucent = (value: string) =>
   /^[a-z]+\([^()]*(?:\([^()]*\)[^()]*)*\/\s*[^)]/i.test(value.trim()) && !/\/\s*(?:1|100%)\s*\)$/.test(value.trim());
 
 /** A color with its transparency left out. */
-function withoutAlpha(value: string): string {
+export function withoutAlpha(value: string): string {
   const trimmed = value.trim().toLowerCase();
   if (HEX.test(trimmed)) return trimmed.length === 5 ? trimmed.slice(0, 4) : trimmed.slice(0, 7);
   const call = trimmed.match(/^([a-z]+)\(([^()]*)\)$/);

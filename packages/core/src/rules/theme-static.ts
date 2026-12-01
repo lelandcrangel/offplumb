@@ -98,6 +98,28 @@ export function checkThemeStatic(
 
   const hues = findHues(names);
 
+  /** The names that another theme sets, by what they start with. */
+  const families = new Map<string, number>();
+  const familyOf = (name: string) => kebab(name).split('-').slice(0, 5).join('-');
+  for (const { name: theme } of others) {
+    for (const [name, own] of layers.get(theme)!) {
+      if (own !== layers.get(base.name)!.get(name)) families.set(familyOf(name), (families.get(familyOf(name)) ?? 0) + 1);
+    }
+  }
+  /**
+   * A token named for text or a surface, with its color written out, that no other theme sets though
+   * they set others like it: `--color-bg-critical` beside `--color-bg-surface`.
+   */
+  const isForgotten = (name: string) => {
+    const role = roleOfToken(name);
+    if (role !== 'text' && role !== 'background') return false;
+    if (isPaletteColor(name, hues, config.palette) || /(?:^|-)(?:on|inverse|inverted|contrast|brand|light|lighter|lightest|dark|darker|darkest)(?:-|$)/.test(kebab(name))) return false;
+    if (others.some((theme) => layers.get(theme.name)!.has(name))) return false;
+    if ((families.get(familyOf(name)) ?? 0) < 3) return false;
+    const value = resolver.resolve(name, base.name).value;
+    return isThemeableColor(value) && (role === 'background' ? isPageLike(value) && luminance(value) !== undefined : isTextLike(value));
+  };
+
   const isCandidate = (name: string) => {
     const declaration = resolver.declaration(name, base.name);
     if (!declaration) return false;
@@ -106,7 +128,8 @@ export function checkThemeStatic(
     if (isPackage(declaration.file)) return false;
     // One named for a theme, or for staying the same, says what it's for.
     if (/-(?:light|dark|static)(?:-|$)/.test(kebab(name))) return false;
-    return declaration.value.includes('var(') && !isPaletteStep(name, declaration.value, hues);
+    if (!declaration.value.includes('var(')) return isForgotten(name);
+    return !isPaletteStep(name, declaration.value, hues);
   };
 
   const resolved = new Map<string, Record<string, string>>();
@@ -294,7 +317,8 @@ export function checkThemeStatic(
 
     const declaration = resolver.declaration(name, base.name)!;
     // Proven: it can't be read in a theme, or it's a surface or text of the base theme's kind that stays that way.
-    const isProven = !!lost || (!isRestated && (isSurface || (role === 'text' && isTextLike(baseValue))));
+    const forgotten = !declaration.value.includes('var(') && !config.include?.length;
+    const isProven = !!lost || !forgotten && (!isRestated && (isSurface || (role === 'text' && isTextLike(baseValue))));
     const chain = [name, ...resolver.resolve(name, base.name).chain.filter((step) => step !== name)];
     const state = stateOfToken(name);
     const rank = (token: string) => suits(token, role, state) * 2 + Number(token.includes('semantic'));
@@ -317,6 +341,9 @@ export function checkThemeStatic(
         ? `${name} is ${baseValue} in every theme, because ${setAgain === name ? 'it' : setAgain} is set ` +
           `again in ${otherNames} and comes to the same value. That may be a decision, but it leaves a light ` +
           `surface there. If it is one, add ${setAgain} to "allow" with a reason; if not, give it its own value there.`
+        : forgotten && !lost
+        ? `${name} is ${baseValue} in every theme. ${otherNames} sets ${families.get(familyOf(name))} tokens like it and not this one, ` +
+          `so it leaves ${role === 'text' ? 'text' : 'a surface'} made for ${base.name} there.`
         : `${name} is ${baseValue} in every theme. Its chain (${chain.join(' → ')}) never ` +
           `reaches a token that ${otherNames} overrides, so it can't follow the theme.` +
           (lost ? ` ${pairs.foregroundsOn(name).includes(lost.other) ? 'With' : 'On'} ${lost.other} its contrast in ${lost.theme} is ${lost.ratio!.toFixed(2)}:1.` : '') +
@@ -327,6 +354,7 @@ export function checkThemeStatic(
       file: declaration.file,
       line: declaration.line,
       endLine: declaration.endLine,
+      cause: forgotten && !lost ? `${THEME_STATIC} forgotten` : undefined,
       values,
       chain,
       suggestions,
