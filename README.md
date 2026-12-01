@@ -4,9 +4,11 @@ Catch design-system drift before it ships, whether a person or an AI agent wrote
 
 Try it in your browser at [offplumb.com](https://offplumb.com), and read [the docs](https://offplumb.com/docs/).
 
-Token linters catch a hex color where a token belongs. Offplumb catches the drift they can't see: code where every value is a token and the UI is still wrong.
+Offplumb finds where code strays from a design system: colors and sizes written by hand, tokens that don't exist, and tokens used for the wrong thing. White and black count, and so does `12px` where a token has that value.
 
-## The first rule: `theme-static-color`
+The rules for that are under [Rules for component styles](#rules-for-component-styles). It also checks the tokens themselves, in every theme.
+
+## `theme-static-color`
 
 A color alias that resolves to the same value in every theme. It used a token, so a linter passes it. Its contrast is fine, so an accessibility check passes it too. But it pointed at a primitive instead of a semantic token, and primitives never change between themes, so in dark mode it sits there light.
 
@@ -53,15 +55,15 @@ List your components under `styles` and their values are checked against the tok
 
 | Rule | What it finds | Severity |
 | --- | --- | --- |
-| `raw-color` | A color written in: `color: #334155` | Error when the rule's other color moves and can't be read with it in some theme, or when it's a copy of a token for the same use. Otherwise it may be meant: a warning on changed lines, or with `--strict` |
-| `primitive-color` | A token that is the same in every theme, used directly: `background: var(--color-gray-100)` | Error when it can't be read with the rule's other color in some theme. Otherwise it may be meant: a warning on changed lines, or with `--strict` |
+| `raw-color` | A color written in: `color: #334155` | Error, white and black too. Warning for a tint, a gradient, a component's own variable, or a color a theme's own rule changes. A chart's, a brand's, or a class named for a color is a warning on changed lines, or with `--strict` |
+| `primitive-color` | A token that is the same in every theme, used directly: `background: var(--color-gray-100)` | Error when it can't be read with the rule's other color in some theme. Warning when there is a token made for the job. Otherwise a warning on changed lines, or with `--strict` |
 | `wrong-scale` | A token from the wrong scale: `padding: var(--radius-md)`, also through an alias. The value may be right today, until that scale changes | Error when the right scale has that value, otherwise a warning |
-| `off-scale` | Spacing, radius, font size, weight, line height, duration, easing or shadow written in | Warning when a token has that value, or is a hair off it. Where most of a scale's values are written in, that's one warning about the habit. An error only for a shadow written out, which can't match by chance |
+| `off-scale` | Spacing, radius, font size, weight, line height, duration, easing or shadow written in | Error when a token has that value. Warning when none has, with the nearest. Where most of a scale's values are written in, the command says it once, as a habit |
 | `unknown-token` | A `var()` that nothing declares and that has no fallback | Error when it's close to one that is declared, when it has the prefix nearly all your tokens have and the scripts are read too, or when only another theme sets it. Otherwise a warning: something that isn't listed may set it |
 | `theme-contrast` | Text that can be read on its background in one theme and not in another, where each is a token that's fine alone: in one rule, in two for one selector, or in a state that takes one of them from the element. Also a state that looks like the thing itself in one theme, and a color that can't be read on any of a theme's surfaces | Error where one rule says both and no other selector colors the same thing. Otherwise a warning |
 | `invalid-color` | A color the browser ignores: `757575` without its `#`, a quoted keyword, `rgb(var(--x) / 0.5)` where `--x` is a color already, opacity without its slash. Also a page whose `color-scheme` never changes | Error. A warning for `color-scheme` |
 
-They stay quiet about colors that work in any theme: tints, white on a fill, both halves of an inverted pair, brands, charts, print, and anything a theme's own rule sets. And about things that aren't a step on a scale: negative nudges, a size of a component's own, `0`, a 1px hairline, `line-height: 1`, percentages and `em`, math in `calc()`, positions and sizes, a color in a mask, a `var()` fallback, and anything under `prefers-reduced-motion`. A `stylelint-disable` comment is taken as a decision. A scale with no tokens, or one size, or that the project never uses, isn't checked.
+They stay quiet about `transparent` and `currentColor`, print styles, and the places where tokens get their values. And about things that aren't a step on a scale: negative nudges, a size of a component's own, `0`, a 1px hairline, `line-height: 1`, percentages and `em`, math in `calc()`, positions and sizes, a color in a mask, a `var()` fallback, and anything under `prefers-reduced-motion`. A `stylelint-disable` comment is taken as a decision. A scale with no tokens, or one size, isn't checked.
 
 ## Usage
 

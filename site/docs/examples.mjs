@@ -28,6 +28,90 @@ const SYSTEM = `
 /** One for each rule. `bad` and `good` are what the page shows; `where` is the file they go in. */
 export const RULES = [
   {
+    id: 'raw-color',
+    title: 'A color written out',
+    severity: 'Error. Warning for a tint, a gradient, a component’s own variable, or a color that a theme’s own rule changes.',
+    where: 'card.css',
+    bad: `.card {
+  background: #f1f5f9;
+  color: var(--text-default);
+}`,
+    good: `.card {
+  background: var(--surface-sunken);
+  color: var(--text-default);
+}`,
+    why: `White, black, a hex or a name: if it isn’t a token, the system can’t change it. Here the text turns light in dark and the background stays light with it.`,
+    fix: `Use the token it suggests. Where none fits, the system may be missing one. If the color is meant to stay, say so in <code>allow</code>.`,
+    quiet: `<code>transparent</code>, <code>currentColor</code>, masks, print styles, places where tokens get their values, and projects with no color tokens. Charts, brands and classes named for a color are listed with <code>--strict</code>.`,
+  },
+  {
+    id: 'off-scale',
+    title: 'A size written out',
+    severity: 'Error when a token has that value. Warning when none has.',
+    where: 'card.css',
+    bad: `.card {
+  padding: var(--space-4);
+  gap: 8px;
+  transition: opacity 120ms;
+}`,
+    good: `.card {
+  padding: var(--space-4);
+  gap: var(--space-2);
+  transition: opacity var(--duration-fast);
+}`,
+    styles: `.a { padding: var(--space-1); transition: color var(--duration-fast) } .b { margin: var(--space-2) var(--space-4); gap: var(--space-2); transition: color var(--duration-slow) } .c { padding: var(--space-4) }`,
+    why: `A token has that exact value, so this is a copy that won’t move with it. A value that no token has, such as <code>11px</code>, isn’t on the system’s scale. Where most of a scale is written out, the command says it once, as a habit, and not for each line.`,
+    fix: `Use the token, or the nearest one it names. A size that’s the component’s own business can be allowed.`,
+    quiet: `<code>0</code>, 1px hairlines, percentages, <code>em</code>, <code>calc()</code>, positions, widths and heights, negative nudges, and any scale you have no tokens for.`,
+  },
+  {
+    id: 'unknown-token',
+    title: 'A token that doesn’t exist',
+    severity: 'Error when the name is close to a real one, or has your system’s prefix. Otherwise a warning, since something not listed may set it.',
+    where: 'card.css',
+    bad: `.card {
+  color: var(--text-defalt);
+}`,
+    good: `.card {
+  color: var(--text-default);
+}`,
+    why: `The browser ignores the line and nothing says so. AI agents invent names like this, and so do people after a rename.`,
+    fix: `Use the name it suggests. If another package or a script sets the token, list that code under <code>reads</code>.`,
+    quiet: `A <code>var()</code> with a fallback, and names set anywhere in <code>styles</code> or <code>reads</code>.`,
+  },
+  {
+    id: 'wrong-scale',
+    title: 'The right value from the wrong scale',
+    severity: 'Error when the right scale has that value. Otherwise a warning.',
+    where: 'card.css',
+    bad: `.card {
+  padding: var(--radius-md);
+}`,
+    good: `.card {
+  padding: var(--space-2);
+}`,
+    why: `The radius happens to be 8px, so it looks right. The day someone changes the corners, the spacing changes too. It’s found through an alias as well.`,
+    fix: `Use the token it names from the right scale.`,
+    quiet: `Tokens whose scale can’t be told from the name. Say what yours are called under <code>scales</code>.`,
+  },
+  {
+    id: 'primitive-color',
+    title: 'A palette color used directly',
+    severity: 'Error when it can’t be read with the rule’s other color in some theme. Warning when there’s a token made for the job. Otherwise it’s reported on changed lines, or with <code>--strict</code>.',
+    where: 'card.css',
+    bad: `.card {
+  background: var(--gray-100);
+  color: var(--text-default);
+}`,
+    good: `.card {
+  background: var(--neutral-background);
+  color: var(--text-default);
+}`,
+    why: `It’s a token, but a palette color is the same in every theme. A component needs one named for a use.`,
+    fix: `Use a token named for the job. If your palette isn’t named like <code>--gray-100</code>, list it under <code>palette</code>.`,
+    quiet: `With no token for the job: both halves of an inverted pair, brands and charts.`,
+  },
+  {
     id: 'theme-static-color',
     title: 'A color that can’t follow the theme',
     severity: 'Error',
@@ -83,90 +167,6 @@ export const RULES = [
     why: `Each token is fine alone. The button’s background turns pale in dark and its text doesn’t turn dark with it.`,
     fix: `Give the text a value for that theme, or use a token that moves with the background.`,
     quiet: `Disabled things, large shapes with no text, and colors that are just as faint in the theme they were made in. Offplumb isn’t a contrast checker; it compares themes.`,
-  },
-  {
-    id: 'unknown-token',
-    title: 'A token that doesn’t exist',
-    severity: 'Error when the name is close to a real one, or has your system’s prefix. Otherwise a warning, since something not listed may set it.',
-    where: 'card.css',
-    bad: `.card {
-  color: var(--text-defalt);
-}`,
-    good: `.card {
-  color: var(--text-default);
-}`,
-    why: `The browser ignores the line and nothing says so. AI agents invent names like this, and so do people after a rename.`,
-    fix: `Use the name it suggests. If another package or a script sets the token, list that code under <code>reads</code>.`,
-    quiet: `A <code>var()</code> with a fallback, and names set anywhere in <code>styles</code> or <code>reads</code>.`,
-  },
-  {
-    id: 'wrong-scale',
-    title: 'The right value from the wrong scale',
-    severity: 'Error when the right scale has that value. Otherwise a warning.',
-    where: 'card.css',
-    bad: `.card {
-  padding: var(--radius-md);
-}`,
-    good: `.card {
-  padding: var(--space-2);
-}`,
-    why: `The radius happens to be 8px, so it looks right. The day someone changes the corners, the spacing changes too. It’s found through an alias as well.`,
-    fix: `Use the token it names from the right scale.`,
-    quiet: `Tokens whose scale can’t be told from the name. Say what yours are called under <code>scales</code>.`,
-  },
-  {
-    id: 'raw-color',
-    title: 'A color written out',
-    severity: 'Error when it can’t be read with the rule’s other color in some theme, or is a copy of a token for the same use. Otherwise it’s reported on changed lines, or with <code>--strict</code>.',
-    where: 'card.css',
-    bad: `.card {
-  background: #f1f5f9;
-  color: var(--text-default);
-}`,
-    good: `.card {
-  background: var(--surface-sunken);
-  color: var(--text-default);
-}`,
-    why: `The text turns light in dark and the background stays light with it.`,
-    fix: `Use the token it suggests. If the color is meant to stay, say so in <code>allow</code>.`,
-    quiet: `Tints, shadows, white on a fill, masks, print styles, and anything a theme’s own rule sets.`,
-  },
-  {
-    id: 'primitive-color',
-    title: 'A palette color used directly',
-    severity: 'Error when it can’t be read with the rule’s other color in some theme. Otherwise it’s reported on changed lines, or with <code>--strict</code>.',
-    where: 'card.css',
-    bad: `.card {
-  background: var(--gray-100);
-  color: var(--text-default);
-}`,
-    good: `.card {
-  background: var(--neutral-background);
-  color: var(--text-default);
-}`,
-    why: `It’s a token, but a palette color is the same in every theme. A component needs one named for a use.`,
-    fix: `Use a token named for the job. If your palette isn’t named like <code>--gray-100</code>, list it under <code>palette</code>.`,
-    quiet: `Both halves of an inverted pair, brands and charts.`,
-  },
-  {
-    id: 'off-scale',
-    title: 'A size written out',
-    severity: 'Warning. Error only for a shadow written out, which can’t match by chance.',
-    where: 'card.css',
-    bad: `.card {
-  padding: var(--space-4);
-  gap: 8px;
-  transition: opacity 120ms;
-}`,
-    good: `.card {
-  padding: var(--space-4);
-  gap: var(--space-2);
-  transition: opacity var(--duration-fast);
-}`,
-    styles: `.a { padding: var(--space-1); transition: color var(--duration-fast) } .b { margin: var(--space-2) var(--space-4); gap: var(--space-2); transition: color var(--duration-slow) } .c { padding: var(--space-4) }`,
-    why: `A token has that exact value, or the value is a hair off one. Where most of a scale is written out, that’s one warning about the habit and not one for each line.`,
-    fix: `Use the token. A size that’s the component’s own business can stay: two things can be 8px without one being a copy of the other.`,
-    quiet: `<code>0</code>, 1px hairlines, percentages, <code>em</code>, <code>calc()</code>, positions, negative nudges, and any scale your project never uses.`,
   },
   {
     id: 'stale-twin',

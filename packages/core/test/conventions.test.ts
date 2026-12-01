@@ -284,12 +284,12 @@ describe('a token named for a use', () => {
 });
 
 describe('what is written in on purpose', () => {
-  it('is a gradient, or a color worked out from another', () => {
+  it('is every hue, a fade, or a color worked out from another', () => {
     const css = `.a { background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red) }
       .b { background: linear-gradient(to top, #000, transparent) }
       .c { background: oklch(from currentColor calc(l + 0.4) c h) }
       .d { background: linear-gradient(#123456, #654321) } .e { background: #123456 }`;
-    expect(found({ 'tokens.css': TOKENS, 'src/a.css': css })).toEqual(['raw-color #123456']);
+    expect(found({ 'tokens.css': TOKENS, 'src/a.css': css })).toEqual(['raw-color #123456', 'raw-color #654321', 'raw-color #123456']);
   });
 
   it('is a token set again for a page or a theme', () => {
@@ -412,7 +412,7 @@ describe('whole stylesheets', () => {
     ]);
   });
 
-  it('write black into shadows, and tints, which work in any theme', () => {
+  it('write black into shadows, and tints, which is a warning', () => {
     const css = `.a { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2) } .b { box-shadow: 0 1px color-mix(in oklab, #000 10%, transparent) }
       .c { color: rgba(0, 0, 0, 0.2) } .e { color: #222222 } .f { color: var(--surface) } .d { --light: #ffffff; --panel-dark: #000000 }`;
     const root = mkdtempSync(join(tmpdir(), 'offplumb-'));
@@ -424,7 +424,10 @@ describe('whole stylesheets', () => {
     ];
     const { findings } = check({ css: [join(root, 'tokens.css')], styles: [join(root, 'a.css')], themes }, { strict: true });
     expect(findings.map(({ value, severity }) => `${value} ${severity}`)).toEqual([
-      '#222222 warning',
+      'rgba(0, 0, 0, 0.2) warning',
+      '#000 warning',
+      'rgba(0, 0, 0, 0.2) warning',
+      '#222222 error',
     ]);
   });
 });

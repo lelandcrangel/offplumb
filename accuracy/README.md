@@ -33,6 +33,10 @@ It can't say whether a finding matters. A color can be the same in every theme, 
 
 `score.mjs` works out how much of what is reported is right (`bug` or `drift`) and compares it with `scores.json`. It fails if something right is no longer found, or if something that isn't is reported again, or as an error when it was a warning. After a change for the better, record it with `npm run accuracy:score -- --update`.
 
+## After straying became the question
+
+The labels were made when an error had to be something a person would see go wrong. Since then, a color or a size written by hand is an error because it's written by hand. White on a badge that is dark in both themes is `false` in the key and is reported now, on purpose. So the share that is right by these labels fell from 95% of 20 errors to 66% of 61, and is 18% of 17 for `raw-color`. Of the 78 known to be right, 72 are reported, where 68 were. The key hasn't been labeled again for the new question, and until it is, it says what a stray breaks and not whether it is one.
+
 ## What the numbers don't say
 
 - These are the design systems' own components. People who use a design system have less reason to write a color by hand, so the rules about component styles are probably right more often in an app. That hasn't been measured.

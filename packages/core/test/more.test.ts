@@ -47,7 +47,7 @@ describe('text and its background', () => {
 
   it('go through a component\'s own properties, where one place sets them', () => {
     expect(inStyles('.a { --bg: var(--brand-bg); color: var(--on-brand); background: var(--bg) }')).toHaveLength(1);
-    expect(inStyles('.a { --bg: var(--brand-bg); color: var(--on-brand); background: var(--bg) } .b { --bg: #000 }')).toEqual([]);
+    expect(inStyles('.a { --bg: var(--brand-bg); color: var(--on-brand); background: var(--bg) } .b { --bg: #000 }')).toEqual(['warning raw-color --bg: #000']);
   });
 
   it('may use a token a component sets for itself, so it is a warning', () => {
@@ -61,7 +61,7 @@ describe('text and its background', () => {
 
   it('are what a theme\'s own rule makes them', () => {
     const css = '.a { color: var(--on-brand); background: var(--brand-bg) } [data-theme="dark"] .a { color: #000000 }';
-    expect(inStyles(css)).toEqual([]);
+    expect(inStyles(css)).toEqual(['warning raw-color color: #000000']);
   });
 
   it('are nothing to say of when disabled, or faint in the theme they were made in', () => {
@@ -72,7 +72,7 @@ describe('text and its background', () => {
 
   it('can be the page and a color made for light ones', () => {
     expect(inStyles('.a { color: var(--accent) }')).toEqual(['warning theme-contrast color: var(--accent)']);
-    expect(inStyles('.a { color: #0b1526 }')).toEqual([]);
+    expect(inStyles('.a { color: #0b1526 }')).toEqual(['error raw-color color: #0b1526']);
     expect(inStyles('.a { color: var(--accent); background: #ffffff }')).not.toContain('warning theme-contrast color: var(--accent)');
   });
 });
@@ -155,7 +155,7 @@ describe('a token a theme forgot', () => {
 
 describe('a copy', () => {
   it('of a color this particular is one, whatever the token is called', () => {
-    expect(inStyles('.a { border-color: #1a4fd0 }')).toEqual(['warning raw-color border-color: #1a4fd0']);
+    expect(inStyles('.a { border-color: #1a4fd0 }')).toEqual(['error raw-color border-color: #1a4fd0']);
   });
 
   it('of what a token is in each theme is one', () => {
@@ -165,13 +165,13 @@ describe('a copy', () => {
     ]);
   });
 
-  it('of a gray is likely one where the token is used beside it, or others change it', () => {
+  it('of a gray is one too, and says more where the token is used beside it', () => {
     const tokens = TOKENS.replace(':root {', ':root { --row-bg: #ededed; ').replace("'] {", "'] { --row-bg: #333333; ");
     const beside = (css: string) => found({ 'tokens.css': tokens, 'src/a.css': css });
-    expect(beside('.a { background: var(--row-bg) } .b { background: #ededed }')).toEqual(['warning raw-color background: #ededed']);
-    expect(beside('.b { background: #ededed }')).toEqual([]);
+    expect(beside('.a { background: var(--row-bg) } .b { background: #ededed }')).toEqual(['error raw-color background: #ededed']);
+    expect(beside('.b { background: #ededed }')).toEqual(['error raw-color background: #ededed']);
     const own = (name: string) => `.${name} { background: #e1e1e1 } [data-theme="dark"] .${name} { background: #333333 }`;
-    expect(inStyles(`${own('a')} ${own('b')} .c { background: #e1e1e1 }`)).toEqual(['warning raw-color background: #e1e1e1']);
+    expect(inStyles(`${own('a')} ${own('b')} .c { background: #e1e1e1 }`)).toContain('error raw-color background: #e1e1e1');
   });
 });
 

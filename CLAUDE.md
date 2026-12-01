@@ -27,7 +27,7 @@ npm 10.9 crashes resolving vitest 4's peers (`Cannot read properties of null (re
 ## Conventions
 
 - Every rule ships with a fixture that reproduces a real bug and a fixture with the fix.
-- An error is proven; what only may be wrong is a warning, and what is usually fine isn't reported. `proven.test.ts` says where the lines are. A new rule's severity is settled with `accuracy:score`, then on projects that aren't in the key.
+- Offplumb is about straying from the system. A color written by hand (white and black too), a size that a token has, an invented token and a token of the wrong kind are errors, whether or not anything looks broken. What may well be meant (a tint, a size no token has) is a warning. `proven.test.ts` says where the lines are. The key in `accuracy` was labeled for an older question, what visibly breaks, so a lower score there isn't by itself a reason to go quiet.
 - Messages say what's wrong, why it matters, and what to use instead, in one plain paragraph.
 - American English in code, messages and docs (color, not colour).
 - Exceptions go in `allow` with a required `reason`.

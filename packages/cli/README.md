@@ -2,7 +2,7 @@
 
 Catch design-system drift before it ships, whether a person or an AI agent wrote the code.
 
-Token linters catch a hex color where a token belongs. Offplumb catches the drift they can't see: code where every value is a token and the UI is still wrong. Try it in your browser at [offplumb.com](https://offplumb.com).
+Offplumb finds where code strays from a design system: colors and sizes written by hand, tokens that don't exist, and tokens used for the wrong thing. White and black count, and so does `12px` where a token has that value. Try it in your browser at [offplumb.com](https://offplumb.com).
 
 ```
 ✖ --badge-background  [theme-static-color]
@@ -58,7 +58,7 @@ It exits `1` when there are errors, so it can gate CI. `--json` prints the whole
 | `stale-twin` | Channels that aren't their color's any more |
 | `invalid-color` | A color the browser ignores |
 
-Errors are proven: a name that isn't there, a color that can't be read in some theme, a token of the wrong kind. The rest are warnings, and colors that may be meant to stay the same are only reported on changed lines, or with `--strict`.
+An error is a stray: a color written by hand, a size that a token has, a name that isn't there, a token of the wrong kind, or a color that can't be read in some theme. The rest are warnings.
 
 It reads CSS, Lit and Stencil templates, React style objects, HTML, Vue, Svelte and Astro, and tokens as CSS custom properties or as DTCG or Style Dictionary JSON. It doesn't read SCSS yet.
 

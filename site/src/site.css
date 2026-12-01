@@ -81,7 +81,6 @@ h1,
 h2,
 .claim,
 .verdict,
-.numbers,
 .sign {
   font-family: var(--font-family-display);
   font-weight: var(--font-weight-display);
@@ -275,6 +274,7 @@ h1,
 }
 
 .show {
+  align-content: start;
   display: grid;
   gap: var(--space-4);
   justify-items: inherit;
@@ -284,6 +284,27 @@ h1,
 
 .show figcaption {
   font-weight: var(--font-weight-semibold);
+}
+
+.strays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  max-width: 30rem;
+  min-height: 7rem;
+  padding: 0;
+}
+
+.strays code {
+  border: 1px solid var(--brand-coral);
+  color: var(--brand-coral);
+  display: block;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
+  overflow-wrap: anywhere;
+  padding: var(--space-1) var(--space-2);
 }
 
 .plumb {
@@ -443,6 +464,7 @@ h1,
 }
 
 .editors {
+  align-self: start;
   display: grid;
   gap: var(--space-5);
   grid-template-columns: minmax(0, 1fr);
@@ -577,13 +599,13 @@ section {
 }
 
 /* The swatches show what a token comes to in a theme, whichever theme the page is in. */
-.white {
-  background: var(--color-base-white);
-  color: var(--color-gray-900);
+.brand-700 {
+  background: var(--color-brand-700);
+  color: var(--color-base-white);
 }
 
-.gray-800 {
-  background: var(--color-gray-800);
+.brand-600 {
+  background: var(--color-brand-600);
   color: var(--color-base-white);
 }
 
@@ -692,91 +714,18 @@ section {
   max-width: 46ch;
 }
 
-.case .numbers {
-  align-items: center;
-  display: flex;
-  font-size: var(--site-figure-size);
-  font-variant-numeric: tabular-nums;
-  gap: 0.18em;
-  margin: var(--space-8) 0;
-  white-space: nowrap;
+.case h2 {
+  text-wrap: balance;
 }
 
-.numbers svg {
-  flex: none;
-  height: 0.34em;
+.case .swap {
+  background: var(--brand-ink);
+  font-size: var(--font-size-md);
+  padding: var(--space-8);
 }
 
-.numbers span:first-child {
-  opacity: 0.62;
-}
-
-.compare {
-  --at: 50%;
-
-  box-shadow: 0 30px 60px var(--brand-shadow);
-  position: relative;
-}
-
-.case figure {
-  margin: 0;
-}
-
-.compare img {
-  display: block;
-  height: auto;
-  width: 100%;
-}
-
-.compare .after {
-  clip-path: inset(0 0 0 calc(100% - var(--at)));
-  inset: 0;
-  position: absolute;
-}
-
-.compare .edge {
-  background: var(--brand-chalk);
-  bottom: 0;
-  left: calc(100% - var(--at) - 1.5px);
-  pointer-events: none;
-  position: absolute;
-  top: 0;
-  width: 3px;
-}
-
-.compare .edge::after {
-  background: var(--brand-chalk);
-  border-radius: 50%;
-  content: '';
-  height: 2rem;
-  left: calc(1.5px - 1rem);
-  position: absolute;
-  top: calc(50% - 1rem);
-  width: 2rem;
-}
-
-/* Right is more of the fixed version's side of the picture, so the control runs the other way. */
-.compare input {
-  cursor: ew-resize;
-  direction: rtl;
-  height: 100%;
-  inset: 0;
-  margin: 0;
-  opacity: 0;
-  position: absolute;
-  width: 100%;
-}
-
-.compare:has(input:focus-visible) {
-  outline: 3px solid var(--brand-ink);
-  outline-offset: 4px;
-}
-
-.case figcaption {
-  display: flex;
-  font-weight: var(--font-weight-semibold);
-  justify-content: space-between;
-  padding-top: var(--space-4);
+.case .swap ins + del {
+  margin-top: var(--space-4);
 }
 
 /* Using it */
@@ -890,6 +839,14 @@ section {
 
   .case {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  }
+}
+
+/* The code stays beside what was found in it. */
+@media (min-width: 60rem) {
+  .editors {
+    position: sticky;
+    top: var(--space-6);
   }
 }
 
@@ -1012,7 +969,6 @@ section {
   .preview,
   .night .say,
   .source,
-  .compare input,
   #theme {
     display: none;
   }

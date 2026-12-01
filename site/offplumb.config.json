@@ -24,14 +24,14 @@
   "allow": [
     {
       "rule": "primitive-color",
-      "file": "*site.css",
+      "file": "*.css",
       "value": "var(--brand-*)",
       "reason": "The split shows light and dark at once, and the yellow and ink bands are the same in both. They aren't meant to follow the theme"
     },
     {
       "rule": "primitive-color",
       "file": "*site.css",
-      "value": "var(--color-gray-*)",
+      "value": "var(--color-brand-*)",
       "reason": "The swatches show what a token comes to in one theme, whichever theme the page is in"
     },
     {

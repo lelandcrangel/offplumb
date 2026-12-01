@@ -1,4 +1,4 @@
-// What makes a finding an error, and what keeps quiet what only looks like one. Each case is from
+// What makes a finding an error, a warning or nothing. Most cases are from
 // the answer key in accuracy/, or from an app checked against its design system.
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -61,7 +61,12 @@ describe('a theme is found', () => {
   });
 });
 
-describe('a color is proven wrong', () => {
+describe('a color written by hand is an error', () => {
+  it.each(['white', 'black', '#fff', '#000', '#2563eb', 'rgb(37 99 235)', 'rebeccapurple'])('when it is %s', (color) => {
+    expect(inStyles(`.a { color: ${color} }`)).toEqual([`error raw-color ${color}`]);
+    expect(inStyles(`.a { background: ${color} }`)).toEqual([`error raw-color ${color}`]);
+  });
+
   it('when its pair moves away from it', () => {
     expect(inStyles('.a { background: #f8fafc; color: var(--text) }')).toEqual(['error raw-color #f8fafc']);
     expect(inStyles('.a { background: var(--white); color: var(--text) }')).toEqual(['error primitive-color var(--white)']);
@@ -70,31 +75,30 @@ describe('a color is proven wrong', () => {
 
   it('when it is a copy of a token for the same use', () => {
     expect(inStyles('.a { color: #1a4fd0 }')).toEqual(['error raw-color #1a4fd0']);
-    // Two grays may be the same by chance.
-    expect(inStyles('.a { background: #f1f5f9 }')).toEqual(['warning raw-color #f1f5f9']);
+    expect(inStyles('.a { background: #f1f5f9 }')).toEqual(['error raw-color #f1f5f9']);
   });
 
-  it('but not when a rule of the theme\'s own sets it, however that is written', () => {
+  it('but a warning when a rule of the theme\'s own sets it, however that is written', () => {
     const light = '.a { background: #f8fafc; color: var(--text) }';
     for (const own of [':root[data-theme="dark"] .a', '[data-theme=dark] .a', '.dark .a', 'html[data-theme="dark"] .a']) {
-      expect(inStyles(`${light} ${own} { background: #111111 }`), own).toEqual([]);
+      expect(inStyles(`${light} ${own} { background: #111111 }`), own).toEqual(['warning raw-color #f8fafc', 'warning raw-color #111111']);
     }
     expect(inStyles('.a { --tip: #dddddd } [data-theme="dark"] .b { --tip: #222222 }')).toEqual([]);
-    expect(inStyles('.a { border: 1px solid #eeeeee } :global([data-theme="dark"]) .a { border-color: #333333 }')).toEqual([]);
+    expect(inStyles('.a { border: 1px solid #eeeeee } :global([data-theme="dark"]) .a { border-color: #333333 }')).toEqual(['warning raw-color #eeeeee', 'warning raw-color #333333']);
     expect(inStyles('@media print { .a { background: #fafafa; color: #111111 } }')).toEqual([]);
   });
 
-  it('and is a warning when it only could be', () => {
-    expect(inStyles('.a { background: #e6f1fe }')).toEqual(['warning raw-color #e6f1fe']);
+  it('whether or not a token has it', () => {
+    expect(inStyles('.a { background: #e6f1fe }')).toEqual(['error raw-color #e6f1fe']);
     expect(inStyles('.a { border-color: var(--gray-100) }')).toEqual(['warning primitive-color var(--gray-100)']);
   });
 });
 
-describe('a color that only could be wrong', () => {
+describe('a color that stands for something', () => {
   it('is left out of a whole project, and counted', () => {
     const root = mkdtempSync(join(tmpdir(), 'offplumb-'));
     writeFileSync(join(root, 'tokens.css'), TOKENS);
-    writeFileSync(join(root, 'a.css'), '.a { background: #e6f1fe } .b { color: #1a4fd0 } .c { gap: 8px }');
+    writeFileSync(join(root, 'a.css'), '.chart { background: #e6f1fe } .b { color: #1a4fd0 } .c { gap: 8px }');
     const themes = [
       { name: 'light', selector: ':root' },
       { name: 'dark', selector: "[data-theme='dark']" },
@@ -103,24 +107,34 @@ describe('a color that only could be wrong', () => {
     const report = check(config);
     expect(report.findings.map(({ value }) => value)).toEqual(['#1a4fd0', '8px']);
     expect(report.maybes).toBe(1);
-    expect(report.stats.styles).toMatchObject({ errors: 1, warnings: 1 });
+    expect(report.stats.styles).toMatchObject({ errors: 2, warnings: 0 });
     expect(check(config, { strict: true }).findings).toHaveLength(3);
   });
 });
 
 describe('a color says nothing', () => {
   it.each([
-    ['a tint', '.a { background: rgb(0 0 0 / 10%); border-color: #ffffff22; outline-color: rgb(128 128 128 / 0.2) }'],
-    ['white on a fill', '.a { color: #fff; background: #b42318 }'],
-    ['both halves of an inverted pair', '.a { color: #eeeeee; background: #222222 }'],
-    ['one that shows on any page', '.a { color: #15a34a; border-color: #777777 }'],
     ['a palette of its own', '.a { --tip-red: #331111; --tip-tone-10: #eee; --tip-tone-20: #ddd; --tip-tone-30: #222 }'],
-    ['a chart\'s', '.chart { fill: #eeeeee } .a { --chart-color-1: #dddddd }'],
-    ['a knob\'s white', '.a { background: #fff }'],
-    ['a class for a color', '.text-gray-dark { color: #222222 }'],
+    ['none or whatever is around it', '.a { background: transparent; color: currentColor; border-color: inherit }'],
+    ['for paper', '@media print { .a { color: #000; background: #fff } }'],
     ['mixed into another', '.a { background: color-mix(in oklab, var(--black) 10%, var(--surface)) }'],
     ['at some opacity', '.a { background: var(--black); opacity: 0.1 }'],
   ])('when it is %s', (_, css) => expect(inStyles(css)).toEqual([]));
+
+  it('where there are no colors to use', () => {
+    expect(found({ 'tokens.css': ':root { --space-2: 8px } [data-theme="dark"] { --space-2: 9px }', 'src/a.css': '.a { color: #222222 }' })).toEqual([]);
+  });
+});
+
+describe('a color is a warning', () => {
+  it.each([
+    ['a tint', '.a { background: rgb(0 0 0 / 10%) }'],
+    ['in a gradient', '.a { background: linear-gradient(#123456, #123456) }'],
+    ['in a shadow, with no shadow tokens', '.a { box-shadow: 0 1px 2px #123456 }'],
+    ["a component's own variable", '.a { --fill: #123456 }'],
+    ["a chart's", '.chart { fill: #eeeeee }'],
+    ['a class for a color', '.text-gray-dark { color: #222222 }'],
+  ])('when it is %s', (_, css) => expect(inStyles(css).map((each) => each.split(' ', 2).join(' '))).toEqual(['warning raw-color']));
 });
 
 describe('an alias', () => {
@@ -151,31 +165,35 @@ describe('a size', () => {
       const { findings } = check({ css: [join(root, 'tokens.css')], styles: [join(root, 'a.css')], themes });
       return findings.map(({ severity, message, cause }) => [severity, message.includes('one decision'), cause]);
     };
-    expect(said(`${tokens(12)} .a { gap: 8px }`)).toEqual([['warning', false, 'off-scale 8px']]);
-    expect(said('.a { gap: 8px }'.repeat(12) + tokens(2))[0]).toEqual(['warning', true, 'off-scale space']);
+    expect(said(`${tokens(12)} .a { gap: 8px }`)).toEqual([['error', false, 'off-scale 8px']]);
+    expect(said('.a { gap: 8px }'.repeat(12) + tokens(2))[0]).toEqual(['error', true, 'off-scale space']);
   });
 
-  it('says nothing about a nudge, a size of its own, or one a linter was told to leave', () => {
-    expect(inStyles('.a { margin: -8px; gap: 11px }')).toEqual([]);
-    expect(inStyles('.a {\n/* stylelint-disable-next-line x -- a\n reason */\ngap: 8px;\ngap: 16px }')).toEqual(['warning off-scale 16px']);
-    expect(inStyles('/* stylelint-disable x */ .a { gap: 8px }\n/* stylelint-enable */\n.b { gap: 8px }')).toEqual(['warning off-scale 8px']);
+  it('is an error with a token of that size, and a warning with none', () => {
+    expect(inStyles('.t { gap: var(--space-2) } .a { gap: 8px }')).toEqual(['error off-scale 8px']);
+    expect(inStyles('.t { gap: var(--space-2) } .a { gap: 11px }')).toEqual(['warning off-scale 11px']);
+  });
+
+  it('says nothing about a nudge, or one a linter was told to leave', () => {
+    expect(inStyles('.a { margin: -8px }')).toEqual([]);
+    expect(inStyles('.a {\n/* stylelint-disable-next-line x -- a\n reason */\ngap: 8px;\ngap: 16px }')).toEqual(['error off-scale 16px']);
+    expect(inStyles('/* stylelint-disable x */ .a { gap: 8px }\n/* stylelint-enable */\n.b { gap: 8px }')).toEqual(['error off-scale 8px']);
   });
 
   it('goes by what its own file does, by the size of a rem, and not at all in a font\'s description', () => {
     const others = '.t { gap: var(--space-2) }'.repeat(20);
     const file = '.a { gap: 8px; padding: 9px } .b { margin: 11px } .c { gap: 16px }';
     expect(new Set(found({ 'tokens.css': TOKENS, 'src/a.css': others, 'src/b.css': file }))).toEqual(
-      new Set(['warning off-scale 8px', 'warning off-scale 16px']),
+      new Set(['error off-scale 8px', 'warning off-scale 9px', 'warning off-scale 11px', 'error off-scale 16px']),
     );
     expect(inStyles('html { font-size: 16px } :root { font-size: 16px }')).toEqual([]);
-    expect(inStyles('html { font-size: 10px } .a { gap: 0.8rem } .b { gap: 0.5rem }')).toEqual(['warning off-scale 0.8rem']);
+    expect(inStyles('html { font-size: 10px } .a { gap: 0.8rem } .b { gap: 0.5rem }')).toEqual(['error off-scale 0.8rem', 'warning off-scale 0.5rem']);
     expect(inStyles('@font-face { font-weight: 400; line-height: 1.5 }')).toEqual([]);
   });
 
-  it('says nothing where a scale was never taken up, and reads a size that is worked out', () => {
-    expect(inStyles('.a { gap: 8px } .b { gap: 16px } .c { gap: 8px }')).toEqual([]);
+  it('can be worked out', () => {
     const tokens = TOKENS.replace('--space-2: 8px', '--scale: 1; --space-2: calc(0.5rem * var(--scale))');
-    expect(found({ 'tokens.css': tokens, 'src/a.css': '.a { gap: 8px }' })).toEqual(['warning off-scale 8px']);
+    expect(found({ 'tokens.css': tokens, 'src/a.css': '.a { gap: 8px }' })).toEqual(['error off-scale 8px']);
   });
 
   it('is nearly a token when it is a hair off one', () => {

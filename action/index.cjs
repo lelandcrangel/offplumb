@@ -8678,7 +8678,7 @@ function checkStyles(styles, layers, config, project) {
     const follows = isElsewhere(declaration) || isThemed(declaration) || isHandled(declaration);
     const pair = themes.length > 1 && !follows ? contrasts(declaration) : void 0;
     const isUnreadable = pair?.lost ? ` With ${pair.partner.property === "color" ? "the text" : "the background"} ${pair.partner.value}, its contrast in ${pair.lost.theme} is ${pair.lost.ratio.toFixed(2)}:1.` : "";
-    if (!setsToken && !namesTheme && !isOwnPalette(property) && !declaration.disabled && !follows && (COLOR_PROPERTY.test(property) || property.startsWith("--"))) {
+    if (!setsToken && !namesTheme && !isOwnPalette(property) && !declaration.disabled && !isElsewhere(declaration) && !(follows && property.startsWith("--")) && (COLOR_PROPERTY.test(property) || property.startsWith("--"))) {
       const mixes = /color-mix\(/i.test(value);
       const isWheel = /gradient\(/i.test(value) && (value.match(PURE_HUES) ?? []).length >= 4;
       const flagRaw = (written) => {
@@ -8692,36 +8692,16 @@ function checkStyles(styles, layers, config, project) {
         const themed = themes.length > 1 ? themedFor(written, role) : tokensFor(written, role);
         const copied = themed.filter((name) => role && roleOfToken(name) === role);
         const isExact = copied.length > 0 && !isNeutral(written) && !PURE.test(written);
-        const isCopy = !isExact && property !== "box-shadow" && !isNeutral(written) && !PURE.test(written) && !NAMED_COLORS.has(written.toLowerCase()) && tokensFor(written, role).length > 0;
-        const why = isUnreadable || isExact ? "" : evidence(declaration, written, role) || (isCopy ? " " : "");
-        if (!isUnreadable && !isCopy) {
-          const isLine = /^(?:border|outline)/.test(property) && isNeutral(written) && luminance(withoutAlpha(written)) === 0;
-          if ((alphaOf(written) ?? 1) < 1 && !isLine && !why && (!isExact || isNeutral(written)))
-            return;
-          if (pair?.stays || !isExact && !why && !isLine && (themes.length < 2 || luminance(written) === void 0))
-            return;
-          if (PLAIN.has(colorKey(written)) && !why && !(property === "color" && isPlainText(written)))
-            return;
-          if (!isExact && !why && (showsOnBoth(written) || isBright(written)))
-            return;
-          if (apart.has(file) || said.get(whereOf(declaration))?.some(({ property: property2 }) => property2 === "color-scheme"))
-            return;
-          if ([property, ...declaration.within].some((name) => FIXED.test(name)))
-            return;
-          if (declaration.within.some((rule2) => COLOR_CLASS.test(rule2)))
-            return;
-          if (/gradient\(/i.test(value))
-            return;
-        }
+        if (byColor.size === 0)
+          return;
+        if (property === "box-shadow" && scales.isScale("shadow") && references.length === 0)
+          return;
+        const why = isUnreadable || isExact ? "" : evidence(declaration, written, role).trimEnd();
+        const isShaded = (alphaOf(written) ?? 1) < 1 || /gradient\(|color-mix\(/i.test(value) || OVERLAY.test(property);
+        const isKept = property.startsWith("--") || follows;
+        const isFixed = [property, ...declaration.within].some((name) => FIXED.test(name)) || declaration.within.some((rule2) => COLOR_CLASS.test(rule2));
         const any = (isExact ? copied : themed.length ? themed : tokensFor(written, role)).slice(0, 3);
-        report(
-          RAW_COLOR,
-          // Two of the same color may be a coincidence when it's white, and hardly otherwise.
-          isUnreadable || isExact ? "error" : "warning",
-          written,
-          `${property} has the color ${written} written in, so it can't follow the theme or a change to the palette.${isUnreadable}${why.trimEnd()} ` + (any.length ? `The same color is ${either(any)}.` : colored(written).length ? `No ${role ? `${role} ` : ""}token that follows the theme has this color.${misfit(written, role)}` : `No token has this color.`),
-          { suggestions: any, ...!isUnreadable && !isExact && !why && { maybe: true } }
-        );
+        report(RAW_COLOR, isUnreadable || !isShaded && !isKept && !isFixed ? "error" : "warning", written, `${property} has the color ${written} written in, so it can't follow the theme or a change to the palette.${isUnreadable}${why} ` + (any.length ? `The same color is ${either(any)}.` : colored(written).length ? `No ${role ? `${role} ` : ""}token that follows the theme has this color.${misfit(written, role)}` : `No token has this color.`), { suggestions: any, ...!isUnreadable && isFixed && { maybe: true } });
       };
       const walk = (nodes) => {
         for (const node of nodes) {
@@ -8752,7 +8732,7 @@ function checkStyles(styles, layers, config, project) {
           report(RAW_COLOR, "warning", switched, `${property} writes out what ${either(same)} is in each theme, so it won't change with it. Use the token.`, { suggestions: same });
         }
       }
-      if (themes.length > 1) {
+      if (themes.length > 1 && !follows) {
         const overlays = OVERLAY.test(property) || /gradient\(/.test(value);
         for (const { name, switches } of references) {
           if (switches)
@@ -8775,7 +8755,8 @@ function checkStyles(styles, layers, config, project) {
             continue;
           const role = roleOfProperty(property);
           const why = isUnreadable ? "" : evidence(declaration, color, role);
-          if (!isUnreadable) {
+          const instead = themedFor(color, role).filter((token) => token !== name);
+          if (!isUnreadable && instead.length === 0) {
             if (isText(property, role) && colorKey(color) === colorKey("#ffffff"))
               continue;
             if (pair?.stays || !why && (showsOnBoth(color) || isBright(color)))
@@ -8785,8 +8766,8 @@ function checkStyles(styles, layers, config, project) {
             if (/color-mix\(|\bfrom\s/i.test(value) || declaration.siblings.some(isFaint))
               continue;
           }
-          const themed = themedFor(color, role).filter((token) => token !== name).slice(0, 3);
-          report(PRIMITIVE_COLOR, isUnreadable ? "error" : "warning", `var(${name})`, `${property} uses ${name} directly. It is ${color} in every theme, so this can't follow the theme.${isUnreadable}${why}` + (themed.length ? ` Did you mean ${either(themed)}?` : misfit(color, role)), { suggestions: themed, values: valuesOf(name), chain: [name], ...!isUnreadable && !why && { maybe: true } }, name);
+          const themed = instead.slice(0, 3);
+          report(PRIMITIVE_COLOR, isUnreadable ? "error" : "warning", `var(${name})`, `${property} uses ${name} directly. It is ${color} in every theme, so this can't follow the theme.${isUnreadable}${why}` + (themed.length ? ` Did you mean ${either(themed)}?` : misfit(color, role)), { suggestions: themed, values: valuesOf(name), chain: [name], ...!isUnreadable && !why && themed.length === 0 && { maybe: true } }, name);
         }
       }
     }
@@ -8823,6 +8804,8 @@ function checkStyles(styles, layers, config, project) {
         const same = scales.matching("shadow", value).map((token) => token.name);
         if (same.length) {
           report(OFF_SCALE, "error", value, `${property} writes out the value of ${either(same)}. Use the token.`, { suggestions: same });
+        } else if (!follows && !/^(?:inherit|initial|unset|revert|revert-layer)$/.test(value)) {
+          report(OFF_SCALE, "warning", value, `${property} is written by hand, and none of the shadow tokens is the same.`);
         }
       }
     }
@@ -8845,8 +8828,6 @@ function checkStyles(styles, layers, config, project) {
       if (written.startsWith("-"))
         return;
       const labels = either(fits.map((scale) => SCALE_LABEL[scale]));
-      if (habits.get(first).tokens === 0 && habits.get(first).written >= ENOUGH)
-        return;
       const forThis = (name) => {
         const [heading] = kebab2(name).match(/(?<=-)h[1-6]$/) ?? [];
         return !heading || declaration.within.some((rule2) => new RegExp(`\\b${heading}\\b`).test(rule2));
@@ -8858,19 +8839,17 @@ function checkStyles(styles, layers, config, project) {
         const isHabit = isUsual(habit, MOSTLY) && isUsual(habitsIn.get(`${file} ${first}`) ?? NONE);
         if (first === "fontSize" && !same.some((name) => scales.of(name).includes("fontSize")) && !isForIcons)
           return;
-        report(
-          OFF_SCALE,
-          // Two things can be one size without one being a copy of the other.
-          "warning",
-          written,
-          `${property} has ${written} written in, which is the value of ${either(same)}. It won't move when the token does. Use ${either(same)}${pick}.` + (isHabit ? "" : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written in like this, so it's one decision to make rather than a slip.`),
-          { suggestions: same, ...!isHabit && { cause: `${OFF_SCALE} ${first}` } }
-        );
+        report(OFF_SCALE, "error", written, `${property} has ${written} written in, which is the value of ${either(same)}. It won't move when the token does. Use ${either(same)}${pick}.` + (isHabit ? "" : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written in like this, so it's one decision to make rather than a slip.`), { suggestions: same, ...!isHabit && { cause: `${OFF_SCALE} ${first}` } });
         return;
       }
       const near = first === "zIndex" ? void 0 : scales.almost(first, written);
-      if (!near || !forThis(near.name))
+      if (!near || !forThis(near.name)) {
+        if (first === "zIndex" || first === "duration" || first === "easing")
+          return;
+        const nearest = scales.nearest(first, written);
+        report(OFF_SCALE, "warning", written, `${property} is ${written}, which isn't on the ${labels} scale.` + (nearest && forThis(nearest.name) ? ` The nearest is ${nearest.name} (${nearest.value}).` : ""), { suggestions: nearest && forThis(nearest.name) ? [nearest.name] : [], cause: `${OFF_SCALE} own ${first}` });
         return;
+      }
       report(OFF_SCALE, "warning", written, `${property} is ${written}, which is nearly ${near.name} (${near.value}) and isn't on the ${labels} scale.`, { suggestions: [near.name] });
     }
     if (!checked)

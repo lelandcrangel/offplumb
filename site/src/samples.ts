@@ -1,122 +1,120 @@
-/** What the demo starts from, with nothing wrong with it. */
-const THEME = `:root {
-  /* The storage screen */
-  --pf-meter-bg: var(--color-semantic-background-raised);
-  --pf-meter-track-bg: var(--color-semantic-status-neutral-background);
-
-  /* The neutral badge */
+/** The design system's side of the demo, which the visitor doesn't edit. */
+export const THEME_CSS = `:root {
   --pf-badge-neutral-background: var(--color-semantic-status-neutral-background);
   --pf-badge-neutral-foreground: var(--color-semantic-status-neutral-foreground);
-
-  /* What a status tint is mixed toward */
   --pf-mix-base: var(--color-semantic-background-default);
 }
 `;
 
-const COMPONENT = `.meter {
-  background: var(--pf-meter-bg);
+/** The screen as the system has it. */
+export const COMPONENT = `.screen {
+  background: var(--color-semantic-background-raised);
   border: 1px solid var(--color-semantic-border-default);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   padding: var(--space-4);
 }
 
-.heading {
+.title {
   color: var(--color-semantic-text-default);
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);
-  line-height: var(--font-line-height-tight);
 }
 
-.track {
-  background: var(--pf-meter-track-bg);
-  border-radius: var(--radius-full);
-  margin-top: var(--space-3);
+.size {
+  color: var(--color-semantic-text-muted);
+  font-size: var(--font-size-sm);
 }
 
 .fill {
   background: var(--color-semantic-action-primary);
-  border-radius: var(--radius-full);
+}
+
+.save {
+  background: var(--color-semantic-action-primary);
+  border-radius: var(--radius-md);
+  color: var(--color-semantic-action-primary-text);
+  padding: var(--space-2) var(--space-4);
 }
 `;
 
 /** Replaces text that has to be there, so a sample can't quietly stop having its mistake. */
-const swap = (text: string, ...pairs: [string, string][]) =>
+const swap = (...pairs: [string, string][]) =>
   pairs.reduce((result, [from, to]) => {
     if (!result.includes(from)) throw new Error(`The sample has no "${from}"`);
     return result.replace(from, to);
-  }, text);
+  }, COMPONENT);
+
+const RAISED = 'background: var(--color-semantic-background-raised)';
+const TITLE = 'color: var(--color-semantic-text-default)';
+const MUTED = 'color: var(--color-semantic-text-muted)';
+const FILL = '.fill {\n  background: var(--color-semantic-action-primary)';
+const SAVE = '.save {\n  background: var(--color-semantic-action-primary)';
+const ON_SAVE = 'color: var(--color-semantic-action-primary-text)';
+
+const COLORS: [string, string][] = [
+  [RAISED, 'background: white'],
+  ['solid var(--color-semantic-border-default)', 'solid #bbb'],
+  [TITLE, 'color: black'],
+  [MUTED, 'color: #999'],
+  [SAVE, '.save {\n  background: #2563eb'],
+  [ON_SAVE, 'color: white'],
+];
+const SIZES: [string, string][] = [
+  ['padding: var(--space-4);', 'padding: 12px;'],
+  ['font-size: var(--font-size-md)', 'font-size: 18px'],
+  ['font-size: var(--font-size-sm)', 'font-size: 12px'],
+  ['padding: var(--space-2) var(--space-4)', 'padding: 5px 22px'],
+];
+const INVENTED: [string, string][] = [[FILL, '.fill {\n  background: var(--color-semantic-primary)']];
+const MIXED_UP: [string, string][] = [
+  ['border-radius: var(--radius-md)', 'border-radius: var(--space-2)'],
+  ['border-radius: var(--radius-lg)', 'border-radius: 2px'],
+];
 
 export interface Sample {
   id: string;
   label: string;
   /** What to look at in the previews. */
   story: string;
-  /** What the fix did, for when it's shown fixed. */
-  fixed?: string;
-  theme: string;
   component: string;
 }
 
 export const SAMPLES: Sample[] = [
   {
-    id: 'card',
-    label: 'Stuck color',
+    id: 'all',
+    label: 'All of it',
     story:
-      'This screen’s background is a token, so a linter passes it. But that token is white in every theme. In dark the text turns white too, and most of it is gone.',
-    fixed: 'Now it’s a token that the dark theme changes. The screen turns dark, and all of it can be read.',
-    theme: swap(THEME, [
-      '--pf-meter-bg: var(--color-semantic-background-raised)',
-      '--pf-meter-bg: var(--color-base-white)',
-    ]),
-    component: COMPONENT,
+      'White, black and a blue picked by hand. Pixels where there’s a token. A token nobody made, so the bar is empty.',
+    component: swap(...COLORS, ...SIZES, ...INVENTED, ...MIXED_UP),
   },
   {
-    id: 'tint',
-    label: 'Pale tint',
-    story:
-      'The green message is mixed with a color that is white in both themes. In dark, the white washes out the green and the text with it.',
-    fixed: 'Now the green is mixed with the page’s own background, which is dark in dark.',
-    theme: swap(THEME, [
-      '--pf-mix-base: var(--color-semantic-background-default)',
-      '--pf-mix-base: var(--color-base-white)',
-    ]),
-    component: COMPONENT,
+    id: 'colors',
+    label: 'Colors by hand',
+    story: 'White, black, two grays and a blue, all picked by hand. The system can’t change any of them.',
+    component: swap(...COLORS),
   },
   {
-    id: 'track',
-    label: 'Lost track',
-    story:
-      'The empty part of the bar has a color that looks right in light. In dark it’s exactly the background’s color, so it can’t be seen.',
-    fixed: 'Now the bar has a color that differs from the background in both themes.',
-    theme: swap(THEME, [
-      '--pf-meter-track-bg: var(--color-semantic-status-neutral-background)',
-      '--pf-meter-track-bg: var(--color-semantic-background-disabled)',
-    ]),
-    component: COMPONENT,
+    id: 'sizes',
+    label: 'Sizes by hand',
+    story: '12px and 18px are tokens already. 5px and 22px aren’t sizes the system has.',
+    component: swap(...SIZES),
   },
   {
     id: 'invented',
     label: 'Invented token',
-    story:
-      'An AI agent wrote a token name that sounds right and doesn’t exist. Nothing complains, and the line does nothing.',
-    fixed: 'Now it’s the token’s real name, so the line does something.',
-    theme: THEME,
-    component: swap(COMPONENT, ['line-height: var(--font-line-height-tight)', 'line-height: var(--line-height-tight)']),
+    story: 'The name sounds right, as AI agents write them, and nothing has it. The bar gets no color at all.',
+    component: swap(...INVENTED),
   },
   {
-    id: 'scale',
-    label: 'Wrong scale',
-    story:
-      'The padding looks right, because a radius token happens to be the same size. The day someone changes the corners, the spacing changes with them.',
-    fixed: 'Now it’s a spacing token, so the corners can change without it.',
-    theme: THEME,
-    component: swap(COMPONENT, ['  padding: var(--space-4);', '  padding: 16px var(--radius-md);']),
+    id: 'wrong',
+    label: 'Wrong token',
+    story: 'A spacing token used for a corner. It looks right until someone changes the spacing.',
+    component: swap(['border-radius: var(--radius-md)', 'border-radius: var(--space-2)']),
   },
   {
     id: 'fixed',
-    label: 'All fixed',
-    story: 'Nothing is wrong here. Change something in either file below and see what happens.',
-    theme: THEME,
+    label: 'On the system',
+    story: 'Every color and size comes from the system, so it changes when the system does.',
     component: COMPONENT,
   },
 ];

@@ -170,9 +170,9 @@ describe('the action, elsewhere', () => {
 
   it('checks everything when there is nothing to compare with, or when asked', () => {
     const zeros = '0'.repeat(40);
-    expect(action({}, {}, { before: zeros }).out).toContain('0 errors and 1 warning. Health');
+    expect(action({}, {}, { before: zeros }).out).toContain('1 error and 0 warnings. Health');
     expect(action({}, {}, 'not an event').out).toContain('Health');
-    expect(action({ base: 'none' }, pullRequest()).out).toContain('1 error and 2 warnings. Health');
+    expect(action({ base: 'none' }, pullRequest()).out).toContain('3 errors and 0 warnings. Health');
   });
 
   it('takes a base by name, but not as an option', () => {

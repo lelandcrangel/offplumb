@@ -10,13 +10,13 @@
     <title>Offplumb: catch design-system drift</title>
     <meta
       name="description"
-      content="A free, open-source checker for front-end teams with a design system. It finds code that uses your tokens and still looks wrong, mostly in dark mode."
+      content="A free, open-source checker for front-end teams with a design system. It finds where code strays from it: colors and sizes written by hand, tokens that don’t exist, and tokens used for the wrong thing."
     />
     <link rel="canonical" href="https://offplumb.com/" />
-    <meta property="og:title" content="Every value is a token. The UI is still wrong." />
+    <meta property="og:title" content="You built a system. Code strays from it." />
     <meta
       property="og:description"
-      content="Offplumb finds the design-system drift that token linters can't see. Try the real rules in your browser."
+      content="Offplumb finds colors and sizes written by hand, tokens nobody made and tokens used for the wrong thing. Try the real rules in your browser."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://offplumb.com/" />
@@ -51,12 +51,12 @@
       <section class="halves" aria-label="Offplumb">
         <div class="half day">
           <h1 id="start" tabindex="-1">
-            Every value <br />is a token.<span class="sr" id="claim-said"> The UI is still wrong.</span>
+            You built <br />a system.<span class="sr" id="claim-said"> Code strays from it.</span>
           </h1>
           <div class="say">
             <p>
-              Offplumb is a free checker for front-end code. It finds where your design tokens are used and the result is
-              still wrong, mostly in dark mode.
+              Offplumb is a free checker for front-end code. It finds where people and AI agents stray from your design
+              system, and says which token to use.
             </p>
             <p class="ways">For pull requests, AI coding agents and the command line.</p>
             <div class="calls">
@@ -64,20 +64,23 @@
             </div>
           </div>
           <figure class="show">
-            <div class="preview" data-preview="light" role="img" aria-label="A storage screen in the light theme"></div>
-            <figcaption>The screen in light</figcaption>
+            <div class="preview" data-preview="light" data-system role="img" aria-label="A storage screen made from the design system"></div>
+            <figcaption>As the system has it</figcaption>
           </figure>
         </div>
 
         <div class="half night">
-          <p class="claim" id="claim" aria-hidden="true">The UI is <br />still wrong.</p>
+          <p class="claim" id="claim" aria-hidden="true">Code strays <br />from it.</p>
           <div class="say">
             <p id="story"></p>
             <div class="calls"><pf-button id="toggle" size="lg">Show it fixed</pf-button></div>
           </div>
           <figure class="show">
-            <div class="preview" data-preview="dark" role="img" aria-label="The same screen in the dark theme"></div>
-            <figcaption>The same screen in dark</figcaption>
+            <div class="preview" data-preview="light" role="img" aria-label="The same screen as the code has it"></div>
+            <figcaption>
+              As the code has it
+              <ul class="strays" id="strays" aria-label="What strays"></ul>
+            </figcaption>
           </figure>
         </div>
       </section>
@@ -91,56 +94,54 @@
 
     <main id="main">
       <section id="how" class="wrap">
-        <h2>It follows the line all the way down</h2>
+        <h2>It checks every value against the system</h2>
         <p class="lead">
-          Other checks ask whether you used a token. Offplumb asks what color it ends up as, in every theme. Here is that
-          screen’s background, wrong and then right.
+          A value written by hand can match today. Then the system changes, and it doesn’t. Here is one button, written
+          both ways.
         </p>
         <div class="chains">
           <figure class="chain off">
             <div class="hang">
               <ol>
-                <li><code>--screen-background</code></li>
-                <li><code>--white</code></li>
+                <li><code>background</code></li>
               </ol>
               <dl>
-                <div class="white">
+                <div class="brand-700">
                   <dt>Light</dt>
-                  <dd><code>#ffffff</code></dd>
+                  <dd><code>#4338ca</code></dd>
                 </div>
-                <div class="white">
+                <div class="brand-700">
                   <dt>Dark</dt>
-                  <dd><code>#ffffff</code></dd>
+                  <dd><code>#4338ca</code></dd>
                 </div>
               </dl>
             </div>
             <figcaption>
-              <h3>Off plumb: white in both</h3>
-              It’s a token, and it looks right in light, where it was written. But nothing in the dark theme changes
-              <code>--white</code>, so the screen stays white.
+              <h3>Off plumb: written by hand</h3>
+              It’s the right blue, copied. Nothing ties it to the system, so a new theme or a new brand color never
+              reaches it.
             </figcaption>
           </figure>
           <figure class="chain">
             <div class="hang">
               <ol>
-                <li><code>--screen-background</code></li>
-                <li><code>--background-raised</code></li>
+                <li><code>background</code></li>
+                <li><code>--action-primary</code></li>
               </ol>
               <dl>
-                <div class="white">
+                <div class="brand-700">
                   <dt>Light</dt>
-                  <dd><code>#ffffff</code></dd>
+                  <dd><code>#4338ca</code></dd>
                 </div>
-                <div class="gray-800">
+                <div class="brand-600">
                   <dt>Dark</dt>
-                  <dd><code>#1e293b</code></dd>
+                  <dd><code>#4f46e5</code></dd>
                 </div>
               </dl>
             </div>
             <figcaption>
-              <h3>Plumb: dark in dark</h3>
-              The same white in light, from a token the dark theme does change. That one step is the whole difference,
-              and it’s what Offplumb looks for.
+              <h3>Plumb: hung from a token</h3>
+              The same blue in light. When the system changes it, as its dark theme does, the button changes too.
             </figcaption>
           </figure>
         </div>
@@ -148,10 +149,10 @@
 
       <section id="try" class="wrap try">
         <h2>Try it</h2>
-        <p class="lead">Pick a mistake and watch the screen in dark. Or edit the code: these are the real rules, running on this page.</p>
+        <p class="lead">Pick a way to stray, or edit the code yourself. These are the real rules, running on this page.</p>
       <div class="bench" role="group" aria-label="Try Offplumb">
         <div class="picker">
-          <span id="pick">Mistake</span>
+          <span id="pick">Stray</span>
           <pf-button-group id="samples" aria-labelledby="pick"></pf-button-group>
         </div>
         <div class="cards">
@@ -169,8 +170,7 @@
           <ul id="findings"></ul>
         </div>
         <div class="editors">
-          <pf-textarea id="theme-css" label="theme.css" rows="14"></pf-textarea>
-          <pf-textarea id="meter-css" label="meter.css" rows="14"></pf-textarea>
+          <pf-textarea id="screen-css" label="screen.css" rows="29"></pf-textarea>
         </div>
       </div>
 
@@ -182,35 +182,43 @@
           <p class="lead">In CSS, HTML, Vue, Svelte, Astro, React style objects, and Lit and Stencil templates.</p>
           <ul class="rules">
             <li>
-              <pre class="swap"><code><del>--screen-bg: var(--white);</del><ins>--screen-bg: var(--background-raised);</ins></code></pre>
+              <pre class="swap"><code><del>color: black;</del><ins>color: var(--text-default);</ins></code></pre>
               <div>
-                <h3>Stuck color</h3>
-                <p>It’s the same in every theme, so it can’t turn dark.</p>
-                <p class="id"><a href="/docs/rules/#theme-static-color"><code>theme-static-color</code></a></p>
+                <h3>Colors by hand</h3>
+                <p>White, black, a hex, a name. If it isn’t a token, the system can’t change it.</p>
+                <p class="id"><a href="/docs/rules/#raw-color"><code>raw-color</code></a></p>
               </div>
             </li>
             <li>
-              <pre class="swap"><code><del>--track-bg: var(--background-disabled);</del><ins>--track-bg: var(--neutral-background);</ins></code></pre>
+              <pre class="swap"><code><del>padding: 12px;</del><ins>padding: var(--space-3);</ins></code></pre>
               <div>
-                <h3>Lost track</h3>
-                <p>Two backgrounds that differ in light and match in dark, so one of them disappears.</p>
-                <p class="id"><a href="/docs/rules/#theme-collapse"><code>theme-collapse</code></a></p>
+                <h3>Sizes by hand</h3>
+                <p>Pixels where a token has that value: spacing, corners, type, shadows, timing. And sizes the system doesn’t have.</p>
+                <p class="id"><a href="/docs/rules/#off-scale"><code>off-scale</code></a></p>
               </div>
             </li>
             <li>
-              <pre class="swap"><code><del>line-height: var(--line-height-tight);</del><ins>line-height: var(--font-line-height-tight);</ins></code></pre>
+              <pre class="swap"><code><del>var(--color-primary)</del><ins>var(--action-primary)</ins></code></pre>
               <div>
-                <h3>Invented token</h3>
+                <h3>Invented tokens</h3>
                 <p>A name that sounds right and doesn’t exist, as AI agents write. The browser ignores the line, and nothing says so.</p>
                 <p class="id"><a href="/docs/rules/#unknown-token"><code>unknown-token</code></a></p>
               </div>
             </li>
             <li>
-              <pre class="swap"><code><del>padding: var(--radius-md);</del><ins>padding: var(--space-2);</ins></code></pre>
+              <pre class="swap"><code><del>border-radius: var(--space-2);</del><ins>border-radius: var(--radius-md);</ins></code></pre>
               <div>
-                <h3>Wrong scale</h3>
-                <p>A radius used as padding. It looks right until someone changes the corners.</p>
+                <h3>Wrong tokens</h3>
+                <p>Spacing used for a corner. It looks right until someone changes the spacing.</p>
                 <p class="id"><a href="/docs/rules/#wrong-scale"><code>wrong-scale</code></a></p>
+              </div>
+            </li>
+            <li>
+              <pre class="swap"><code><del>color: var(--gray-500);</del><ins>color: var(--text-muted);</ins></code></pre>
+              <div>
+                <h3>Past the system</h3>
+                <p>Straight from the palette, when there’s a token made for the job.</p>
+                <p class="id"><a href="/docs/rules/#primitive-color"><code>primitive-color</code></a></p>
               </div>
             </li>
           </ul>
@@ -221,48 +229,16 @@
       <section class="yellow">
         <div class="wrap case">
           <div>
-            <h2>The other checks passed this</h2>
-            <p class="numbers">
-              <span>1.58:1</span
-              ><svg viewBox="0 0 48 24" aria-label="became" role="img">
-                <path d="M0 10.5h38L30 3l2-3 14 12-14 12-2-3 8-7.5H0z" fill="currentColor" /></svg
-              ><span>7.12:1</span>
-            </p>
+            <h2>The people who made the system strayed too</h2>
             <p>
-              This page is made with a component library called PitchforkUI. In its dark theme, status messages were
-              nearly unreadable: 1.58:1, where 4.5:1 is the least that counts as readable. The library’s own checks passed,
-              because each color was a token and it was the browser that mixed them. Offplumb listed the token behind
-              it.
+              This page is made with a component library called PitchforkUI. Its own components had copies of its own
+              tokens, and two names that no token has. They looked right, so nobody saw. Offplumb listed them, and the
+              fix went into thirteen files.
             </p>
-            <p><a class="ink-link" href="https://github.com/lelandcrangel/pitchfork-ui/pull/208">See the fix</a></p>
+            <p>PitchforkUI and Offplumb are by the same person.</p>
+            <p><a class="ink-link" href="https://github.com/lelandcrangel/pitchfork-ui/pull/211">See the fix</a></p>
           </div>
-          <figure>
-            <div class="compare" id="compare">
-              <img
-                src="before.webp"
-                width="1480"
-                height="920"
-                alt="Before: four callouts and two metric cards in a dark theme. They are pale and washed out, and their text is hard to read."
-              />
-              <img
-                class="after"
-                src="after.webp"
-                width="1480"
-                height="920"
-                alt="After: the same callouts and cards in deep indigo, green, brown and red, with text that is easy to read."
-              />
-              <span class="edge" aria-hidden="true"></span>
-              <input
-                id="reveal"
-                type="range"
-                min="0"
-                max="100"
-                value="50"
-                aria-label="How much of the fixed version to show"
-              />
-            </div>
-            <figcaption><span>Before</span><span>After</span></figcaption>
-          </figure>
+          <pre class="swap"><code><del>line-height: 1.5</del><ins>var(--font-line-height-normal)</ins><del>transition: 120ms</del><ins>var(--duration-fast)</ins><del>font-size: 16px</del><ins>var(--size-icon-sm)</ins><del>var(--color-semantic-status-danger-text)</del><ins>var(--color-semantic-status-danger-foreground)</ins></code></pre>
         </div>
       </section>
 
@@ -273,7 +249,6 @@
             <h3>It fits if</h3>
             <ul>
               <li>your tokens are CSS variables, or DTCG or Style Dictionary JSON</li>
-              <li>you have more than one theme, such as light and dark</li>
               <li>people or AI agents write components against those tokens</li>
             </ul>
           </div>

@@ -478,7 +478,7 @@ export function checkStyles(
       ? ` With ${pair.partner.property === 'color' ? 'the text' : 'the background'} ${pair.partner.value}, its contrast in ` +
         `${pair.lost.theme} is ${pair.lost.ratio.toFixed(2)}:1.`
       : '';
-    if (!setsToken && !namesTheme && !isOwnPalette(property) && !declaration.disabled && !follows && (COLOR_PROPERTY.test(property) || property.startsWith('--'))) {
+    if (!setsToken && !namesTheme && !isOwnPalette(property) && !declaration.disabled && !isElsewhere(declaration) && !(follows && property.startsWith('--')) && (COLOR_PROPERTY.test(property) || property.startsWith('--'))) {
       const mixes = /color-mix\(/i.test(value);
       const isWheel = /gradient\(/i.test(value) && (value.match(PURE_HUES) ?? []).length >= 4;
       const flagRaw = (written: string) => {
@@ -493,39 +493,30 @@ export function checkStyles(
         const copied = themed.filter((name) => role && roleOfToken(name) === role);
         const isExact = copied.length > 0 && !isNeutral(written) && !PURE.test(written);
         // A color this particular is hardly a token's by chance, whatever the token is called.
-        const isCopy = !isExact && property !== 'box-shadow' && !isNeutral(written) && !PURE.test(written) && !NAMED_COLORS.has(written.toLowerCase()) && tokensFor(written, role).length > 0;
-        const why = isUnreadable || isExact ? '' : evidence(declaration, written, role) || (isCopy ? ' ' : '');
-        if (!isUnreadable && !isCopy) {
-          // Black lets a light page through, and a dark page has nothing to let through.
-          const isLine = /^(?:border|outline)/.test(property) && isNeutral(written) && luminance(withoutAlpha(written)) === 0;
-          // It tints whatever is under it, in any theme.
-          if ((alphaOf(written) ?? 1) < 1 && !isLine && !why && (!isExact || isNeutral(written))) return;
-          // Both halves of a pair stay put together.
-          if (pair?.stays || (!isExact && !why && !isLine && (themes.length < 2 || luminance(written) === undefined))) return;
-          // A shadow's black and a knob's white do their job in any theme, and so does a color that
-          // can be told from any page: a brand's, a status's, a chart's.
-          if (PLAIN.has(colorKey(written)) && !why && !(property === 'color' && isPlainText(written))) return;
-          if (!isExact && !why && (showsOnBoth(written) || isBright(written))) return;
-          if (apart.has(file) || said.get(whereOf(declaration))?.some(({ property }) => property === 'color-scheme')) return;
-          if ([property, ...declaration.within].some((name) => FIXED.test(name))) return;
-          if (declaration.within.some((rule) => COLOR_CLASS.test(rule))) return;
-          // The shades of a gradient are a picture.
-          if (/gradient\(/i.test(value)) return;
-        }
+        // Nothing to stray from.
+        if (byColor.size === 0) return;
+        // It's the shadow that's written by hand, and that's reported as one.
+        if (property === 'box-shadow' && scales.isScale('shadow') && references.length === 0) return;
+        const why = isUnreadable || isExact ? '' : evidence(declaration, written, role).trimEnd();
+        // A tint, a shadow and the shades of a picture are written by hand too, and are more often meant.
+        const isShaded = (alphaOf(written) ?? 1) < 1 || /gradient\(|color-mix\(/i.test(value) || OVERLAY.test(property);
+        // A component's own variable may be where its colors are kept, and a theme's own rule has seen to itself.
+        const isKept = property.startsWith('--') || follows;
+        // A brand's, a chart's or a swatch's color isn't the system's, and `.text-black` is there to be black.
+        const isFixed = [property, ...declaration.within].some((name) => FIXED.test(name)) || declaration.within.some((rule) => COLOR_CLASS.test(rule));
         const any = (isExact ? copied : themed.length ? themed : tokensFor(written, role)).slice(0, 3);
         report(
           RAW_COLOR,
-          // Two of the same color may be a coincidence when it's white, and hardly otherwise.
-          isUnreadable || isExact ? 'error' : 'warning',
+          isUnreadable || (!isShaded && !isKept && !isFixed) ? 'error' : 'warning',
           written,
           `${property} has the color ${written} written in, so it can't follow the theme or a ` +
-            `change to the palette.${isUnreadable}${why.trimEnd()} ` +
+            `change to the palette.${isUnreadable}${why} ` +
             (any.length
               ? `The same color is ${either(any)}.`
               : colored(written).length
                 ? `No ${role ? `${role} ` : ''}token that follows the theme has this color.${misfit(written, role)}`
                 : `No token has this color.`),
-          { suggestions: any, ...(!isUnreadable && !isExact && !why && { maybe: true }) },
+          { suggestions: any, ...(!isUnreadable && isFixed && { maybe: true }) },
         );
       };
       const walk = (nodes: Node[]) => {
@@ -568,7 +559,7 @@ export function checkStyles(
         }
       }
 
-      if (themes.length > 1) {
+      if (themes.length > 1 && !follows) {
         const overlays = OVERLAY.test(property) || /gradient\(/.test(value);
         for (const { name, switches } of references) {
           // `light-dark()` takes one color for each theme.
@@ -598,22 +589,23 @@ export function checkStyles(
           if (declaration.within.some((rule) => new RegExp(`[.-]${hue}(?![a-z])`, 'i').test(rule))) continue;
           const role = roleOfProperty(property);
           const why = isUnreadable ? '' : evidence(declaration, color, role);
-          // White on a colored fill is white in any theme.
-          if (!isUnreadable) {
+          const instead = themedFor(color, role).filter((token) => token !== name);
+          // With a token made for this, the palette is the wrong place to take it from. Without, it's a matter of what it's for.
+          if (!isUnreadable && instead.length === 0) {
             if (isText(property, role) && colorKey(color) === colorKey('#ffffff')) continue;
             if (pair?.stays || (!why && (showsOnBoth(color) || isBright(color)))) continue;
             if ([property, name, ...declaration.within].some((of) => FIXED.test(of))) continue;
             // Mixed into another color, or at some opacity, it's a shade of what's there.
             if (/color-mix\(|\bfrom\s/i.test(value) || declaration.siblings.some(isFaint)) continue;
           }
-          const themed = themedFor(color, role).filter((token) => token !== name).slice(0, 3);
+          const themed = instead.slice(0, 3);
           report(
             PRIMITIVE_COLOR,
             isUnreadable ? 'error' : 'warning',
             `var(${name})`,
             `${property} uses ${name} directly. It is ${color} in every theme, so this can't follow ` +
               `the theme.${isUnreadable}${why}` + (themed.length ? ` Did you mean ${either(themed)}?` : misfit(color, role)),
-            { suggestions: themed, values: valuesOf(name), chain: [name], ...(!isUnreadable && !why && { maybe: true }) },
+            { suggestions: themed, values: valuesOf(name), chain: [name], ...(!isUnreadable && !why && themed.length === 0 && { maybe: true }) },
             name,
           );
         }
@@ -666,6 +658,8 @@ export function checkStyles(
             `${property} writes out the value of ${either(same)}. Use the token.`,
             { suggestions: same },
           );
+        } else if (!follows && !/^(?:inherit|initial|unset|revert|revert-layer)$/.test(value)) {
+          report(OFF_SCALE, 'warning', value, `${property} is written by hand, and none of the shadow tokens is the same.`);
         }
       }
     }
@@ -690,8 +684,6 @@ export function checkStyles(
       // A nudge to line something up, by however much it takes.
       if (written.startsWith('-')) return;
       const labels = either(fits.map((scale) => SCALE_LABEL[scale]));
-      // A scale that nothing here uses wasn't taken up.
-      if (habits.get(first)!.tokens === 0 && habits.get(first)!.written >= ENOUGH) return;
       // A heading's size is for headings.
       const forThis = (name: string) => {
         const [heading] = kebab(name).match(/(?<=-)h[1-6]$/) ?? [];
@@ -707,8 +699,7 @@ export function checkStyles(
         if (first === 'fontSize' && !same.some((name) => scales.of(name).includes('fontSize')) && !isForIcons) return;
         report(
           OFF_SCALE,
-          // Two things can be one size without one being a copy of the other.
-          'warning',
+          'error',
           written,
           `${property} has ${written} written in, which is the value of ${either(same)}. ` +
             `It won't move when the token does. Use ${either(same)}${pick}.` +
@@ -720,9 +711,21 @@ export function checkStyles(
         );
         return;
       }
-      // A size of its own is a choice. One a hair off a step is more likely that step, mistyped.
+      // A pace or a layer of its own is a choice.
       const near = first === 'zIndex' ? undefined : scales.almost(first, written);
-      if (!near || !forThis(near.name)) return;
+      if (!near || !forThis(near.name)) {
+        if (first === 'zIndex' || first === 'duration' || first === 'easing') return;
+        const nearest = scales.nearest(first, written);
+        report(
+          OFF_SCALE,
+          'warning',
+          written,
+          `${property} is ${written}, which isn't on the ${labels} scale.` +
+            (nearest && forThis(nearest.name) ? ` The nearest is ${nearest.name} (${nearest.value}).` : ''),
+          { suggestions: nearest && forThis(nearest.name) ? [nearest.name] : [], cause: `${OFF_SCALE} own ${first}` },
+        );
+        return;
+      }
       report(
         OFF_SCALE,
         'warning',

@@ -1,15 +1,14 @@
 // The same rules the command line runs, over text instead of files.
 import { loadThemeLayers } from '../../packages/core/src/css-vars.js';
 import { checkStyles } from '../../packages/core/src/rules/styles.js';
-import { checkThemeCollapse } from '../../packages/core/src/rules/theme-collapse.js';
-import { checkThemeStatic } from '../../packages/core/src/rules/theme-static.js';
 import { readStyleText } from '../../packages/core/src/styles.js';
 import type { Finding, OffplumbConfig } from '../../packages/core/src/types.js';
+import { THEME_CSS } from './samples.js';
 
 /** PitchforkUI's own stylesheet, which the page doesn't show or check. */
-export const SYSTEM = '/pitchfork.css';
-export const THEME = '/theme.css';
-export const COMPONENT = '/meter.css';
+const SYSTEM = '/pitchfork.css';
+const THEME = '/theme.css';
+const COMPONENT = '/screen.css';
 
 const config: OffplumbConfig = {
   css: [SYSTEM, THEME],
@@ -17,8 +16,6 @@ const config: OffplumbConfig = {
     { name: 'light', selector: ':root' },
     { name: 'dark', selector: "[data-theme='dark']" },
   ],
-  // Only what the visitor can edit.
-  include: ['--pf-badge-neutral-*', '--pf-mix-base', '--pf-meter-*'],
   root: '/',
 };
 
@@ -28,11 +25,11 @@ export interface Result {
   problem?: string;
 }
 
-/** Checks the two files a visitor can edit, over the design system they build on. */
-export function run(system: string, theme: string, component: string): Result {
+/** Checks the file a visitor can edit against the design system it builds on. */
+export function run(system: string, component: string): Result {
   const text = new Map([
     [SYSTEM, system],
-    [THEME, theme],
+    [THEME, THEME_CSS],
   ]);
   const view = {
     exists: (path: string) => text.has(path),
@@ -43,13 +40,10 @@ export function run(system: string, theme: string, component: string): Result {
     const layers = loadThemeLayers(config.css!, config.themes, view);
     const styles = readStyleText(COMPONENT, component);
     const [unread] = styles.unreadable;
-    if (unread) return { findings: [], problem: `meter.css, line ${unread.line}: ${unread.reason}` };
+    if (unread) return { findings: [], problem: `screen.css, line ${unread.line}: ${unread.reason}` };
     const order = { error: 0, warning: 1 };
-    const findings = [
-      ...checkThemeStatic(layers, config).findings,
-      ...checkThemeCollapse(layers, config),
-      ...checkStyles(styles, layers, config).findings,
-    ].sort((a, b) => order[a.severity] - order[b.severity]);
+    const { findings } = checkStyles(styles, layers, config);
+    findings.sort((a, b) => order[a.severity] - order[b.severity] || a.line - b.line);
     return { findings };
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);

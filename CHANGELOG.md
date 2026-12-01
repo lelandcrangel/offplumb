@@ -2,6 +2,17 @@
 
 Until 1.0, a minor version can add rules, so it can find things the one before didn't.
 
+## Unreleased
+
+Offplumb is about straying from the system, so it reports every stray and not only what is visibly broken.
+
+- **`raw-color` is an error for any color written by hand,** white and black too, whether or not a token has it and whatever theme it works in. Tints, gradients, a component's own variables, and colors a theme's own rule changes are warnings.
+- **`off-scale` is an error where a token has that value,** such as `12px` beside `--space-3: 12px`. A size that no token has is a warning, with the nearest. A shadow written by hand is one too.
+- **`primitive-color` is a warning where there's a token made for the job.**
+- **`--strict`** now only adds charts, brands, classes named for a color, and palette colors with nothing to use instead.
+
+On the design systems in [accuracy](accuracy), that's 782 errors where there were 377.
+
 ## 0.6.0 (2026-12-01)
 
 Fewer findings, and more of them right. It was tried on 408 labeled findings from 25 design systems and then, with the rules left alone, on apps built with them. [accuracy](accuracy) has the numbers.
