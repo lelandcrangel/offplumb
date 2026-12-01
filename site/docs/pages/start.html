@@ -8,6 +8,7 @@ cd offplumb
 npm ci
 npm run build
 npm install -g ./packages/cli</pre>
+<p>Keep the clone, since the command runs from it. To update, run <code>git pull</code>, <code>npm ci</code> and <code>npm run build</code> there.</p>
 <p>Check that it worked. This prints a version number.</p>
 <pre data-title="Terminal">offplumb --version</pre>
 <p class="aside">If you only want it on pull requests, skip this. The <a href="/docs/pull-requests/">GitHub Action</a> installs nothing. You still need the config in step 2.</p>
@@ -33,7 +34,7 @@ npm install -g ./packages/cli</pre>
 <pre data-title="What it prints" data-output>{{start first}}</pre>
 
 <h2 id="read">4. Read a finding</h2>
-<p>They all have the same parts. Take the first:</p>
+<p>Warnings come first and errors last, so errors are what’s on screen when the list is long. They all have the same parts. Take the first:</p>
 <dl class="terms">
   <div><dt>✖ or ⚠</dt><dd>✖ is an error: what it says about the code is proven. ⚠ is a warning, which is worth a look. Only errors make the command fail.</dd></div>
   <div><dt><code>--badge-background</code></dt><dd>The token, or the line of CSS, that’s wrong.</dd></div>
@@ -61,5 +62,5 @@ npm install -g ./packages/cli</pre>
   <li><a href="/docs/pull-requests/">Put it on pull requests</a>, so drift doesn’t get in.</li>
   <li><a href="/docs/agents/">Give it to your AI agent</a>, so it checks its own work.</li>
   <li><a href="/docs/pull-requests/#old">Start in an old codebase</a> without cleaning it up first.</li>
-  <li>If it found too much or nothing at all, see <a href="/docs/help/">When something’s off</a>.</li>
+  <li>If it found too much, or missed something you expected, see <a href="/docs/help/">When something’s off</a>.</li>
 </ul>

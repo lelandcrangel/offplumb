@@ -9,6 +9,14 @@
   <li><strong>Colors may or may not be meant:</strong> run it with <code>--strict</code> to see them.</li>
 </ul>
 
+<h2 id="missed">It missed something I expected</h2>
+<ul>
+  <li><strong>Spacing or radius tokens with unusual names:</strong> if Offplumb can’t tell from its name which scale a token is on, it says nothing about it. <code>--gutter-s</code> isn’t known to be spacing until <a href="/docs/config/#scales"><code>scales</code></a> says so.</li>
+  <li><strong>A text color on a background:</strong> if the names don’t show they go together, use <a href="/docs/config/#pairs"><code>pairs</code></a>.</li>
+  <li><strong>A theme kept in two places:</strong> both have to be listed. See <a href="/docs/themes/#both">A media query and a class</a>.</li>
+  <li><strong>A background some other element sets:</strong> it can’t see that. See <a href="#limits">What it can’t know</a>.</li>
+</ul>
+
 <h2 id="too-much">It found too much</h2>
 <ul>
   <li><strong>The same finding everywhere:</strong> a theme is probably not being read. Check its selector on <a href="/docs/themes/">Your themes</a>.</li>
@@ -18,6 +26,7 @@
 </ul>
 
 <h2 id="stops">It won’t run</h2>
+<p>Each of these exits with <code>2</code>.</p>
 <dl class="terms">
   <div><dt>The “dark” theme declares nothing</dt><dd>No rule matches that theme’s <code>selector</code>, <code>media</code> or files. Copy the selector from your CSS.</dd></div>
   <div><dt>Config not found</dt><dd>Run it from the directory <code>offplumb.config.json</code> is in, or use <code>--config</code>.</dd></div>

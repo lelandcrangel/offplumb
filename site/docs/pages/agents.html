@@ -13,6 +13,7 @@
     "offplumb": { "command": "offplumb", "args": ["mcp"] }
   }
 }</pre>
+<p>If the client says it can’t find <code>offplumb</code>, give it the whole path, which <code>which offplumb</code> prints (<code>where offplumb</code> on Windows).</p>
 <p>It looks for <code>offplumb.config.json</code> in the directory it starts in, and then above it. If yours is somewhere else, add <code>"--config", "path/to/offplumb.config.json"</code> to <code>args</code>.</p>
 
 <h2 id="tools">What the agent gets</h2>
@@ -22,6 +23,8 @@
   <div><dt><code>check_changes</code></dt><dd>Checks uncommitted work, or a whole branch, and what it broke elsewhere.</dd></div>
   <div><dt><code>check_files</code></dt><dd>Checks whole files that are already there.</dd></div>
 </dl>
+
+<p>The agent is told what each one takes when it connects, so there’s nothing to set up.</p>
 
 <h2 id="tell">Tell it when</h2>
 <p>An agent often uses the tools without being asked. To be sure, add a line to the file your agent reads, such as <code>CLAUDE.md</code> or <code>AGENTS.md</code>:</p>

@@ -41,7 +41,7 @@ export const RULES = [
   --badge-text: var(--neutral-text);
 }`,
     why: `The badge uses tokens and its text can be read, so a token linter passes it and so does a contrast check. But both tokens are palette colors, and a palette is the same in every theme. In dark, the badge stays a light pill.`,
-    fix: `Point it at a token that the dark theme sets. The finding names one with the same light value, where there is one. If two halves of a pair are static, move both, since moving one leaves unreadable text.`,
+    fix: `Point it at a token that the dark theme sets. The finding names one with the same light value, where there is one. Where there isn’t, make one: a token named for the job, with a value in each theme. If two halves of a pair are static, move both, since moving one leaves unreadable text.`,
     quiet: `Pairs that were drawn inverted on purpose, such as a dark tooltip on a light page. Text on a brand or status fill. Charts and logos. A color a theme sets again to the same thing, which someone chose.`,
   },
   {
@@ -264,6 +264,34 @@ export const SETUPS = {
 
 @media (prefers-color-scheme: dark) {
   :root {
+    --neutral-background: var(--gray-700);
+  }
+}`,
+    },
+  },
+  both: {
+    config: {
+      css: ['src/theme.css'],
+      themes: [
+        { name: 'light', selector: ':root' },
+        { name: 'dark', selector: '.dark' },
+        { name: 'system-dark', selector: ':root:not(.light)', media: '(prefers-color-scheme: dark)' },
+      ],
+    },
+    files: {
+      'src/theme.css': `:root {
+  --gray-100: #f1f5f9;
+  --gray-700: #334155;
+  --neutral-background: var(--gray-100);
+  --badge-background: var(--gray-100);
+}
+
+.dark {
+  --neutral-background: var(--gray-700);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
     --neutral-background: var(--gray-700);
   }
 }`,
