@@ -760,6 +760,10 @@ section {
   padding-top: 0;
 }
 
+.more {
+  font-size: var(--font-size-lg);
+}
+
 .panel {
   display: grid;
   gap: var(--space-5);
@@ -840,6 +844,13 @@ pf-code-snippet::part(pre) {
   .case,
   .pair {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  }
+}
+
+/* The names have to fit on the yellow half, short of the line. */
+@media (min-width: 48.01rem) and (max-width: 72rem) {
+  .split pf-nav-item.extra {
+    display: none;
   }
 }
 

@@ -1,0 +1,8 @@
+{
+  "css": ["src/theme.css"],
+  "themes": [
+    { "name": "light", "selector": ":root" },
+    { "name": "dark", "selector": "[data-theme='dark']" }
+  ],
+  "styles": ["src/components"]
+}

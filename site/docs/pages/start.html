@@ -1,0 +1,65 @@
+<!-- title: Start | nav: Start | description: Install Offplumb, write a config, run it, and fix the first things it finds. -->
+<p class="lead">Install it, tell it where your tokens are, and fix the first things it finds. It takes about ten minutes.</p>
+
+<h2 id="install">1. Install it</h2>
+<p>You need <a href="https://nodejs.org">Node</a> 20 or later, and git. Offplumb isn’t on npm yet, so it installs from a clone.</p>
+<pre data-title="Terminal">git clone https://github.com/lelandcrangel/offplumb
+cd offplumb
+npm ci
+npm run build
+npm install -g ./packages/cli</pre>
+<p>Check that it worked. This prints a version number.</p>
+<pre data-title="Terminal">offplumb --version</pre>
+<p class="aside">If you only want it on pull requests, skip this. The <a href="/docs/pull-requests/">GitHub Action</a> installs nothing. You still need the config in step 2.</p>
+
+<h2 id="config">2. Say where things are</h2>
+<p>Go to your own project and make a file called <code>offplumb.config.json</code> at its top. Three things go in it.</p>
+<pre data-title="offplumb.config.json">{{file start/offplumb.config.json}}</pre>
+<dl class="terms">
+  <div><dt><code>css</code></dt><dd>The files that declare your tokens. Imports are followed, so the top one is often enough. If you keep tokens as JSON, use <a href="/docs/themes/#json"><code>tokens</code></a>.</dd></div>
+  <div><dt><code>themes</code></dt><dd>How your themes are told apart. The first is the base and the others change it. If you use a media query, a class or <code>light-dark()</code>, copy the one that matches from <a href="/docs/themes/">Your themes</a>.</dd></div>
+  <div><dt><code>styles</code></dt><dd>Your components, as files or directories. Leave it out to check only the tokens. CSS, Lit and Stencil templates, React style objects, HTML, Vue, Svelte and Astro are read. SCSS isn’t yet.</dd></div>
+</dl>
+<p>Paths are relative to the config file. With only one theme, Offplumb checks <code>styles</code> and skips the rules about themes.</p>
+
+<h2 id="run">3. Run it</h2>
+<pre data-title="Terminal">offplumb check</pre>
+<p>Say your theme and one component look like this.</p>
+<div class="two">
+<pre data-title="src/theme.css">{{file start/src/theme.css}}</pre>
+<pre data-title="src/components/card.css">{{file start/src/components/card.css}}</pre>
+</div>
+<p>Every color here is a token, and this is what it prints:</p>
+<pre data-title="What it prints" data-output>{{start first}}</pre>
+
+<h2 id="read">4. Read a finding</h2>
+<p>They all have the same parts. Take the first:</p>
+<dl class="terms">
+  <div><dt>✖ or ⚠</dt><dd>✖ is an error: what it says about the code is proven. ⚠ is a warning, which is worth a look. Only errors make the command fail.</dd></div>
+  <div><dt><code>--badge-background</code></dt><dd>The token, or the line of CSS, that’s wrong.</dd></div>
+  <div><dt><code>[theme-static-color]</code></dt><dd>The rule. <a href="/docs/rules/">The rules</a> has each one, with a mistake and its fix.</dd></div>
+  <div><dt><code>src/theme.css:29</code></dt><dd>The file and the line.</dd></div>
+  <div><dt>Its chain (…)</dt><dd>Every token the value passes through. Here the last is a palette color, and dark never changes those.</dd></div>
+  <div><dt>Did you mean</dt><dd>A token with the right value in the base theme and a name that fits. It’s a suggestion, so check what it’s for.</dd></div>
+</dl>
+
+<h2 id="fix">5. Fix them and run it again</h2>
+<div class="two">
+<pre data-title="src/theme.css" data-swap>- --badge-background: var(--gray-100);
++ --badge-background: var(--neutral-background);
+- --badge-text: var(--gray-700);
++ --badge-text: var(--neutral-text);</pre>
+<pre data-title="src/components/card.css" data-swap>- color: var(--text-defalt);
++ color: var(--text-default);
+- padding: var(--radius-md);
++ padding: var(--space-2);</pre>
+</div>
+<pre data-title="What it prints" data-output>{{start then}}</pre>
+
+<h2 id="next">6. Keep it that way</h2>
+<ul class="next">
+  <li><a href="/docs/pull-requests/">Put it on pull requests</a>, so drift doesn’t get in.</li>
+  <li><a href="/docs/agents/">Give it to your AI agent</a>, so it checks its own work.</li>
+  <li><a href="/docs/pull-requests/#old">Start in an old codebase</a> without cleaning it up first.</li>
+  <li>If it found too much or nothing at all, see <a href="/docs/help/">When something’s off</a>.</li>
+</ul>

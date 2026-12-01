@@ -3,6 +3,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { buildDocs } from './docs/build.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
@@ -37,7 +38,7 @@ const shared = {
 const results = await Promise.all([
   build({
     ...shared,
-    entryPoints: ['site/src/main.ts', 'site/src/boot.ts'],
+    entryPoints: ['site/src/main.ts', 'site/src/boot.ts', 'site/src/docs.ts'],
     outdir: out,
     format: 'esm',
     platform: 'browser',
@@ -45,8 +46,8 @@ const results = await Promise.all([
   }),
   build({
     ...shared,
-    entryPoints: ['site/src/site.css'],
-    outfile: join(out, 'site.css'),
+    entryPoints: ['site/src/site.css', 'site/src/docs.css'],
+    outdir: out,
     assetNames: 'fonts/[name]-[hash]',
     loader: { '.woff2': 'file' },
   }),
@@ -54,6 +55,13 @@ const results = await Promise.all([
 
 cpSync(join(here, 'public'), out, { recursive: true });
 cpSync(join(here, 'src/index.html'), join(out, 'index.html'));
+const docs = buildDocs(out);
+writeFileSync(
+  join(out, 'sitemap.xml'),
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', ...docs]
+    .map((path) => `  <url><loc>https://offplumb.com${path}</loc></url>`)
+    .join('\n')}\n</urlset>\n`,
+);
 
 const packages = new Map();
 for (const { metafile } of results) {

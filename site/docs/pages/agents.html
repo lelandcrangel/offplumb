@@ -1,0 +1,31 @@
+<!-- title: AI agents | nav: AI agents | description: Give a coding agent the right token names, and have it check its own work. -->
+<p class="lead">Agents write token names that sound right and don’t exist. This gives them the real ones, and checks what they wrote.</p>
+<p>It’s an MCP server. It only reads: it never changes your files, and it uses no network.</p>
+
+<h2 id="claude-code">Claude Code</h2>
+<p><a href="/docs/#install">Install Offplumb</a>, then run this in your project.</p>
+<pre data-title="Terminal">claude mcp add offplumb -- offplumb mcp</pre>
+
+<h2 id="others">Cursor, VS Code and others</h2>
+<p>Any client that takes an MCP config. Some call the outer key something else, so check its docs for that.</p>
+<pre data-title="MCP config">{
+  "mcpServers": {
+    "offplumb": { "command": "offplumb", "args": ["mcp"] }
+  }
+}</pre>
+<p>It looks for <code>offplumb.config.json</code> in the directory it starts in, and then above it. If yours is somewhere else, add <code>"--config", "path/to/offplumb.config.json"</code> to <code>args</code>.</p>
+
+<h2 id="tools">What the agent gets</h2>
+<dl class="terms">
+  <div><dt><code>find_token</code></dt><dd>The token for a value, a property or part of a name, with its value in every theme. “8px, for padding” gives the spacing token and not the radius that’s also 8px.</dd></div>
+  <div><dt><code>check_code</code></dt><dd>Checks code before it’s written to disk.</dd></div>
+  <div><dt><code>check_changes</code></dt><dd>Checks uncommitted work, or a whole branch, and what it broke elsewhere.</dd></div>
+  <div><dt><code>check_files</code></dt><dd>Checks whole files that are already there.</dd></div>
+</dl>
+
+<h2 id="tell">Tell it when</h2>
+<p>An agent often uses the tools without being asked. To be sure, add a line to the file your agent reads, such as <code>CLAUDE.md</code> or <code>AGENTS.md</code>:</p>
+<pre data-title="CLAUDE.md">Before using a design token, look it up with offplumb's find_token.
+Before finishing any UI change, run check_changes and fix the errors.
+Don't add to "allow" in offplumb.config.json without asking me.</pre>
+<p>The server also tells agents that exceptions are a person’s to make. Keep the Action on your pull requests too, since an agent can skip a tool and can’t skip CI.</p>

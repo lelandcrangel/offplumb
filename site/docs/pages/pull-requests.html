@@ -1,0 +1,60 @@
+<!-- title: Pull requests | nav: Pull requests | description: The GitHub Action, checking only what a change adds, other CI, and starting in an old codebase. -->
+<p class="lead">Check what each pull request adds, and leave the rest of the codebase alone.</p>
+
+<h2 id="action">The GitHub Action</h2>
+<p>Add this file, with <code>offplumb.config.json</code> at the top of the repository. It needs no token and installs nothing.</p>
+<pre data-title=".github/workflows/offplumb.yml">on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  offplumb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: lelandcrangel/offplumb@v0</pre>
+<p>It marks the lines in the pull request, writes a summary, and fails if there’s an error. <code>fetch-depth: 2</code> matters: it needs the commit before to compare with.</p>
+<p><code>@v0</code> is the latest 0.x release, and a release can add rules. To stay put, use a version such as <code>@v0.5.0</code>. The <a href="https://github.com/lelandcrangel/offplumb/blob/main/CHANGELOG.md">changelog</a> says what’s in each.</p>
+<h3 id="inputs">What you can set</h3>
+<dl class="terms">
+  <div><dt><code>config</code></dt><dd>The config file. Default: <code>offplumb.config.json</code>.</dd></div>
+  <div><dt><code>base</code></dt><dd>What to compare with. A pull request is compared with its base and a push with the commit before it. <code>none</code> checks everything.</dd></div>
+  <div><dt><code>fail-on</code></dt><dd><code>error</code> (the default), <code>warning</code> or <code>never</code>.</dd></div>
+  <div><dt><code>working-directory</code></dt><dd>Where the config is, in a repository with several projects. Default: the top.</dd></div>
+</dl>
+<p>Its outputs are <code>errors</code>, <code>warnings</code> and <code>report</code>, the whole report as JSON.</p>
+<h3 id="try">Try it without failing anyone</h3>
+<pre data-title=".github/workflows/offplumb.yml, in part">      - uses: lelandcrangel/offplumb@v0
+        with:
+          fail-on: never</pre>
+
+<h2 id="diff">Only what a change adds</h2>
+<p>The same thing from a terminal:</p>
+<pre data-title="Terminal">offplumb check --diff origin/main</pre>
+<p>It compares with where your branch started, and counts uncommitted and new files. It reports:</p>
+<ul>
+  <li>a component style on a line you added or changed</li>
+  <li>a token whose value changed. Moving or reformatting one doesn’t count</li>
+  <li>anything that broke in another file because a token changed or went away, with the token’s name</li>
+</ul>
+<p>List sources and not build output. Git doesn’t track <code>dist</code>, so a diff can’t show what changed in it.</p>
+
+<h2 id="old">Start in an old codebase</h2>
+<ol class="steps">
+  <li><strong>Run <code>offplumb check</code> once</strong> and look at the errors. If most of them have one cause, such as a theme it can’t see, fix the config first.</li>
+  <li><strong>Turn on the Action.</strong> From then on nothing new gets in, and nothing old blocks anyone.</li>
+  <li><strong>Fix the errors when you can,</strong> starting with tokens. One alias is often behind many.</li>
+  <li><strong>When there are none left,</strong> set <code>base: none</code> to check everything each time.</li>
+</ol>
+
+<h2 id="other">Other CI</h2>
+<p>Anything that runs Node 20 can run the command. It exits with <code>1</code> when there’s an error.</p>
+<pre data-title="Any CI">git fetch origin main
+git clone --depth 1 https://github.com/lelandcrangel/offplumb ../offplumb
+(cd ../offplumb && npm ci && npm run build)
+npm install -g ../offplumb/packages/cli
+offplumb check --diff origin/main</pre>
+<p>It needs the history back to where the branch started. A shallow clone stops it with a message that says so.</p>

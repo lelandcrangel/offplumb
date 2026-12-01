@@ -37,9 +37,10 @@
               <path d="M6.5 0h1v9h-1zM4 9h6v3H4zM2 12h10v7l-5 9-5-9z" fill="currentColor" /></svg
             >Offplumb</a
           >
-          <pf-nav-item href="#how">How it knows</pf-nav-item>
+          <pf-nav-item class="extra" href="#how">How it knows</pf-nav-item>
           <pf-nav-item href="#rules">What it finds</pf-nav-item>
-          <pf-nav-item href="#use">Use it</pf-nav-item>
+          <pf-nav-item class="extra" href="#use">Use it</pf-nav-item>
+          <pf-nav-item href="/docs/">Docs</pf-nav-item>
           <span class="after-dark" slot="actions">
             <a class="source" href="https://github.com/lelandcrangel/offplumb">GitHub</a>
             <pf-switch id="theme" label="Dark page"></pf-switch>
@@ -58,7 +59,7 @@
               the code.
             </p>
             <div class="calls">
-              <pf-button size="lg" href="#use">Put it on your pull requests</pf-button>
+              <pf-button size="lg" href="/docs/">Start using it</pf-button>
             </div>
           </div>
           <div class="preview" data-preview="light" role="img" aria-label="A storage card in the light theme"></div>
@@ -310,6 +311,7 @@
             On pull requests, where an agent works, or by hand. It only reads, and it can start with what a change adds,
             so an old codebase doesn’t have to be cleaned up first.
           </p>
+          <p class="more"><a class="ink-link" href="/docs/">Read the docs</a>, from installing it to the first fix.</p>
         </div>
         <pf-tabs value="action">
           <pf-tab value="action">Pull requests</pf-tab>
@@ -347,7 +349,8 @@ jobs:
                 language="sh"
                 code="git clone https://github.com/lelandcrangel/offplumb
 cd offplumb && npm ci && npm run build
-claude mcp add offplumb -- node $PWD/packages/mcp-server/dist/bin.js"
+npm install -g ./packages/cli
+claude mcp add offplumb -- offplumb mcp"
               ></pf-code-snippet>
             </div>
           </pf-tab-panel>
@@ -360,7 +363,8 @@ claude mcp add offplumb -- node $PWD/packages/mcp-server/dist/bin.js"
                 language="sh"
                 code="git clone https://github.com/lelandcrangel/offplumb
 cd offplumb && npm ci && npm run build
-node packages/cli/dist/index.js check --config path/to/offplumb.config.json"
+npm install -g ./packages/cli
+offplumb check"
               ></pf-code-snippet>
             </div>
           </pf-tab-panel>
@@ -428,6 +432,7 @@ node packages/cli/dist/index.js check --config path/to/offplumb.config.json"
       <div>
         <p>© 2026 Leland Rangel. Open source, under the MIT license.</p>
         <nav aria-label="More">
+          <a href="/docs/">Docs</a>
           <a href="https://github.com/lelandcrangel/offplumb">Source</a>
           <a href="https://github.com/lelandcrangel/offplumb/blob/main/CHANGELOG.md">Changelog</a>
           <a href="https://lelandrangel.com/pitchfork-ui/">PitchforkUI</a>

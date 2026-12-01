@@ -1,0 +1,58 @@
+<!-- title: Config | nav: Config | description: Every option in offplumb.config.json. -->
+<p class="lead">Every option. Most projects need three: <code>css</code> or <code>tokens</code>, <code>themes</code>, and <code>styles</code>.</p>
+<p>Paths are relative to the config file. Names and patterns can have <code>*</code> in them.</p>
+
+<h2 id="where">Where things are</h2>
+<dl class="terms">
+  <div id="css"><dt><code>css</code></dt><dd>Files that declare your tokens and aliases: CSS, a script’s <code>css`…`</code> template, or a component’s <code>&lt;style&gt;</code>. Relative imports are followed.</dd></div>
+  <div id="tokens"><dt><code>tokens</code></dt><dd>Design-token JSON, as files or directories: DTCG or Style Dictionary. Use it with <code>css</code> or instead of it. Where both declare a name, the CSS wins.</dd></div>
+  <div id="token-prefix"><dt><code>tokenPrefix</code></dt><dd>The prefix your build puts on every token’s name.</dd></div>
+  <div id="styles"><dt><code>styles</code></dt><dd>Components to check, as files or directories. Tests, stories, <code>dist</code> and <code>node_modules</code> are skipped. A file can be under <code>css</code> as well, and then both its tokens and its styles are checked.</dd></div>
+  <div id="reads"><dt><code>reads</code></dt><dd>Other code that sets custom properties, such as another package’s, or your scripts if <code>styles</code> is only CSS. It’s read for names and not checked. Use it when <code>unknown-token</code> reports a name that does exist.</dd></div>
+</dl>
+
+<h2 id="themes">themes</h2>
+<p>A list. The first is the base, and the rest override it. <a href="/docs/themes/">Your themes</a> has one to copy for each setup.</p>
+<dl class="terms">
+  <div><dt><code>name</code></dt><dd>What messages call it. A theme is dark if its name says so.</dd></div>
+  <div><dt><code>selector</code></dt><dd>Where the CSS declares it, as one selector or a list.</dd></div>
+  <div><dt><code>media</code></dt><dd>The media query it’s in, such as <code>(prefers-color-scheme: dark)</code>.</dd></div>
+  <div><dt><code>css</code></dt><dd>CSS files that are only for this theme.</dd></div>
+  <div><dt><code>tokens</code></dt><dd>Token files that hold this theme’s values.</dd></div>
+  <div><dt><code>valueAt</code></dt><dd>Where each token keeps this theme’s value, as a key or a path of keys.</dd></div>
+  <div><dt><code>scheme</code></dt><dd><code>"light"</code> or <code>"dark"</code>, where the name doesn’t say.</dd></div>
+</dl>
+
+<h2 id="what">What to check</h2>
+<dl class="terms">
+  <div id="include"><dt><code>include</code></dt><dd>The tokens to check. By default that’s every alias, meaning every property whose value uses <code>var()</code>, other than those of packages in <code>node_modules</code>, which aren’t yours to fix.</dd></div>
+  <div id="allow"><dt><code>allow</code></dt><dd>Exceptions, by <code>name</code>, <code>rule</code>, <code>file</code>, <code>value</code>, or any of them together. Each needs a <code>reason</code>. <a href="/docs/results/#allow">Examples</a>.</dd></div>
+</dl>
+
+<h2 id="names">When your names are unusual</h2>
+<p>Offplumb works out what a token is for from what it’s called. These are for when that isn’t enough.</p>
+<dl class="terms">
+  <div id="scales"><dt><code>scales</code></dt><dd>The names of the tokens on a scale: <code>{ "space": ["--gutter-*"] }</code>. The scales are <code>space</code>, <code>radius</code>, <code>fontSize</code>, <code>iconSize</code>, <code>fontWeight</code>, <code>lineHeight</code>, <code>duration</code>, <code>easing</code>, <code>shadow</code> and <code>zIndex</code>. One prefix in front of all your tokens is found without it.</dd></div>
+  <div id="palette"><dt><code>palette</code></dt><dd>Palette colors that aren’t named like <code>--gray-100</code> or <code>--black</code>.</dd></div>
+  <div id="pairs"><dt><code>pairs</code></dt><dd>Which background a text color sits on, where the names don’t show it: <code>{ "foreground": "--code-*", "background": "--code-bg" }</code>. For those it matches, it replaces what the names say.</dd></div>
+  <div id="rem"><dt><code>rem</code></dt><dd>How many pixels a rem is. Default: 16, or what your page’s <code>html</code> says.</dd></div>
+</dl>
+
+<h2 id="all">All of it</h2>
+<pre data-title="offplumb.config.json">{
+  "css": ["src/theme.css"],
+  "tokens": ["tokens"],
+  "tokenPrefix": "acme",
+  "themes": [
+    { "name": "light", "selector": ":root" },
+    { "name": "dark", "selector": "[data-theme='dark']", "valueAt": ["$extensions", "mode", "dark"] }
+  ],
+  "styles": ["src/components", "src/pages"],
+  "reads": ["../charts/src"],
+  "include": ["--acme-*"],
+  "scales": { "space": ["--acme-gutter-*"] },
+  "palette": ["--acme-ocean-*"],
+  "pairs": [{ "foreground": "--acme-code-*", "background": "--acme-code-bg" }],
+  "allow": [{ "name": "--acme-tooltip-*", "reason": "Tooltips are dark in both themes by design" }],
+  "rem": 16
+}</pre>

@@ -1,0 +1,7 @@
+<!-- title: The rules | nav: The rules | description: What each Offplumb rule finds, with a mistake, what Offplumb says about it, and the fix. -->
+<p class="lead">Ten rules. For each, a mistake, what Offplumb says about it, and the fix.</p>
+<p>The examples are run through Offplumb each time this site is built, so the messages are exactly what you’ll see. The first two and <code>stale-twin</code> check your tokens. The others check the components under <code>styles</code>.</p>
+{{rules}}
+
+<h2 id="changes">What a token change breaks</h2>
+<p>With <code>--diff</code>, every rule also looks at files you didn’t touch. Take the dark value away from a token, and it names the aliases elsewhere that stopped following the theme because of it. See <a href="/docs/pull-requests/#diff">Only what a change adds</a>.</p>

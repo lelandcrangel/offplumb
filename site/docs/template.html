@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>{{title}} · Offplumb docs</title>
+    <meta name="description" content="{{description}}" />
+    <link rel="canonical" href="https://offplumb.com{{path}}" />
+    <meta property="og:title" content="{{title}} · Offplumb docs" />
+    <meta property="og:description" content="{{description}}" />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://offplumb.com{{path}}" />
+    <meta property="og:image" content="https://offplumb.com/og.png" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <script src="/boot.js"></script>
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="stylesheet" href="/docs.css" />
+    <script type="module" src="/docs.js"></script>
+  </head>
+  <body class="docs">
+    <header class="band">
+      <a class="skip" href="#main">Skip to the content</a>
+      <pf-header-navigation label="Main">
+        <a class="mark" slot="brand" href="/"
+          ><svg class="bob" viewBox="0 0 14 28" aria-hidden="true">
+            <path d="M6.5 0h1v9h-1zM4 9h6v3H4zM2 12h10v7l-5 9-5-9z" fill="currentColor" /></svg
+          >Offplumb</a
+        >
+        <pf-nav-item href="/docs/" selected>Docs</pf-nav-item>
+        <pf-nav-item href="/#main">Try it</pf-nav-item>
+        <span class="after" slot="actions">
+          <a class="source" href="https://github.com/lelandcrangel/offplumb">GitHub</a>
+          <pf-switch id="theme" label="Dark page"></pf-switch>
+        </span>
+      </pf-header-navigation>
+      <h1>{{title}}</h1>
+    </header>
+    <div class="board">
+      <nav class="line" aria-label="Docs">
+        <details id="menu" open>
+          <summary>All the docs</summary>
+          <ol>
+            {{nav}}
+          </ol>
+          <svg class="bob" viewBox="0 0 14 28" aria-hidden="true">
+            <path d="M6.5 0h1v9h-1zM4 9h6v3H4zM2 12h10v7l-5 9-5-9z" fill="currentColor" />
+          </svg>
+        </details>
+      </nav>
+      <main id="main" class="text" tabindex="-1">
+        {{body}}
+        <nav class="turn" aria-label="Before and next">{{steps}}</nav>
+      </main>
+    </div>
+    <footer class="foot">
+      <p class="sign" aria-hidden="true">Offplumb</p>
+      <div>
+        <p>© 2026 Leland Rangel. Open source, under the MIT license.</p>
+        <nav aria-label="More">
+          <a href="/docs/">Docs</a>
+          <a href="https://github.com/lelandcrangel/offplumb">Source</a>
+          <a href="https://github.com/lelandcrangel/offplumb/blob/main/CHANGELOG.md">Changelog</a>
+          <a href="/licenses.txt">Licenses</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

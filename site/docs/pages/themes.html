@@ -1,0 +1,42 @@
+<!-- title: Your themes | nav: Your themes | description: The config for each way a project can keep its themes. -->
+<p class="lead">Find the one that looks like your project and copy its config. If your themes are kept in more than one way, combine them.</p>
+<p>Each of these is the same small theme with the same mistake in it: a badge that stays light. Offplumb finds it in all of them.</p>
+
+<h2 id="selector">An attribute, such as data-theme</h2>
+{{setup selector}}
+<p>Quotes don’t matter, and neither does <code>:root</code> or <code>html</code> in front. Write the selector as your CSS has it.</p>
+
+<h2 id="class">A class, such as .dark</h2>
+<p>A selector can be a list, for a theme that’s declared in more than one place.</p>
+{{setup class}}
+
+<h2 id="media">A media query</h2>
+{{setup media}}
+
+<h2 id="light-dark">light-dark()</h2>
+<p>The dark theme needs nothing but its name. If you call it something without “dark” in it, add <code>"scheme": "dark"</code>.</p>
+{{setup lightDark}}
+
+<h2 id="files">A file for each theme</h2>
+<p>Put what they share in <code>css</code> at the top, and each theme’s own files on the theme.</p>
+{{setup files}}
+
+<h2 id="json">Design tokens, as JSON</h2>
+<p>DTCG and Style Dictionary JSON are read as they are, with nothing built first. Names are the ones Style Dictionary would give: <code>color.action.primaryHover</code> is <code>--color-action-primary-hover</code>. If your build adds a prefix, say so with <code>tokenPrefix</code>.</p>
+<p>The formats don’t say how a theme is stored, so the config does. If each token keeps its dark value inside itself, <code>valueAt</code> is the path to it:</p>
+{{setup tokens}}
+
+<h2 id="json-files">Design tokens, a file for each theme</h2>
+{{setup tokenFiles}}
+<p>Use <code>css</code> and <code>tokens</code> together if your components’ aliases are in CSS. Where both declare a name, the CSS wins. Resolver documents, and a <code>$ref</code> into another file, aren’t supported yet.</p>
+
+<h2 id="more">More than two themes</h2>
+<p>List them all. The first is the base, and each of the others is compared with it.</p>
+<pre data-title="offplumb.config.json">{
+  "css": ["src/theme.css"],
+  "themes": [
+    { "name": "light", "selector": ":root" },
+    { "name": "dark", "selector": "[data-theme='dark']" },
+    { "name": "high-contrast", "selector": "[data-theme='contrast']", "scheme": "dark" }
+  ]
+}</pre>

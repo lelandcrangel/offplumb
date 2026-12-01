@@ -17,6 +17,7 @@ import variablesCss from '@pitchfork-ui/tokens/dist/css/variables.css';
 import type { Finding } from '../../packages/core/src/types.js';
 import { run, THEME } from './engine.js';
 import { SAMPLES, type Sample } from './samples.js';
+import { setUpTheme } from './theme-switch.js';
 
 for (const define of [
   defineBadge,
@@ -40,15 +41,7 @@ const find = <T extends Element>(selector: string) => document.querySelector<T>(
 
 // --- The page's own theme
 
-const themeSwitch = find<HTMLElement & { checked: boolean }>('#theme');
-const show = (dark: boolean) => {
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  themeSwitch.checked = dark;
-};
-const system = matchMedia('(prefers-color-scheme: dark)');
-show(system.matches);
-system.addEventListener('change', () => show(system.matches));
-themeSwitch.addEventListener('pfChange', () => show(themeSwitch.checked));
+setUpTheme();
 
 // --- The demo
 
