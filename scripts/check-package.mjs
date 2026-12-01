@@ -47,7 +47,7 @@ const lost = offplumb('check');
 assert(lost.code === 2 && lost.out.includes('Config not found'), 'without a config, it says so');
 
 // The config on the package's own page.
-const readme = readFileSync(join(app, 'node_modules/offplumb/README.md'), 'utf8');
+const readme = readFileSync(join(app, 'node_modules/offplumb/README.md'), 'utf8').replaceAll('\r\n', '\n');
 writeFileSync(join(app, 'offplumb.config.json'), readme.match(/```json\n(\{\n  "css"[\s\S]*?)```/)[1]);
 mkdirSync(join(app, 'src/components'));
 const theme = (badge) => `:root { --gray-100: #f1f5f9; --gray-700: #334155; --surface: var(--gray-100); --badge-bg: var(${badge}); }
