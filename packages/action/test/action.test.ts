@@ -230,7 +230,8 @@ describe('the action, elsewhere', () => {
 });
 
 describe('text from the code being checked', () => {
-  it('cannot write a workflow command', () => {
+  // Windows has none of these characters in names.
+  it.skipIf(process.platform === 'win32')('cannot write a workflow command', () => {
     write('src/old.css', ".a { color: var(--x\n::error::pwned\n::set-output name=a::b) }\n.b { --y: #123456 }\n");
     write('src/a,b:c%0A.css', '.a { gap: 8px }\n');
     const { out } = action({ base: 'none' });
@@ -240,7 +241,7 @@ describe('text from the code being checked', () => {
     expect(out).toContain('file=src/a%2Cb%3Ac%250A.css');
   });
 
-  it('cannot write Markdown or HTML into the summary', () => {
+  it.skipIf(process.platform === 'win32')('cannot write Markdown or HTML into the summary', () => {
     write('src/old.css', '.a { color: var(--x-<img/src=x>) }\n.b { gap: 8px }\n');
     write('src/a|b`c<i>.css', '.a { gap: 8px }\n');
     const { summary } = action({ base: 'none' });

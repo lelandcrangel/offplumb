@@ -96,7 +96,11 @@ const { tools } = await ask(2, 'tools/list', {});
 assert(tools.map(({ name }) => name).sort().join() === 'check_changes,check_code,check_files,find_token', 'it has its four tools');
 const checked = await ask(3, 'tools/call', { name: 'check_code', arguments: { path: 'src/components/x.css', code: '.x { color: #334155 }' } });
 assert(JSON.stringify(checked).includes('raw-color'), 'it checks code');
+const gone = Promise.race([
+  new Promise((done) => server.on('exit', () => done(true))),
+  new Promise((done) => setTimeout(() => done(false), 10_000).unref()),
+]);
 server.stdin.end();
-server.kill();
+assert(await gone, 'it stops when the agent does');
 
-rmSync(work, { recursive: true, force: true, maxRetries: 5 });
+rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });

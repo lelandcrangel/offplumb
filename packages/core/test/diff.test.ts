@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { check, Diff, loadConfig, readDiff } from '../src/index.js';
 
@@ -105,7 +105,7 @@ describe('--diff, on the lines that changed', () => {
     write('src/new.css', '.new { top: 0 }\n');
     write('README.md', 'Not a style.\n');
     write('src/badge.css', BADGE.replace('#111111', '#222222'));
-    const names = run().diff!.files.map((file) => file.split('/').slice(-2).join('/'));
+    const names = run().diff!.files.map((file) => file.split(/[\\/]/).slice(-2).join('/'));
     expect(names).toEqual(['src/badge.css', 'src/new.css']);
   });
 
@@ -134,11 +134,13 @@ describe('--diff, on the lines that changed', () => {
   });
 
   it('reads paths with spaces, accents and quotes', () => {
-    for (const name of ['a b.css', 'é.css', 'q"uote.css']) {
+    // Windows has no quotes in names.
+    const names = ['a b.css', 'é.css', process.platform === 'win32' ? "q'uote.css" : 'q"uote.css'];
+    for (const name of names) {
       write(`src/${name}`, '.a { color: red }\n');
     }
     commit();
-    for (const name of ['a b.css', 'é.css', 'q"uote.css']) write(`src/${name}`, '.a { color: blue }\n');
+    for (const name of names) write(`src/${name}`, '.a { color: blue }\n');
     expect(found('HEAD').map(([, rule]) => rule)).toEqual(['raw-color', 'raw-color', 'raw-color']);
   });
 
@@ -370,16 +372,17 @@ describe('--diff, when it cannot know', () => {
 
 describe('Diff', () => {
   it('is not thrown by lines that look like headers', () => {
-    const diff = new Diff('main', '/r');
+    const root = resolve('/r');
+    const diff = new Diff('main', root);
     diff.addPatch(
       ['diff --git a/a.css b/a.css', '--- a/a.css', '+++ b/a.css', '@@ -1 +1,2 @@', '---gone: 1px;', '+++ plus', '+--new: 2px;', ''].join(
         '\n',
       ),
     );
-    expect([...diff.removedFrom(['/r'])]).toEqual(['--gone']);
-    expect([...diff.removedFrom(['/r/other'])]).toEqual([]);
-    expect(diff.touches({ file: '/r/a.css', line: 2, endLine: 2 })).toBe(true);
-    expect(diff.touches({ file: '/r/a.css', line: 3, endLine: 3 })).toBe(false);
-    expect(diff.touches({ file: '/r/plus', line: 1, endLine: 1 })).toBe(false);
+    expect([...diff.removedFrom([root])]).toEqual(['--gone']);
+    expect([...diff.removedFrom([join(root, 'other')])]).toEqual([]);
+    expect(diff.touches({ file: join(root, 'a.css'), line: 2, endLine: 2 })).toBe(true);
+    expect(diff.touches({ file: join(root, 'a.css'), line: 3, endLine: 3 })).toBe(false);
+    expect(diff.touches({ file: join(root, 'plus'), line: 1, endLine: 1 })).toBe(false);
   });
 });

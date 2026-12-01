@@ -9,7 +9,8 @@ const system = ['variables', 'dark-semantic', 'theme']
   .join('\n')
   .replace(/@import[^;]+;/g, '');
 
-test.each([
+// The page has no drive letters, and neither does anywhere but Windows.
+test.skipIf(process.platform === 'win32').each([
   ['badge', ['theme-static-color', 'theme-static-color']],
   ['tint', ['theme-static-color']],
   ['track', ['theme-collapse']],

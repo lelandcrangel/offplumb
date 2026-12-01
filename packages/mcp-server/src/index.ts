@@ -235,7 +235,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         }
         const missing = wanted.filter((path) => !existsSync(path));
         if (missing.length) {
-          throw new Error(`Not there: ${missing.map((path) => relative(root, path)).join(', ')}.`);
+          throw new Error(`Not there: ${missing.map((path) => relative(root, path).split(sep).join('/')).join(', ')}.`);
         }
         const report = check(config);
         const among = (file: string) => wanted.some((path) => inside(file, path));
