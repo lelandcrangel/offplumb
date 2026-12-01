@@ -2,7 +2,7 @@
 
 Until 1.0, a minor version can add rules, so it can find things the one before didn't.
 
-## Unreleased
+## 0.4.0 (2026-11-30)
 
 Tried on eight more: Mantine, Spectrum, Polaris, Vaadin, Red Hat, UI5, Starlight and VitePress.
 
