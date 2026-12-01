@@ -166,8 +166,8 @@
     "line": 42,
     "property": "--rh-cta-focus-container-background-color",
     "value": "#73bcf740",
-    "label": "taste",
-    "why": "What shows before the component loads, with the source of the color in a comment."
+    "label": "drift",
+    "why": "A copy of a token that has since changed, as its comment shows."
   },
   {
     "rule": "raw-color",
@@ -176,8 +176,8 @@
     "line": 49,
     "property": "--rh-cta-active-container-background-color",
     "value": "#73bcf740",
-    "label": "taste",
-    "why": "What shows before the component loads, with the source of the color in a comment."
+    "label": "drift",
+    "why": "A copy of a token that has since changed, as its comment shows."
   },
   {
     "rule": "raw-color",
@@ -195,8 +195,8 @@
     "file": "rhds-tokens-built/css/default-theme.css",
     "line": 244,
     "property": "--rh-color-surface-status-danger",
-    "label": "false",
-    "why": "Set again for dark to the same value, which is a decision."
+    "label": "bug",
+    "why": "Dark repeats the pale color, under white text. Its sibling for warnings has a dark one."
   },
   {
     "rule": "theme-static-color",
@@ -204,8 +204,8 @@
     "file": "rhds-tokens-built/css/default-theme.css",
     "line": 249,
     "property": "--rh-color-surface-status-caution",
-    "label": "false",
-    "why": "Set again for dark to the same value, which is a decision."
+    "label": "bug",
+    "why": "Dark repeats the pale color, under white text. Its sibling for warnings has a dark one."
   },
   {
     "rule": "theme-static-color",
@@ -213,8 +213,8 @@
     "file": "rhds-tokens-built/css/default-theme.css",
     "line": 274,
     "property": "--rh-color-surface-status-success",
-    "label": "false",
-    "why": "Set again for dark to the same value, which is a decision."
+    "label": "bug",
+    "why": "Dark repeats the pale color, under white text. Its sibling for warnings has a dark one."
   },
   {
     "rule": "unknown-token",

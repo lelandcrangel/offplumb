@@ -126,8 +126,8 @@
     "line": 1,
     "property": "color",
     "value": "var(--el-color-black)",
-    "label": "bug",
-    "why": "Plain black or white where dark needs the other."
+    "label": "taste",
+    "why": "Black on a panel that is dark in dark, but everything in it sets its own color."
   },
   {
     "rule": "raw-color",
