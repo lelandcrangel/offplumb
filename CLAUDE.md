@@ -15,6 +15,8 @@ Open-source design-system drift checker.
 
 - `accuracy` — how often Offplumb is right, on those systems: `check-browser.mjs` asks Chrome about every fact it states, and `score.mjs` scores it against `key/`, 408 labeled findings. CI runs both. The key flatters: on projects it hadn't seen, 83% on the key was 40%. Judge a change on fresh projects, with the rules frozen and a reader who can't see the severities (`accuracy/README.md`). Change a rule, run both, and record an improvement with `npm run accuracy:score -- --update`. Don't change a label to suit a rule. Its README says what the numbers don't mean.
 
+- `experiments/pages` — a prototype that loads a page in headless Chrome in each theme and compares what's drawn. Its findings are more often right than the rules' on what neither has seen; its README has the numbers. Not in the npm package.
+
 ## Commands
 
 `npm run build`, `npm test`, `npm run check:pitchfork`.

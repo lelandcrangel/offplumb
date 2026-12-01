@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+:root { --text: #222; --page: #fff; --brand: #1d4ed8; --on: #fff; --muted: #667; }
+@media (prefers-color-scheme: dark) { :root { --text: #eee; --page: #111; --brand: #a8b1ff; --muted: #99a; } }
+body { background: var(--page); color: var(--text); font: 16px sans-serif; padding: 20px }
+.card { background: #f4f4f4; padding: 10px; margin: 10px 0 }
+.btn { background: var(--brand); color: var(--on); padding: 8px; border: 0; display: inline-block }
+.fine { color: var(--muted) }
+.blue { color: #0000cc }
+.row { padding: 8px; background: var(--page) } .row:hover { background: #111111 }
+.hov { color: var(--text); text-decoration: none } .hov:hover { color: #222 }
+.overlay { position: relative; height: 60px } .overlay .bg { position: absolute; inset: 0; background: #ffe } .overlay span { position: relative }
+input { background: transparent; border: 1px solid #ddd; color: inherit } .dim { border-color: #141414 } .light-edge { border-color: #ddd }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden }
+.img { background: linear-gradient(90deg, #000, #fff); color: #888 }
+.dis { color: #111 }
+</style></head><body>
+<p class="ok">Plain text</p><p class="fine">Muted text</p>
+<div class="card" id="card">Light text on a card left light</div>
+<a class="btn" href="#" id="btn">Button</a>
+<p class="blue" id="blue">Blue on dark</p>
+<a class="row" href="#" id="row" style="display:block">Row</a>
+<a class="hov" href="#" id="hov">Hover goes dark</a>
+<div class="overlay" id="overlay"><div class="bg"></div><span id="onlay">Text over a pale layer</span></div>
+<input class="light-edge" placeholder="x" id="field">
+<span class="sr">Hidden</span><p class="img">Gradient</p><button disabled class="dis">Disabled</button>
+<svg id="icon" width="24" height="24"><path d="M2 2h20v20H2z" fill="#222"/></svg>
+<button class="dis" id="emoji">👍</button>
+<x-btn id="slotted">Slotted</x-btn><x-el></x-el><script>customElements.define('x-btn', class extends HTMLElement { constructor() { super(); this.attachShadow({mode:'open'}).innerHTML='<style>b{background:#1d4ed8;color:#fff}</style><b><slot></slot></b>'; } }); customElements.define('x-el', class extends HTMLElement { constructor() { super(); this.attachShadow({mode:'open'}).innerHTML='<style>p{color:#333}</style><p id="shadow">In a shadow root</p>'; } });</script>
+</body></html>
