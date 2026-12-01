@@ -21,7 +21,7 @@ It can't say whether a finding matters. A color can be the same in every theme, 
 
 ## Is it worth saying?
 
-`key/` has a label for each of 408 findings, drawn at random: up to five groups of errors and three of warnings for each rule in each system. Every label has its reason. A second reader labeled 80 of them without seeing these: the two agreed on whether a finding was right for 72 of the 78 both could judge, and on the exact label for 63 of 80. The second was the easier on Offplumb, with 30% of errors right against 24%. Four labels were settled by going back to the source, and five more of the same kind with them; the rest of the differences are between `drift` and `taste`.
+`key/` has a label for each of 408 findings, drawn at random: up to five groups of errors and three of warnings for each rule in each system. Every label has its reason. A second reader labeled 80 of them without seeing these: the two agreed on whether a finding was right for 72 of the 78 both could judge, and on the exact label for 63 of 80. The second was easier on Offplumb, with 30% of errors right against 24%. Six labels were then changed on what it found. Most of the differences left are between `drift` and `taste`, or `taste` and `false`.
 
 | Label | Means |
 | --- | --- |
