@@ -4097,7 +4097,7 @@ var require_previous_map = __commonJS({
   "node_modules/postcss/lib/previous-map.js"(exports2, module2) {
     "use strict";
     var { existsSync: existsSync3, readFileSync: readFileSync5, realpathSync: realpathSync3 } = require("fs");
-    var { dirname: dirname4, isAbsolute: isAbsolute2, join: join4, relative: relative3, sep: sep3 } = require("path");
+    var { dirname: dirname4, isAbsolute: isAbsolute2, join: join4, relative: relative3, sep: sep4 } = require("path");
     var { SourceMapConsumer, SourceMapGenerator } = require_source_map();
     function realPath(path) {
       try {
@@ -4171,7 +4171,7 @@ var require_previous_map = __commonJS({
           if (!/\.map$/i.test(path)) return void 0;
           if (!cssFile) return void 0;
           let rel = relative3(realPath(dirname4(cssFile)), realPath(path));
-          if (rel === ".." || rel.startsWith(".." + sep3) || isAbsolute2(rel)) {
+          if (rel === ".." || rel.startsWith(".." + sep4) || isAbsolute2(rel)) {
             return void 0;
           }
         }
@@ -4620,8 +4620,8 @@ var require_rule = __commonJS({
       }
       set selectors(values) {
         let match = this.selector ? this.selector.match(/,\s*/) : null;
-        let sep3 = match ? match[0] : "," + this.raw("between", "beforeOpen");
-        this.selector = values.join(sep3);
+        let sep4 = match ? match[0] : "," + this.raw("between", "beforeOpen");
+        this.selector = values.join(sep4);
       }
       constructor(defaults) {
         super(defaults);
@@ -4733,12 +4733,12 @@ var require_fromJSON = __commonJS({
 var require_map_generator = __commonJS({
   "node_modules/postcss/lib/map-generator.js"(exports2, module2) {
     "use strict";
-    var { dirname: dirname4, relative: relative3, resolve: resolve6, sep: sep3 } = require("path");
+    var { dirname: dirname4, relative: relative3, resolve: resolve6, sep: sep4 } = require("path");
     var { SourceMapConsumer, SourceMapGenerator } = require_source_map();
     var { pathToFileURL } = require("url");
     var Input2 = require_input();
     var sourceMapAvailable = Boolean(SourceMapConsumer && SourceMapGenerator);
-    var pathAvailable = Boolean(dirname4 && resolve6 && relative3 && sep3);
+    var pathAvailable = Boolean(dirname4 && resolve6 && relative3 && sep4);
     var MapGenerator = class {
       constructor(stringify2, root2, opts, cssString) {
         this.stringify = stringify2;
@@ -5049,7 +5049,7 @@ var require_map_generator = __commonJS({
       toUrl(path) {
         let cached = this.memoizedURLs.get(path);
         if (cached) return cached;
-        if (sep3 === "\\") {
+        if (sep4 === "\\") {
           path = path.replace(/\\/g, "/");
         }
         let url = encodeURI(path).replace(/[#?]/g, encodeURIComponent);
@@ -7077,7 +7077,7 @@ var Diff = class {
   /** Custom properties taken out of these files and directories. */
   removedFrom(paths) {
     const places = paths.map(real);
-    return new Set(this.gone.filter(({ file }) => places.some((place) => file === place || file.startsWith(`${place}/`))).map(({ name }) => name));
+    return new Set(this.gone.filter(({ file }) => places.some((place) => isIn(file, place))).map(({ name }) => name));
   }
   /** Notes what a file said before. */
   addBefore(path, text) {
@@ -7105,7 +7105,7 @@ var Diff = class {
           return !before || before.text !== void 0;
         });
         const known = new Set(here.map(real));
-        const gone = [...this.before.keys()].filter((file) => file.startsWith(`${real(path)}/`) && !known.has(file) && was(file).text !== void 0);
+        const gone = [...this.before.keys()].filter((file) => file.startsWith(real(path) + import_node_path2.sep) && !known.has(file) && was(file).text !== void 0);
         const files = [...kept, ...gone];
         return files.length ? files : void 0;
       }
@@ -7145,12 +7145,13 @@ function unquote(path) {
   const bytes = path.slice(1, -1).replace(/\\([0-7]{3})/g, (_, octal) => String.fromCharCode(parseInt(octal, 8))).replace(/\\(["\\])/g, "$1").replace(/\\t/g, "	").replace(/\\n/g, "\n");
   return Buffer.from(bytes, "latin1").toString("utf8");
 }
+var isIn = (file, place) => file === place || file.startsWith(place.endsWith(import_node_path2.sep) ? place : place + import_node_path2.sep);
 var resolved = /* @__PURE__ */ new Map();
 function real(path) {
   let found = resolved.get(path);
   if (found === void 0) {
     try {
-      found = (0, import_node_fs2.realpathSync)(path);
+      found = import_node_fs2.realpathSync.native(path);
     } catch {
       const parent = (0, import_node_path2.dirname)(path);
       found = parent === path ? path : (0, import_node_path2.join)(real(parent), (0, import_node_path2.basename)(path));
@@ -7217,12 +7218,12 @@ function readDiff(directory, base) {
 }
 function coveredBy(diff, sources) {
   const places = sources.map(real);
-  return diff.changed().filter((file) => places.some((place) => file === place || file.startsWith(`${place}/`)));
+  return diff.changed().filter((file) => places.some((place) => isIn(file, place)));
 }
 function invisibleTo(diff, files) {
   return files.filter((file) => {
     const path = real(file);
-    if (path !== diff.root && !path.startsWith(`${diff.root}/`))
+    if (!isIn(path, diff.root))
       return true;
     try {
       git(diff.root, ["check-ignore", "--quiet", "--", path]);
@@ -9257,11 +9258,11 @@ function parseTree(text, errors = [], options = ParseOptions.DEFAULT) {
       onValue({ type: getNodeType(value), offset, length, parent: currentParent, value });
       ensurePropertyComplete(offset + length);
     },
-    onSeparator: (sep3, offset, length) => {
+    onSeparator: (sep4, offset, length) => {
       if (currentParent.type === "property") {
-        if (sep3 === ":") {
+        if (sep4 === ":") {
           currentParent.colonOffset = offset;
-        } else if (sep3 === ",") {
+        } else if (sep4 === ",") {
           ensurePropertyComplete(offset);
         }
       }

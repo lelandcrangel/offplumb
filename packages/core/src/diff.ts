@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, sep } from 'node:path';
 import type { ThemeLayers } from './css-vars.js';
 import { disk, type FileView } from './files.js';
 import type { Finding, Report } from './types.js';
@@ -130,7 +130,7 @@ export class Diff {
     const places = paths.map(real);
     return new Set(
       this.gone
-        .filter(({ file }) => places.some((place) => file === place || file.startsWith(`${place}/`)))
+        .filter(({ file }) => places.some((place) => isIn(file, place)))
         .map(({ name }) => name),
     );
   }
@@ -162,7 +162,7 @@ export class Diff {
         });
         const known = new Set(here.map(real));
         const gone = [...this.before.keys()].filter(
-          (file) => file.startsWith(`${real(path)}/`) && !known.has(file) && was(file)!.text !== undefined,
+          (file) => file.startsWith(real(path) + sep) && !known.has(file) && was(file)!.text !== undefined,
         );
         const files = [...kept, ...gone];
         return files.length ? files : undefined;
@@ -209,6 +209,8 @@ function unquote(path: string): string {
   return Buffer.from(bytes, 'latin1').toString('utf8');
 }
 
+const isIn = (file: string, place: string) => file === place || file.startsWith(place.endsWith(sep) ? place : place + sep);
+
 const resolved = new Map<string, string>();
 
 /** The path git would give, whatever links led to it, for a file that may be gone. */
@@ -216,7 +218,8 @@ function real(path: string): string {
   let found = resolved.get(path);
   if (found === undefined) {
     try {
-      found = realpathSync(path);
+      // The native one, which also spells out Windows' short names, as git does.
+      found = realpathSync.native(path);
     } catch {
       const parent = dirname(path);
       found = parent === path ? path : join(real(parent), basename(path));
@@ -295,14 +298,14 @@ export function readDiff(directory: string, base: string): Diff {
 /** The changed files that are among these files and directories, which is what a check covers. */
 export function coveredBy(diff: Diff, sources: string[]): string[] {
   const places = sources.map(real);
-  return diff.changed().filter((file) => places.some((place) => file === place || file.startsWith(`${place}/`)));
+  return diff.changed().filter((file) => places.some((place) => isIn(file, place)));
 }
 
 /** The files git ignores or that are outside its repository, so a diff never shows them. */
 export function invisibleTo(diff: Diff, files: string[]): string[] {
   return files.filter((file) => {
     const path = real(file);
-    if (path !== diff.root && !path.startsWith(`${diff.root}/`)) return true;
+    if (!isIn(path, diff.root)) return true;
     try {
       git(diff.root, ['check-ignore', '--quiet', '--', path]);
       return true;

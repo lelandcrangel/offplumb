@@ -66,7 +66,7 @@ export function findConfig(given: string | undefined, from: string): string {
 
 const text = (value: string): CallToolResult => ({ content: [{ type: 'text', text: value }] });
 
-const real = (path: string) => realpathSync(path);
+const real = (path: string) => realpathSync.native(path);
 
 const plural = (total: number, noun: string) => `${total} ${noun}${total === 1 ? '' : 's'}`;
 
