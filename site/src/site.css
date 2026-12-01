@@ -274,6 +274,18 @@ h1,
   zoom: 1.4;
 }
 
+.show {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: inherit;
+  margin: 0;
+  width: 100%;
+}
+
+.show figcaption {
+  font-weight: var(--font-weight-semibold);
+}
+
 .plumb {
   bottom: clamp(1.5rem, 3vw, 2.5rem);
   color: var(--brand-chalk);
@@ -565,13 +577,13 @@ section {
 }
 
 /* The swatches show what a token comes to in a theme, whichever theme the page is in. */
-.gray-100 {
-  background: var(--color-gray-100);
+.white {
+  background: var(--color-base-white);
   color: var(--color-gray-900);
 }
 
-.gray-700 {
-  background: var(--color-gray-700);
+.gray-800 {
+  background: var(--color-gray-800);
   color: var(--color-base-white);
 }
 

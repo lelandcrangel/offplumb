@@ -63,7 +63,10 @@
               <pf-button size="lg" href="#use">Where to start</pf-button>
             </div>
           </div>
-          <div class="preview" data-preview="light" role="img" aria-label="A storage card in the light theme"></div>
+          <figure class="show">
+            <div class="preview" data-preview="light" role="img" aria-label="A storage card in the light theme"></div>
+            <figcaption>The card in light</figcaption>
+          </figure>
         </div>
 
         <div class="half night">
@@ -72,7 +75,10 @@
             <p id="story"></p>
             <div class="calls"><pf-button id="toggle" size="lg">Show it fixed</pf-button></div>
           </div>
-          <div class="preview" data-preview="dark" role="img" aria-label="The same card in the dark theme"></div>
+          <figure class="show">
+            <div class="preview" data-preview="dark" role="img" aria-label="The same card in the dark theme"></div>
+            <figcaption>The same card in dark</figcaption>
+          </figure>
         </div>
       </section>
 
@@ -87,54 +93,54 @@
       <section id="how" class="wrap">
         <h2>It follows the line all the way down</h2>
         <p class="lead">
-          Other checks ask whether you used a token. Offplumb asks where it leads, in every theme. Here are two badges
-          that look the same in light.
+          Other checks ask whether you used a token. Offplumb asks what color it ends up as, in every theme. Here is that
+          card’s background, wrong and then right.
         </p>
         <div class="chains">
           <figure class="chain off">
             <div class="hang">
               <ol>
-                <li><code>--badge-background</code></li>
-                <li><code>--gray-100</code></li>
+                <li><code>--card-background</code></li>
+                <li><code>--white</code></li>
               </ol>
               <dl>
-                <div class="gray-100">
+                <div class="white">
                   <dt>Light</dt>
-                  <dd><code>#f1f5f9</code></dd>
+                  <dd><code>#ffffff</code></dd>
                 </div>
-                <div class="gray-100">
+                <div class="white">
                   <dt>Dark</dt>
-                  <dd><code>#f1f5f9</code></dd>
+                  <dd><code>#ffffff</code></dd>
                 </div>
               </dl>
             </div>
             <figcaption>
-              <h3>Off plumb: it stays light</h3>
-              It uses a token, so a linter passes it. Its text can be read, so a contrast check passes it. But that
-              gray is the same in every theme, so in dark the badge stays light.
+              <h3>Off plumb: white in both</h3>
+              It’s a token, and it looks right in light, where it was written. But nothing in the dark theme changes
+              <code>--white</code>, so the card stays white.
             </figcaption>
           </figure>
           <figure class="chain">
             <div class="hang">
               <ol>
-                <li><code>--badge-background</code></li>
-                <li><code>--status-neutral-background</code></li>
+                <li><code>--card-background</code></li>
+                <li><code>--background-raised</code></li>
               </ol>
               <dl>
-                <div class="gray-100">
+                <div class="white">
                   <dt>Light</dt>
-                  <dd><code>#f1f5f9</code></dd>
+                  <dd><code>#ffffff</code></dd>
                 </div>
-                <div class="gray-700">
+                <div class="gray-800">
                   <dt>Dark</dt>
-                  <dd><code>#334155</code></dd>
+                  <dd><code>#1e293b</code></dd>
                 </div>
               </dl>
             </div>
             <figcaption>
-              <h3>Plumb: it turns dark</h3>
-              The same color in light, by way of a token that the dark theme changes. That one step is the whole
-              difference, and it’s what Offplumb looks for.
+              <h3>Plumb: dark in dark</h3>
+              The same white in light, from a token the dark theme does change. That one step is the whole difference,
+              and it’s what Offplumb looks for.
             </figcaption>
           </figure>
         </div>
@@ -176,7 +182,7 @@
           <p class="lead">In CSS, HTML, Vue, Svelte, Astro, React style objects, and Lit and Stencil templates.</p>
           <ul class="rules">
             <li>
-              <pre class="swap"><code><del>--badge-bg: var(--gray-100);</del><ins>--badge-bg: var(--surface-sunken);</ins></code></pre>
+              <pre class="swap"><code><del>--card-bg: var(--white);</del><ins>--card-bg: var(--background-raised);</ins></code></pre>
               <div>
                 <h3>Stuck color</h3>
                 <p>It’s the same in every theme, so it can’t turn dark.</p>

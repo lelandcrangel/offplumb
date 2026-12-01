@@ -232,6 +232,7 @@ toggle.addEventListener('click', () => {
   if (next === FIXED) broken = SAMPLES.find((sample) => sample.id === samples.value && sample !== FIXED) ?? broken;
   samples.value = next.id;
   load(next);
+  if (next === FIXED) story.textContent = broken.fixed ?? FIXED.story;
 });
 
 void Promise.all([customElements.whenDefined('pf-textarea'), customElements.whenDefined('pf-button-group')]).then(() =>
