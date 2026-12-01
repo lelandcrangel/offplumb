@@ -115,7 +115,7 @@ export const SAMPLES: Sample[] = [
   {
     id: 'fixed',
     label: 'All fixed',
-    story: 'Nothing is wrong here. Change something in either file and see what happens.',
+    story: 'Nothing is wrong here. Change something in either file below and see what happens.',
     theme: THEME,
     component: COMPONENT,
   },

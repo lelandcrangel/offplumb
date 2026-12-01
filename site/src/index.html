@@ -28,295 +28,295 @@
     <script type="module" src="main.js"></script>
   </head>
   <body>
-    <header class="top">
-      <a class="skip" href="#main">Skip to the content</a>
-      <div class="wrap">
+    <div class="split" id="stage">
+      <header class="top">
+        <a class="skip" href="#start">Skip to the content</a>
         <pf-header-navigation label="Main">
-          <a class="mark" slot="brand" href="#main">
-            <svg class="bob" viewBox="0 0 14 28" aria-hidden="true">
-              <path d="M6.5 0h1v9h-1zM4 9h6v3H4zM2 12h10v7l-5 9-5-9z" fill="currentColor" />
-            </svg>
-            Offplumb
-          </a>
-          <pf-nav-item href="#how">How it works</pf-nav-item>
+          <a class="mark" slot="brand" href="#start"
+            ><svg class="bob" viewBox="0 0 14 28" aria-hidden="true">
+              <path d="M6.5 0h1v9h-1zM4 9h6v3H4zM2 12h10v7l-5 9-5-9z" fill="currentColor" /></svg
+            >Offplumb</a
+          >
+          <pf-nav-item href="#how">How it knows</pf-nav-item>
           <pf-nav-item href="#rules">What it finds</pf-nav-item>
           <pf-nav-item href="#use">Use it</pf-nav-item>
-          <pf-nav-item href="https://github.com/lelandcrangel/offplumb">GitHub</pf-nav-item>
-          <pf-switch id="theme" slot="actions" label="Dark theme"></pf-switch>
+          <span class="after-dark" slot="actions">
+            <a class="source" href="https://github.com/lelandcrangel/offplumb">GitHub</a>
+            <pf-switch id="theme" label="Dark page"></pf-switch>
+          </span>
         </pf-header-navigation>
-      </div>
-    </header>
+      </header>
 
-    <main id="main" tabindex="-1">
-      <div class="wrap">
-        <div class="hero">
-          <h1>Every value is a token. <br />The UI is still wrong.</h1>
-          <p class="lead">
-            Offplumb finds the design-system drift that token linters can’t see, whether a person or an AI agent wrote
-            the code. It’s free and open source, and the demo below runs its real rules in your browser.
-          </p>
-          <div class="calls">
-            <pf-button href="#use">Use it</pf-button>
-            <pf-button variant="secondary" href="https://github.com/lelandcrangel/offplumb">See the source</pf-button>
+      <section class="halves" aria-label="Offplumb">
+        <div class="half day">
+          <h1 id="start" tabindex="-1">
+            Every value <br />is a token.<span class="sr" id="claim-said"> The UI is still wrong.</span>
+          </h1>
+          <div class="say">
+            <p>
+              Offplumb finds the design-system drift that token linters can’t see, whether a person or an AI agent wrote
+              the code.
+            </p>
+            <div class="calls">
+              <pf-button size="lg" href="#use">Put it on your pull requests</pf-button>
+            </div>
           </div>
+          <div class="preview" data-preview="light" role="img" aria-label="A storage card in the light theme"></div>
         </div>
 
-        <div class="demo" role="group" aria-label="Try Offplumb">
-          <div class="picker">
-            <pf-button-group id="samples" aria-label="Mistakes to look at"></pf-button-group>
+        <div class="half night">
+          <p class="claim" id="claim" aria-hidden="true">The UI is <br />still wrong.</p>
+          <div class="say">
             <p id="story"></p>
+            <div class="calls"><pf-button id="toggle" size="lg">Fix it</pf-button></div>
           </div>
-          <div class="bench">
-            <div class="stage" id="stage">
-              <figure>
-                <figcaption>In light</figcaption>
-                <div class="preview" data-theme="light"></div>
-              </figure>
-              <figure>
-                <figcaption>In dark</figcaption>
-                <div class="preview" data-theme="dark"></div>
-              </figure>
-              <div class="plumb" aria-hidden="true">
-                <svg class="bob" viewBox="0 0 14 28">
-                  <path d="M6.5 0h1v9h-1zM4 9h6v3H4zM2 12h10v7l-5 9-5-9z" fill="currentColor" />
-                </svg>
-              </div>
-            </div>
-            <div class="found">
-              <p class="verdict" id="verdict" role="status"></p>
-              <ul id="findings"></ul>
-            </div>
-          </div>
-          <div class="editors">
-            <pf-textarea id="theme-css" label="theme.css (edit it)" rows="13"></pf-textarea>
-            <pf-textarea id="meter-css" label="meter.css (edit it)" rows="13"></pf-textarea>
-          </div>
+          <div class="preview" data-preview="dark" role="img" aria-label="The same card in the dark theme"></div>
         </div>
-        <noscript><p>The demo needs JavaScript. The rest of the page doesn’t.</p></noscript>
+      </section>
+
+      <div class="plumb" aria-hidden="true">
+        <svg class="bob" viewBox="0 0 14 28" aria-hidden="true">
+          <path d="M6.5 0h1v9h-1zM4 9h6v3H4zM2 12h10v7l-5 9-5-9z" fill="currentColor" />
+        </svg>
+      </div>
+    </div>
+
+    <main id="main">
+      <div class="bench" role="group" aria-label="Try Offplumb">
+        <div class="picker">
+          <span id="pick">Break it</span>
+          <pf-button-group id="samples" aria-labelledby="pick"></pf-button-group>
+        </div>
+        <div class="found">
+          <p class="verdict" id="verdict" role="status"></p>
+          <ul id="findings"></ul>
+        </div>
+        <div class="editors">
+          <pf-textarea id="theme-css" label="theme.css" rows="14"></pf-textarea>
+          <pf-textarea id="meter-css" label="meter.css" rows="14"></pf-textarea>
+          <p class="note">These are Offplumb’s real rules, running on this page. Edit either file.</p>
+        </div>
       </div>
 
-      <section id="how">
-        <div class="wrap">
-          <pf-section-header>
-            How it knows
-            <span slot="description"
-              >Offplumb has no list of rules for your design system. It reads the files you already have, follows every
-              alias through every theme, and compares.</span
-            >
-          </pf-section-header>
-
-          <div class="paths">
-            <pf-card class="path">
-              <pf-card-header><h3>Off plumb</h3></pf-card-header>
-              <pf-card-content>
-                <ol>
-                  <li><code>--badge-background</code></li>
-                  <li><code>--gray-100</code></li>
-                </ol>
-                <dl>
-                  <div>
-                    <dt>Light</dt>
-                    <dd><span class="swatch gray-100"></span><code>#f1f5f9</code></dd>
-                  </div>
-                  <div>
-                    <dt>Dark</dt>
-                    <dd><span class="swatch gray-100"></span><code>#f1f5f9</code></dd>
-                  </div>
-                </dl>
-                <p>
-                  A token linter sees a token and passes it. A contrast check sees readable text and passes it. Nothing
-                  on the way to the value ever changes, so the badge can’t follow the theme.
-                </p>
-              </pf-card-content>
-            </pf-card>
-
-            <pf-card class="path">
-              <pf-card-header><h3>Plumb</h3></pf-card-header>
-              <pf-card-content>
-                <ol>
-                  <li><code>--badge-background</code></li>
-                  <li><code>--status-neutral-background</code></li>
-                </ol>
-                <dl>
-                  <div>
-                    <dt>Light</dt>
-                    <dd><span class="swatch gray-100"></span><code>#f1f5f9</code></dd>
-                  </div>
-                  <div>
-                    <dt>Dark</dt>
-                    <dd><span class="swatch gray-700"></span><code>#334155</code></dd>
-                  </div>
-                </dl>
-                <p>
-                  The same color in light, by way of a token the dark theme sets. That step is the whole difference, and
-                  it’s the one Offplumb looks for.
-                </p>
-              </pf-card-content>
-            </pf-card>
+      <section id="how" class="wrap">
+        <h2>It follows the line all the way down</h2>
+        <p class="lead">
+          Offplumb has no list of rules for your design system. It reads the files you already have, follows every alias
+          through every theme, and compares where they land.
+        </p>
+        <div class="chains">
+          <figure class="chain off">
+            <div class="hang">
+              <ol>
+                <li><code>--badge-background</code></li>
+                <li><code>--gray-100</code></li>
+              </ol>
+              <dl>
+                <div class="gray-100">
+                  <dt>Light</dt>
+                  <dd><code>#f1f5f9</code></dd>
+                </div>
+                <div class="gray-100">
+                  <dt>Dark</dt>
+                  <dd><code>#f1f5f9</code></dd>
+                </div>
+              </dl>
+            </div>
+            <figcaption>
+              <h3>Off plumb</h3>
+              A token linter sees a token and passes it. A contrast check sees readable text and passes it. Nothing on
+              the way down ever changes, so the badge can’t follow the theme.
+            </figcaption>
+          </figure>
+          <figure class="chain">
+            <div class="hang">
+              <ol>
+                <li><code>--badge-background</code></li>
+                <li><code>--status-neutral-background</code></li>
+              </ol>
+              <dl>
+                <div class="gray-100">
+                  <dt>Light</dt>
+                  <dd><code>#f1f5f9</code></dd>
+                </div>
+                <div class="gray-700">
+                  <dt>Dark</dt>
+                  <dd><code>#334155</code></dd>
+                </div>
+              </dl>
+            </div>
+            <figcaption>
+              <h3>Plumb</h3>
+              The same color in light, by way of a token the dark theme sets. That one step is the whole difference, and
+              it’s the one Offplumb looks for.
+            </figcaption>
+          </figure>
+        </div>
+        <h3 class="facts-title">Where each fact comes from</h3>
+        <dl class="facts">
+          <div>
+            <dt>Which tokens exist</dt>
+            <dd>Your CSS custom properties, or DTCG and Style Dictionary JSON with nothing built first.</dd>
           </div>
-        </div>
+          <div>
+            <dt>What they are in each theme</dt>
+            <dd>The selector a theme uses, the key your tokens keep it under, or files of its own.</dd>
+          </div>
+          <div>
+            <dt>What each one is for</dt>
+            <dd>
+              Its name. <code>--space-2</code> is spacing and <code>--border-muted</code> is a border. If yours are
+              named another way, the config says so.
+            </dd>
+          </div>
+          <div>
+            <dt>What each property takes</dt>
+            <dd>Built in, since CSS is the same everywhere. Padding takes spacing, and text takes a text color.</dd>
+          </div>
+          <div>
+            <dt>What sits on what</dt>
+            <dd>Names again: <code>tooltip-text</code> is on <code>tooltip-bg</code>.</dd>
+          </div>
+          <div>
+            <dt>What you’ve decided is fine</dt>
+            <dd>Exceptions in the config. Each needs a reason, so it explains itself in review.</dd>
+          </div>
+        </dl>
       </section>
 
-      <section class="shade">
+      <section id="rules" class="ink">
         <div class="wrap">
-          <pf-section-header>
-            Where each fact comes from
-            <span slot="description">A short config says where your files are. The rest is worked out.</span>
-          </pf-section-header>
-          <dl class="facts">
-            <div>
-              <dt>Which tokens exist</dt>
-              <dd>Your CSS custom properties, or DTCG and Style Dictionary JSON with nothing built first.</dd>
-            </div>
-            <div>
-              <dt>What they are in each theme</dt>
-              <dd>The selector a theme uses, the key your tokens keep it under, or files of its own.</dd>
-            </div>
-            <div>
-              <dt>What each one is for</dt>
-              <dd>
-                Its name. <code>--space-2</code> is spacing and <code>--border-muted</code> is a border. If yours are
-                named another way, the config says so.
-              </dd>
-            </div>
-            <div>
-              <dt>What each property takes</dt>
-              <dd>Built in, since CSS is the same everywhere. Padding takes spacing, and text takes a text color.</dd>
-            </div>
-            <div>
-              <dt>What sits on what</dt>
-              <dd>Names again: <code>tooltip-text</code> is on <code>tooltip-bg</code>.</dd>
-            </div>
-            <div>
-              <dt>What you’ve decided is fine</dt>
-              <dd>Exceptions in the config. Each needs a reason, so it explains itself in review.</dd>
-            </div>
-          </dl>
-        </div>
-      </section>
-
-      <section id="rules">
-        <div class="wrap">
-          <pf-section-header>
-            What it finds
-            <span slot="description"
-              >In CSS, Lit and Stencil templates, React style objects, HTML, Vue, Svelte and Astro.</span
-            >
-          </pf-section-header>
+          <h2>What it finds</h2>
+          <p class="lead">In CSS, Lit and Stencil templates, React style objects, HTML, Vue, Svelte and Astro.</p>
           <ul class="rules">
             <li>
+              <pre
+                class="swap"
+              ><code><del>--badge-bg: var(--gray-100);</del><ins>--badge-bg: var(--surface-sunken);</ins></code></pre>
               <div>
                 <h3>A color that can’t follow the theme</h3>
                 <p>An alias that names a palette color, or a component that uses one directly.</p>
               </div>
-              <pre class="swap"><code><del>--badge-bg: var(--gray-100);</del><ins>--badge-bg: var(--surface-sunken);</ins></code></pre>
             </li>
             <li>
+              <pre
+                class="swap"
+              ><code><del>--track-bg: var(--background-disabled);</del><ins>--track-bg: var(--neutral-background);</ins></code></pre>
               <div>
                 <h3>Two backgrounds that become one</h3>
-                <p>They’re different in light and the same in dark, so a track or a hover state disappears.</p>
+                <p>They differ in light and match in dark, so a track or a hover state disappears.</p>
               </div>
-              <pre class="swap"><code><del>--meter-track-bg: var(--background-disabled);</del><ins>--meter-track-bg: var(--neutral-background);</ins></code></pre>
             </li>
             <li>
+              <pre
+                class="swap"
+              ><code><del>line-height: var(--line-height-tight);</del><ins>line-height: var(--font-line-height-tight);</ins></code></pre>
               <div>
                 <h3>A token that doesn’t exist</h3>
                 <p>The kind AI agents invent. The browser ignores the line, and nothing says so.</p>
               </div>
-              <pre class="swap"><code><del>line-height: var(--line-height-tight);</del><ins>line-height: var(--font-line-height-tight);</ins></code></pre>
             </li>
             <li>
+              <pre
+                class="swap"
+              ><code><del>padding: var(--radius-md);</del><ins>padding: var(--space-2);</ins></code></pre>
               <div>
                 <h3>The right value, the wrong kind</h3>
-                <p>A radius token used as padding, even through an alias. It’s right until that scale changes.</p>
+                <p>A radius used as padding, even through an alias. It’s right until that scale changes.</p>
               </div>
-              <pre class="swap"><code><del>padding: var(--radius-md);</del><ins>padding: var(--space-2);</ins></code></pre>
             </li>
             <li>
+              <pre
+                class="swap"
+              ><code><del>transition: opacity 120ms;</del><ins>transition: opacity var(--duration-fast);</ins></code></pre>
               <div>
                 <h3>A value written out</h3>
                 <p>
-                  Colors, spacing, type, radius, duration and shadow. An exact match to a token is an error, and a near
-                  miss is a warning.
+                  Colors, spacing, type, radius, duration and shadow. An exact match is an error, and a near miss is a
+                  warning.
                 </p>
               </div>
-              <pre class="swap"><code><del>transition: opacity 120ms ease;</del><ins>transition: opacity var(--duration-fast) ease;</ins></code></pre>
             </li>
             <li>
+              <pre
+                class="swap"
+              ><code><del>--surface: var(--slate-900);</del><span>3 aliases elsewhere stop following dark</span></code></pre>
               <div>
                 <h3>What a token change breaks elsewhere</h3>
                 <p>Take out a token’s dark value, and it names the aliases that broke in files you didn’t open.</p>
               </div>
-              <pre class="swap"><code>This line didn’t change, but this wasn’t so
-before --surface did.</code></pre>
             </li>
           </ul>
         </div>
       </section>
 
-      <section class="shade">
-        <div class="wrap">
-          <pf-section-header>
-            A bug nothing else caught
-            <span slot="description"
-              >PitchforkUI, the component library this page is made with, mixed its status colors toward a token that was
-              white in every theme. These are its callouts and metrics in dark.</span
-            >
-          </pf-section-header>
-          <div class="shots">
-            <figure>
+      <section class="yellow">
+        <div class="wrap case">
+          <div>
+            <h2>Nothing else caught this</h2>
+            <p class="numbers">
+              <span>1.58:1</span
+              ><svg viewBox="0 0 48 24" aria-label="became" role="img">
+                <path d="M0 10.5h38L30 3l2-3 14 12-14 12-2-3 8-7.5H0z" fill="currentColor" /></svg
+              ><span>7.12:1</span>
+            </p>
+            <p>
+              PitchforkUI, the library this page is made with, mixed its status colors toward a token that was white in
+              every theme. Its contrast check compares tokens, and can’t see a color the browser mixes. A token linter
+              had nothing to flag. An audit had called the token deliberate. Offplumb put it on a list of 14.
+            </p>
+            <p><a class="ink-link" href="https://github.com/lelandcrangel/pitchfork-ui/pull/208">See the fix</a></p>
+          </div>
+          <figure>
+            <div class="compare" id="compare">
               <img
                 src="before.webp"
                 width="1480"
                 height="920"
-                loading="lazy"
-                alt="Four callouts and two metric cards in a dark theme. The callouts are pale and washed out, and their text is hard to read."
+                alt="Before: four callouts and two metric cards in a dark theme. They are pale and washed out, and their text is hard to read."
               />
-              <figcaption>Before: text contrast from 1.58:1 to 3.22:1. It should be at least 4.5:1.</figcaption>
-            </figure>
-            <figure>
               <img
+                class="after"
                 src="after.webp"
                 width="1480"
                 height="920"
-                loading="lazy"
-                alt="The same callouts and cards. The callouts are deep indigo, green, brown and red, and their text is easy to read."
+                alt="After: the same callouts and cards in deep indigo, green, brown and red, with text that is easy to read."
               />
-              <figcaption>After: from 6.70:1 to 13.21:1, by changing what one alias points at.</figcaption>
-            </figure>
-          </div>
-          <div class="prose">
-            <p>
-              Its contrast check compares tokens, and can’t see a color the browser mixes. A token linter had nothing to
-              flag. An audit of aliases like it had called it deliberate. Offplumb listed 14 aliases that never changed
-              between themes, and this was one of them.
-              <a href="https://github.com/lelandcrangel/pitchfork-ui/pull/208">See the fix</a>.
-            </p>
-          </div>
+              <span class="edge" aria-hidden="true"></span>
+              <input
+                id="reveal"
+                type="range"
+                min="0"
+                max="100"
+                value="50"
+                aria-label="How much of the fixed version to show"
+              />
+            </div>
+            <figcaption><span>Before</span><span>After</span></figcaption>
+          </figure>
         </div>
       </section>
 
-      <section id="use">
-        <div class="wrap">
-          <pf-section-header>
-            Use it
-            <span slot="description"
-              >On pull requests, where an agent works, or by hand. It only reads, and it can start with what a change
-              adds, so an old codebase doesn’t have to be cleaned up first.</span
-            >
-          </pf-section-header>
-          <pf-tabs value="action">
-            <pf-tab value="action">Pull requests</pf-tab>
-            <pf-tab-panel value="action">
-              <div class="panel">
-                <p>
-                  A GitHub Action that checks what a pull request adds, marks the lines, and fails on errors. It needs
-                  no token, and nothing is installed.
-                </p>
-                <pf-code-snippet
-                  heading=".github/workflows/offplumb.yml"
-                  language="yaml"
-                  code="on: pull_request
+      <section id="use" class="wrap pair">
+        <div>
+          <h2>Put it to work</h2>
+          <p class="lead">
+            On pull requests, where an agent works, or by hand. It only reads, and it can start with what a change adds,
+            so an old codebase doesn’t have to be cleaned up first.
+          </p>
+        </div>
+        <pf-tabs value="action">
+          <pf-tab value="action">Pull requests</pf-tab>
+          <pf-tab-panel value="action">
+            <div class="panel">
+              <p>
+                A GitHub Action that checks what a pull request adds, marks the lines, and fails on errors. It needs no
+                token, and nothing is installed.
+              </p>
+              <pf-code-snippet
+                heading=".github/workflows/offplumb.yml"
+                language="yaml"
+                code="on: pull_request
 
 jobs:
   offplumb:
@@ -326,46 +326,46 @@ jobs:
         with:
           fetch-depth: 2
       - uses: lelandcrangel/offplumb@v0"
-                ></pf-code-snippet>
-              </div>
-            </pf-tab-panel>
-            <pf-tab value="agents">AI agents</pf-tab>
-            <pf-tab-panel value="agents">
-              <div class="panel">
-                <p>
-                  An MCP server, so a coding agent can look up the right token and check its own work. In a test
-                  whose task never mentioned it, an agent used it anyway, and it caught two token names the agent had made up.
-                </p>
-                <pf-code-snippet
-                  heading="Claude Code"
-                  language="sh"
-                  code="git clone https://github.com/lelandcrangel/offplumb
+              ></pf-code-snippet>
+            </div>
+          </pf-tab-panel>
+          <pf-tab value="agents">AI agents</pf-tab>
+          <pf-tab-panel value="agents">
+            <div class="panel">
+              <p>
+                An MCP server, so a coding agent can look up the right token and check its own work. In a test whose
+                task never mentioned it, an agent used it anyway, and it caught two token names the agent had made up.
+              </p>
+              <pf-code-snippet
+                heading="Claude Code"
+                language="sh"
+                code="git clone https://github.com/lelandcrangel/offplumb
 cd offplumb && npm ci && npm run build
 claude mcp add offplumb -- node $PWD/packages/mcp-server/dist/bin.js"
-                ></pf-code-snippet>
-              </div>
-            </pf-tab-panel>
-            <pf-tab value="cli">CLI</pf-tab>
-            <pf-tab-panel value="cli">
-              <div class="panel">
-                <p>It isn’t on npm yet, so it runs from a clone.</p>
-                <pf-code-snippet
-                  heading="Terminal"
-                  language="sh"
-                  code="git clone https://github.com/lelandcrangel/offplumb
+              ></pf-code-snippet>
+            </div>
+          </pf-tab-panel>
+          <pf-tab value="cli">CLI</pf-tab>
+          <pf-tab-panel value="cli">
+            <div class="panel">
+              <p>It isn’t on npm yet, so it runs from a clone.</p>
+              <pf-code-snippet
+                heading="Terminal"
+                language="sh"
+                code="git clone https://github.com/lelandcrangel/offplumb
 cd offplumb && npm ci && npm run build
 node packages/cli/dist/index.js check --config path/to/offplumb.config.json"
-                ></pf-code-snippet>
-              </div>
-            </pf-tab-panel>
-            <pf-tab value="config">Config</pf-tab>
-            <pf-tab-panel value="config">
-              <div class="panel">
-                <p>Where your tokens and components are, and how your themes are told apart.</p>
-                <pf-code-snippet
-                  heading="offplumb.config.json"
-                  language="json"
-                  code='{
+              ></pf-code-snippet>
+            </div>
+          </pf-tab-panel>
+          <pf-tab value="config">Config</pf-tab>
+          <pf-tab-panel value="config">
+            <div class="panel">
+              <p>Where your tokens and components are, and how your themes are told apart.</p>
+              <pf-code-snippet
+                heading="offplumb.config.json"
+                language="json"
+                code='{
   "css": ["src/theme.css"],
   "themes": [
     { "name": "light", "selector": ":root" },
@@ -373,48 +373,46 @@ node packages/cli/dist/index.js check --config path/to/offplumb.config.json"
   ],
   "styles": ["src/components"]
 }'
-                ></pf-code-snippet>
-              </div>
-            </pf-tab-panel>
-          </pf-tabs>
-        </div>
+              ></pf-code-snippet>
+            </div>
+          </pf-tab-panel>
+        </pf-tabs>
       </section>
 
-      <section class="shade">
-        <div class="wrap">
-          <pf-section-header>
-            What it can’t know
-            <span slot="description">Worth knowing before you try it.</span>
-          </pf-section-header>
-          <pf-accordion heading-level="3">
-            <pf-accordion-item value="names">
-              <span slot="title">It leans on names</span>
-              It works out what a token is for from what it’s called. A system whose colors are named
-              <code>--blue-7</code> gives it much less to go on than one with <code>--text-muted</code>.
-            </pf-accordion-item>
-            <pf-accordion-item value="written">
-              <span slot="title">It only knows what’s in your files</span>
-              Which component belongs where, one primary button to a page, or a decision that lives in Figma: none of
-              that is in the code, so none of it is checked.
-            </pf-accordion-item>
-            <pf-accordion-item value="reads">
-              <span slot="title">It doesn’t read everything</span>
-              Not yet SCSS, DTCG resolver documents, or a reference into another token file. A style built while the page
-              runs can’t be read, so it isn’t reported on.
-            </pf-accordion-item>
-            <pf-accordion-item value="contrast">
-              <span slot="title">It doesn’t replace a contrast check</span>
-              It says when a color can’t follow the theme or vanishes into another. It doesn’t measure whether every
-              pair of colors is far enough apart.
-            </pf-accordion-item>
-          </pf-accordion>
+      <section class="wrap pair">
+        <div>
+          <h2>What it can’t know</h2>
+          <p class="lead">Read this before you try it.</p>
         </div>
+        <pf-accordion heading-level="3">
+          <pf-accordion-item value="names">
+            <span slot="title">It leans on names</span>
+            It works out what a token is for from what it’s called. A system whose colors are named
+            <code>--blue-7</code> gives it much less to go on than one with <code>--text-muted</code>.
+          </pf-accordion-item>
+          <pf-accordion-item value="written">
+            <span slot="title">It only knows what’s in your files</span>
+            Which component belongs where, one primary button to a page, or a decision that lives in Figma: none of that
+            is in the code, so none of it is checked.
+          </pf-accordion-item>
+          <pf-accordion-item value="reads">
+            <span slot="title">It doesn’t read everything</span>
+            Not yet SCSS, DTCG resolver documents, or a reference into another token file. A style built while the page
+            runs can’t be read, so it isn’t reported on.
+          </pf-accordion-item>
+          <pf-accordion-item value="contrast">
+            <span slot="title">It doesn’t replace a contrast check</span>
+            It says when a color can’t follow the theme or vanishes into another. It doesn’t measure whether every pair
+            of colors is far enough apart.
+          </pf-accordion-item>
+        </pf-accordion>
       </section>
     </main>
 
     <footer class="foot">
-      <div class="wrap">
-        <p>© 2026 Leland Rangel. Offplumb is open source, under the MIT license.</p>
+      <p class="sign" aria-hidden="true">Offplumb</p>
+      <div>
+        <p>© 2026 Leland Rangel. Open source, under the MIT license.</p>
         <nav aria-label="More">
           <a href="https://github.com/lelandcrangel/offplumb">Source</a>
           <a href="https://github.com/lelandcrangel/offplumb/blob/main/CHANGELOG.md">Changelog</a>

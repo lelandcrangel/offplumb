@@ -4,14 +4,10 @@ import { defineCustomElement as defineBadge } from '@pitchfork-ui/elements/compo
 import { defineCustomElement as defineButtonGroupItem } from '@pitchfork-ui/elements/components/pf-button-group-item.js';
 import { defineCustomElement as defineButtonGroup } from '@pitchfork-ui/elements/components/pf-button-group.js';
 import { defineCustomElement as defineButton } from '@pitchfork-ui/elements/components/pf-button.js';
-import { defineCustomElement as defineCardContent } from '@pitchfork-ui/elements/components/pf-card-content.js';
-import { defineCustomElement as defineCardHeader } from '@pitchfork-ui/elements/components/pf-card-header.js';
-import { defineCustomElement as defineCard } from '@pitchfork-ui/elements/components/pf-card.js';
 import { defineCustomElement as defineCodeSnippet } from '@pitchfork-ui/elements/components/pf-code-snippet.js';
 import { defineCustomElement as defineHeaderNavigation } from '@pitchfork-ui/elements/components/pf-header-navigation.js';
 import { defineCustomElement as defineInlineCta } from '@pitchfork-ui/elements/components/pf-inline-cta.js';
 import { defineCustomElement as defineNavItem } from '@pitchfork-ui/elements/components/pf-nav-item.js';
-import { defineCustomElement as defineSectionHeader } from '@pitchfork-ui/elements/components/pf-section-header.js';
 import { defineCustomElement as defineSwitch } from '@pitchfork-ui/elements/components/pf-switch.js';
 import { defineCustomElement as defineTabPanel } from '@pitchfork-ui/elements/components/pf-tab-panel.js';
 import { defineCustomElement as defineTab } from '@pitchfork-ui/elements/components/pf-tab.js';
@@ -31,14 +27,10 @@ for (const define of [
   defineButton,
   defineButtonGroup,
   defineButtonGroupItem,
-  defineCard,
-  defineCardContent,
-  defineCardHeader,
   defineCodeSnippet,
   defineHeaderNavigation,
   defineInlineCta,
   defineNavItem,
-  defineSectionHeader,
   defineSwitch,
   defineTab,
   defineTabPanel,
@@ -70,6 +62,9 @@ const componentEditor = find<Textarea>('#meter-css');
 const verdict = find<HTMLElement>('#verdict');
 const list = find<HTMLElement>('#findings');
 const story = find<HTMLElement>('#story');
+const claim = find<HTMLElement>('#claim');
+const claimSaid = find<HTMLElement>('#claim-said');
+const toggle = find<HTMLElement>('#toggle');
 const stage = find<HTMLElement>('#stage');
 
 const systemCss = [variablesCss, darkCss, themeCss.replace(/@import[^;]+;/g, '')].join('\n');
@@ -77,9 +72,8 @@ const systemCss = [variablesCss, darkCss, themeCss.replace(/@import[^;]+;/g, '')
 /** The previews' arrangement, which isn't in the editors, so what is there stays short. */
 const LAYOUT = `
   :host { display: block; }
-  .page { background: var(--color-semantic-background-default); border-radius: var(--radius-sm); box-sizing: border-box;
-    color: var(--color-semantic-text-default); display: grid; font-family: var(--font-family-sans); gap: var(--space-4);
-    padding: var(--space-4); }
+  .page { box-sizing: border-box; color: var(--color-semantic-text-default); display: grid;
+    font-family: 'Geist Variable', Geist, system-ui, sans-serif; gap: var(--space-4); text-align: start; }
   .row { align-items: center; display: flex; gap: var(--space-2); justify-content: space-between; }
   .heading { margin: 0; }
   .track { height: 8px; overflow: hidden; }
@@ -99,7 +93,7 @@ layout.replaceSync(LAYOUT);
 
 /** The same text the rules read, aimed at a preview rather than the page. */
 const scoped = (css: string) =>
-  css.replace(/\[data-theme=(['"])dark\1\]/g, ":host([data-theme='dark'])").replace(/:root\b/g, ':host');
+  css.replace(/\[data-theme=(['"])dark\1\]/g, ":host([data-preview='dark'])").replace(/:root\b/g, ':host');
 
 const base = new CSSStyleSheet();
 base.replaceSync(scoped(systemCss).replace(/(^|\n)body \{[^}]*\}/g, ''));
@@ -144,8 +138,8 @@ function entry(finding: Finding): HTMLLIElement {
   rule.textContent = finding.rule;
   head.append(badge, place, rule);
   const message = document.createElement('p');
-  for (const part of finding.message.split(/(--[\w-]*\w)/)) {
-    if (!part.startsWith('--')) {
+  for (const part of finding.message.split(/(\(?--[\w-]*\w)/)) {
+    if (!/^\(?--/.test(part)) {
       message.append(part);
       continue;
     }
@@ -178,9 +172,13 @@ function update() {
   list.replaceChildren(...findings.map(entry));
   verdict.textContent = findings.length
     ? [errors && count(errors, 'error'), warnings && count(warnings, 'warning')].filter(Boolean).join(' and ')
-    : 'Plumb. Nothing to fix';
+    : 'Plumb';
   verdict.dataset.state = errors ? 'error' : warnings ? 'waiting' : 'clean';
-  stage.style.setProperty('--lean', `${Math.min(errors * 2.5 + warnings, 8)}deg`);
+  stage.style.setProperty('--lean', `${errors ? 3 + Math.min(errors - 1, 1) : 0}deg`);
+  claim.replaceChildren('The UI is ', document.createElement('br'), errors ? 'still wrong.' : 'right, too.');
+  stage.dataset.state = errors ? 'broken' : 'fixed';
+  toggle.textContent = errors ? 'Fix it' : 'Break it again';
+  claimSaid.textContent = errors ? ' The UI is still wrong.' : ' The UI is right, too.';
 }
 
 let waiting: number | undefined;
@@ -214,6 +212,22 @@ samples.addEventListener('pfSelectionChange', () => {
   load(SAMPLES.find((sample) => sample.id === samples.value) ?? SAMPLES[0]!);
 });
 
+// Fixes what's there, and puts back whichever mistake it was.
+const FIXED = SAMPLES.find((sample) => sample.id === 'fixed')!;
+let broken = SAMPLES[0]!;
+toggle.addEventListener('click', () => {
+  const next = stage.dataset.state === 'fixed' ? broken : FIXED;
+  if (next === FIXED) broken = SAMPLES.find((sample) => sample.id === samples.value && sample !== FIXED) ?? broken;
+  samples.value = next.id;
+  load(next);
+});
+
 void Promise.all([customElements.whenDefined('pf-textarea'), customElements.whenDefined('pf-button-group')]).then(() =>
   load(SAMPLES[0]!),
 );
+
+// --- Before and after
+
+const reveal = find<HTMLInputElement>('#reveal');
+const compare = find<HTMLElement>('#compare');
+reveal.addEventListener('input', () => compare.style.setProperty('--at', `${reveal.value}%`));

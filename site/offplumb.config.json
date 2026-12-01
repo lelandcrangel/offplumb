@@ -25,14 +25,20 @@
     {
       "rule": "primitive-color",
       "file": "*site.css",
+      "value": "var(--brand-*)",
+      "reason": "The split shows light and dark at once, and the yellow and ink bands are the same in both. They aren't meant to follow the theme"
+    },
+    {
+      "rule": "primitive-color",
+      "file": "*site.css",
       "value": "var(--color-gray-*)",
       "reason": "The swatches show what a token comes to in one theme, whichever theme the page is in"
     },
     {
-      "rule": "off-scale",
+      "rule": "primitive-color",
       "file": "*site.css",
-      "value": "1.02",
-      "reason": "The headline is far past the type scale, where the tight line height is too loose"
+      "value": "var(--color-base-white)",
+      "reason": "The label on a swatch, which is the same in both themes too"
     },
     {
       "rule": "off-scale",
