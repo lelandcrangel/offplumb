@@ -1,0 +1,37 @@
+{
+  "bootstrap": { "light": "data-bs-theme=light", "dark": "data-bs-theme=dark" },
+  "bulma": { "light": "data-theme=light", "dark": "data-theme=dark" },
+  "carbon": { "white": ".cds--white", "g10": ".cds--g10", "g90": ".cds--g90", "g100": ".cds--g100" },
+  "daisyui": { "light": "data-theme=light", "dark": "data-theme=dark" },
+  "docusaurus": { "light": "data-theme=light", "dark": "data-theme=dark" },
+  "element-plus": { "light": "", "dark": ".dark" },
+  "ionic": { "light": "", "dark": ".ion-palette-dark" },
+  "mantine": { "light": "data-mantine-color-scheme=light", "dark": "data-mantine-color-scheme=dark" },
+  "pico": { "light": "data-theme=light", "dark": "data-theme=dark" },
+  "polaris": { "light": ".p-theme-light", "dark": ".p-theme-dark-experimental" },
+  "primer": {
+    "light": "data-color-mode=light data-light-theme=light data-dark-theme=dark",
+    "dark": "data-color-mode=dark data-light-theme=light data-dark-theme=dark"
+  },
+  "radix-themes": { "light": ".radix-themes .light", "dark": ".radix-themes .dark" },
+  "red-hat": { "light": "", "dark": "" },
+  "salt": {
+    "light": ".salt-theme .salt-theme-next .salt-density-medium data-mode=light",
+    "dark": ".salt-theme .salt-theme-next .salt-density-medium data-mode=dark"
+  },
+  "salt-legacy": {
+    "light": ".salt-theme .salt-density-medium data-mode=light",
+    "dark": ".salt-theme .salt-density-medium data-mode=dark"
+  },
+  "shadcn": { "light": "", "dark": ".dark" },
+  "shoelace": { "light": ".sl-theme-light", "dark": ".sl-theme-dark" },
+  "spectrum": { "light": ".spectrum .spectrum--medium .spectrum--light", "dark": ".spectrum .spectrum--medium .spectrum--dark" },
+  "starlight": { "dark": "data-theme=dark", "light": "data-theme=light" },
+  "tabler": { "light": "data-bs-theme=light", "dark": "data-bs-theme=dark" },
+  "ui5": { "light": "", "dark": "" },
+  "vaadin": { "light": "", "dark": "" },
+  "vaadin-aura": { "light": "", "dark": "" },
+  "vant": { "light": ".van-theme-light", "dark": ".van-theme-dark" },
+  "vitepress": { "light": "", "dark": ".dark" },
+  "web-awesome": { "light": ".wa-light", "dark": ".wa-dark" }
+}

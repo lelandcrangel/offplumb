@@ -1,0 +1,220 @@
+[
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "mantine/packages/@mantine/core/src/components/EmptyState/EmptyState.module.css",
+    "line": 108,
+    "property": "line-height",
+    "value": "1.55",
+    "label": "drift",
+    "why": "The exact value of the token for this, written by hand."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "mantine/packages/@mantine/core/src/components/Tour/Tour.module.css",
+    "line": 50,
+    "property": "line-height",
+    "value": "1.4",
+    "label": "false",
+    "why": "The line height of another text size, the same by chance."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "mantine/packages/@mantine/tiptap/src/RichTextEditor.module.css",
+    "line": 164,
+    "property": "font-weight",
+    "value": "700",
+    "label": "taste",
+    "why": "A plain weight."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "mantine/packages/@mantine/tiptap/src/RichTextEditor.module.css",
+    "line": 307,
+    "property": "font-weight",
+    "value": "600",
+    "label": "taste",
+    "why": "A plain weight."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "mantine/packages/@mantine/core/src/components/EmptyState/EmptyState.module.css",
+    "line": 100,
+    "property": "line-height",
+    "value": "1.3",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "mantine/packages/@mantine/core/src/components/Menu/Menu.module.css",
+    "line": 103,
+    "property": "margin-inline-end",
+    "value": "8px",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "mantine/packages/@mantine/tiptap/src/RichTextEditor.module.css",
+    "line": 42,
+    "property": "margin-bottom",
+    "value": "7px",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "mantine/packages/@mantine/core/src/components/Alert/Alert.module.css",
+    "line": 74,
+    "property": "color",
+    "value": "var(--mantine-color-black)",
+    "label": "false",
+    "why": "The white variant, which is white in both."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "mantine/packages/@mantine/core/src/components/ColorPicker/ColorPicker.module.css",
+    "line": 62,
+    "property": "border",
+    "value": "var(--mantine-color-white)",
+    "label": "false",
+    "why": "A handle over a color picker."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "mantine/packages/@mantine/core/src/components/Timeline/Timeline.module.css",
+    "line": 149,
+    "property": "background-color",
+    "value": "var(--mantine-color-white)",
+    "label": "taste",
+    "why": "A white dot in a colored ring, in both."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "mantine/packages/@mantine/dates/src/components/Day/Day.module.css",
+    "line": 40,
+    "property": "color",
+    "value": "var(--mantine-color-red-6)",
+    "label": "taste",
+    "why": "A status or rating color that could have been a themed one."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "mantine/packages/@mantine/tiptap/src/RichTextEditor.module.css",
+    "line": 636,
+    "property": "border",
+    "value": "var(--mantine-color-gray-3)",
+    "label": "taste",
+    "why": "The track of a spinner."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "mantine/packages/@mantine/charts/src/Heatmap/Heatmap.module.css",
+    "line": 6,
+    "property": "--heatmap-level-1",
+    "value": "rgba(81, 207, 102, 0.3)",
+    "label": "false",
+    "why": "It is set for each theme."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "mantine/packages/@mantine/charts/src/Heatmap/Heatmap.module.css",
+    "line": 8,
+    "property": "--heatmap-level-3",
+    "value": "rgba(55, 178, 77, 0.75)",
+    "label": "false",
+    "why": "It is set for each theme."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "mantine/packages/@mantine/charts/src/Heatmap/Heatmap.module.css",
+    "line": 14,
+    "property": "--heatmap-level-1",
+    "value": "rgba(43, 138, 62, 0.3)",
+    "label": "false",
+    "why": "It is set for each theme."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "mantine/packages/@mantine/charts/src/grid-chart.module.css",
+    "line": 23,
+    "property": "--chart-cursor-fill",
+    "value": "rgba(173, 181, 189, 0.15)",
+    "label": "false",
+    "why": "It is set for each theme."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "mantine/packages/@mantine/core/src/components/ScrollArea/ScrollArea.module.css",
+    "line": 94,
+    "property": "background-color",
+    "value": "rgba(0, 0, 0, 0.5)",
+    "label": "false",
+    "why": "It is set for each theme."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "mantine/packages/@mantine/core/src/components/ColorPicker/ColorPicker.module.css",
+    "line": 61,
+    "property": "box-shadow",
+    "value": "rgba(0, 0, 0, 0.6)",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "mantine/packages/@mantine/core/src/components/ColorSwatch/ColorSwatch.module.css",
+    "line": 41,
+    "property": "box-shadow",
+    "value": "rgb(0, 0, 0, 0.15)",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "mantine/packages/@mantine/core/src/components/ColorSwatch/ColorSwatch.module.css",
+    "line": 41,
+    "property": "box-shadow",
+    "value": "rgba(0, 0, 0, 0.1)",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "mantine/packages/@mantine/core/src/core/MantineProvider/default-css-variables.css",
+    "line": 399,
+    "property": "--mantine-primary-color-contrast",
+    "label": "false",
+    "why": "Set again for dark to the same value, which is a decision."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "mantine/packages/@mantine/core/src/core/MantineProvider/default-css-variables.css",
+    "line": 404,
+    "property": "--mantine-color-success",
+    "label": "false",
+    "why": "Set again for dark to the same value, which is a decision."
+  }
+]

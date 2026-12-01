@@ -1,0 +1,254 @@
+[
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "font-size",
+    "value": "36px",
+    "label": "unclear",
+    "why": "Built from SCSS or Less, where this may be a variable."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "transition",
+    "value": "cubic-bezier(.25,.8,.5,1)",
+    "label": "unclear",
+    "why": "Built from SCSS or Less, where this may be a variable."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "transition-timing-function",
+    "value": "cubic-bezier(.18,.89,.32,1)",
+    "label": "unclear",
+    "why": "Built from SCSS or Less, where this may be a variable."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "background",
+    "value": "var(--van-black)",
+    "label": "false",
+    "why": "Black at a low opacity over a button, to darken it when pressed."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "background",
+    "value": "var(--van-gray-2)",
+    "label": "bug",
+    "why": "A light row on a dark form, with the theme's light text on it."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "background-color",
+    "value": "var(--van-gray-2)",
+    "label": "taste",
+    "why": "A pale circle with a dark icon, which reads on a dark sheet."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "border-color",
+    "value": "var(--van-gray-7)",
+    "label": "false",
+    "why": "Only in the dark variant."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "box-shadow",
+    "value": "var(--van-gray-6)",
+    "label": "taste",
+    "why": "A shadow in a palette gray."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "background-color",
+    "value": "#0bc15f",
+    "label": "false",
+    "why": "Another company's brand color."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "background-color",
+    "value": "#38b9fa",
+    "label": "false",
+    "why": "Another company's brand color."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "background-color",
+    "value": "#7bc845",
+    "label": "false",
+    "why": "Another company's brand color."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "background-color",
+    "value": "#ee575e",
+    "label": "false",
+    "why": "Another company's brand color."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "background-color",
+    "value": "rgba(0,0,0,.2)",
+    "label": "false",
+    "why": "A translucent black or white laid over something, right in both themes."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "box-shadow",
+    "value": "rgba(0,0,0,.12)",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "--van-number-keyboard-title-color",
+    "label": "bug",
+    "why": "Gray text chosen for a light panel, and dim on the dark one."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "--van-search-left-icon-color",
+    "label": "taste",
+    "why": "A mid-gray icon that shows on both, though its neighbors use the token."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "--van-tag-default-color",
+    "label": "false",
+    "why": "A mid-gray tag with white text, the same in both."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "--van-tree-select-item-disabled-color",
+    "label": "bug",
+    "why": "Disabled text that is near white on a dark panel, so it looks enabled."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "--van-warning-color",
+    "label": "false",
+    "why": "A status color, meant to be the same in both."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "--van-address-list-radio-color",
+    "label": "false",
+    "why": "The brand color, the same in both by choice."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "--van-number-keyboard-button-background",
+    "label": "false",
+    "why": "A filled control with its text, the same in both by design."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "--van-text-ellipsis-action-color",
+    "label": "false",
+    "why": "The brand color, the same in both by choice."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "animation",
+    "value": "var(--van-delay)",
+    "label": "false",
+    "why": "The component sets it from JavaScript."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "animation",
+    "value": "var(--van-duration)",
+    "label": "false",
+    "why": "The component sets it from JavaScript."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "transform",
+    "value": "var(--move-distance)",
+    "label": "false",
+    "why": "The component sets it from JavaScript."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "vant-built/lib/index.css",
+    "line": 1,
+    "property": "transform",
+    "value": "var(--van-translate)",
+    "label": "false",
+    "why": "The component sets it from JavaScript."
+  }
+]

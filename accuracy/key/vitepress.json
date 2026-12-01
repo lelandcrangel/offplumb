@@ -1,0 +1,136 @@
+[
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "vitepress/src/client/theme-default/components/VPHero.vue",
+    "line": 107,
+    "property": "z-index",
+    "value": "10",
+    "label": "false",
+    "why": "The same number as another part's layer, by chance."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "vitepress/src/client/theme-default/components/VPLocalSearchBox.vue",
+    "line": 625,
+    "property": "z-index",
+    "value": "100",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "vitepress/src/client/theme-default/components/VPLocalSearchBox.vue",
+    "line": 844,
+    "property": "z-index",
+    "value": "1001",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "vitepress/src/client/theme-default/components/VPLocalSearchBox.vue",
+    "line": 926,
+    "property": "z-index",
+    "value": "1000",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "vitepress/src/client/theme-default/components/VPLocalSearchBox.vue",
+    "line": 796,
+    "property": "background",
+    "value": "rgba(128, 128, 128, 0.1)",
+    "label": "false",
+    "why": "A translucent gray, chosen to work on both."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "vitepress/src/client/theme-default/components/VPLocalSearchBox.vue",
+    "line": 803,
+    "property": "border",
+    "value": "rgba(128, 128, 128, 0.15)",
+    "label": "false",
+    "why": "A translucent gray, chosen to work on both."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "vitepress/src/client/theme-default/components/VPLocalSearchBox.vue",
+    "line": 804,
+    "property": "box-shadow",
+    "value": "rgba(0, 0, 0, 0.1)",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "vitepress/src/client/theme-default/styles/vars.css",
+    "line": 420,
+    "property": "--vp-button-brand-text",
+    "label": "taste",
+    "why": "4.48:1, a hair under the line, and in the light theme."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "vitepress/src/client/theme-default/styles/vars.css",
+    "line": 423,
+    "property": "--vp-button-brand-hover-text",
+    "label": "bug",
+    "why": "White text on a button that gets lighter in dark: 2.0:1 when pressed and 4.2:1 on hover."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "vitepress/src/client/theme-default/styles/vars.css",
+    "line": 426,
+    "property": "--vp-button-brand-active-text",
+    "label": "bug",
+    "why": "White text on a button that gets lighter in dark: 2.0:1 when pressed and 4.2:1 on hover."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "vitepress/src/client/theme-default/styles/vars.css",
+    "line": 442,
+    "property": "--vp-button-sponsor-hover-border",
+    "label": "false",
+    "why": "The sponsor's pink, the same in both by choice."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "vitepress/src/client/theme-default/styles/vars.css",
+    "line": 443,
+    "property": "--vp-button-sponsor-hover-text",
+    "label": "false",
+    "why": "The sponsor's pink, the same in both by choice."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "vitepress/src/client/theme-default/styles/vars.css",
+    "line": 446,
+    "property": "--vp-button-sponsor-active-text",
+    "label": "false",
+    "why": "The sponsor's pink, the same in both by choice."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "vitepress/src/client/theme-default/components/VPSidebar.vue",
+    "line": 79,
+    "property": "box-shadow",
+    "value": "var(--vp-c-shadow-3)",
+    "label": "bug",
+    "why": "VitePress's shadow token has another name, so the open sidebar has no shadow."
+  }
+]

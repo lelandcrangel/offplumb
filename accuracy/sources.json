@@ -1,0 +1,38 @@
+{
+  "git": {
+    "daisyui": { "repo": "saadeghi/daisyui", "commit": "42c76795161d81b723988e5b7848c07697abbce0", "paths": ["packages/daisyui"] },
+    "docusaurus": { "repo": "facebook/docusaurus", "commit": "f42dfa23cabe9be61a8e408779114bc2f424e587", "paths": ["packages/docusaurus-theme-classic/src", "packages/docusaurus-theme-common/src"] },
+    "salt-ds": { "repo": "jpmorganchase/salt-ds", "commit": "4f5faa38f8c326d3459cbeb19b1b7d64a870fd22", "paths": ["packages/core", "packages/theme"] },
+    "mantine": { "repo": "mantinedev/mantine", "commit": "49e2bcbfe10f2b231370cd7761d7e777dcca5f16", "paths": ["packages/@mantine"] },
+    "polaris": { "repo": "Shopify/polaris", "commit": "3f7954ae42fabf26d63cee68c23ceebfd7ef0972", "paths": ["polaris-react/src"] },
+    "primer-react": { "repo": "primer/react", "commit": "f9b10db58ca57c4e2822beff119dd6805093d612", "paths": ["packages/react/src"] },
+    "radix-themes": { "repo": "radix-ui/themes", "commit": "1faff10ac26ae17f09944d418c6949b93fc6b566", "paths": ["packages/radix-ui-themes/src"] },
+    "rhds": { "repo": "RedHat-UX/red-hat-design-system", "commit": "2db1454e2525efe4d82a3e21c8c2ce1aba373c58", "paths": ["elements", "lib"], "only": ["*.css", "*.ts"] },
+    "shadcn": { "repo": "shadcn-ui/ui", "commit": "c1ead5c92572ce6e95dc7bb3221feaf2b3aa59a7", "paths": ["apps/v4/app", "apps/v4/registry"], "only": ["*.css"] },
+    "webawesome": { "repo": "shoelace-style/webawesome", "commit": "98d8f11e09e4fa8bf5c4d230976c2cec55f6c0e6", "paths": ["packages/webawesome/src"] },
+    "shoelace": { "repo": "shoelace-style/shoelace", "commit": "25bd8ec776609670a932f21390be59a495df497d", "paths": ["src"] },
+    "spectrum-css": { "repo": "adobe/spectrum-css", "commit": "70d3660a992a98837d8177d8c25dc5a282e8f361", "paths": ["components"] },
+    "starlight": { "repo": "withastro/starlight", "commit": "a1a9a184440b3c1efcc482e407c7c63b6763e6cf", "paths": ["packages/starlight"] },
+    "ui5": { "repo": "UI5/webcomponents", "commit": "1e24aff47717a7db20ddef38681804044312ffe4", "paths": ["packages/main/src", "packages/base/src", "packages/theming/src"] },
+    "vaadin": { "repo": "vaadin/web-components", "commit": "d4e3f053aeb7019796290ddb7e31a821c65d4230", "paths": ["packages"] },
+    "vitepress": { "repo": "vuejs/vitepress", "commit": "40b2e090772ac11eac358d25ec92ee435fc2adbd", "paths": ["src/client/theme-default"] }
+  },
+  "npm": {
+    "bootstrap-built": "bootstrap@5.3.9",
+    "bulma-built": "bulma@1.0.4",
+    "carbon-built": "@carbon/styles@1.120.0",
+    "daisyui-built": "daisyui@5.8.3",
+    "element-plus-built": "element-plus@2.14.9",
+    "infima-built": "infima@0.2.0-alpha.45",
+    "ionic-built": "@ionic/core@9.0.14",
+    "pico-built": "@picocss/pico@2.1.1",
+    "polaris-tokens-built": "@shopify/polaris-tokens@9.4.2",
+    "primer-primitives": "@primer/primitives@11.10.0",
+    "radix-themes-built": "@radix-ui/themes@3.3.0",
+    "rhds-tokens-built": "@rhds/tokens@3.2.0",
+    "sap-theming-built": "@sap-theming/theming-base-content@11.36.5",
+    "spectrum-tokens-built": "@spectrum-css/tokens@16.0.2",
+    "tabler-built": "@tabler/core@1.7.5",
+    "vant-built": "vant@4.10.2"
+  }
+}

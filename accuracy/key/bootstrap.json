@@ -1,0 +1,142 @@
+[
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "bootstrap-built/dist/css/bootstrap.css",
+    "line": 399,
+    "property": "border-radius",
+    "value": "0.25rem",
+    "label": "unclear",
+    "why": "Built from SCSS, where this may be a variable."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "bootstrap-built/dist/css/bootstrap.css",
+    "line": 2554,
+    "property": "border-radius",
+    "value": "1rem",
+    "label": "unclear",
+    "why": "Built from SCSS, where this may be a variable."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "bootstrap-built/dist/css/bootstrap.css",
+    "line": 5352,
+    "property": "border-radius",
+    "value": "0.375rem",
+    "label": "unclear",
+    "why": "Built from SCSS or Less, where this may be a variable."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "bootstrap-built/dist/css/bootstrap.css",
+    "line": 1950,
+    "property": "--bs-table-hover-bg",
+    "value": "#bfd1ec",
+    "label": "unclear",
+    "why": "Built from SCSS, where this may be a variable."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "bootstrap-built/dist/css/bootstrap.css",
+    "line": 1987,
+    "property": "--bs-table-border-color",
+    "value": "#a6c3ca",
+    "label": "unclear",
+    "why": "Built from SCSS, where this may be a variable."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "bootstrap-built/dist/css/bootstrap.css",
+    "line": 2020,
+    "property": "--bs-table-hover-bg",
+    "value": "#e5c7ca",
+    "label": "unclear",
+    "why": "Built from SCSS, where this may be a variable."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "bootstrap-built/dist/css/bootstrap.css",
+    "line": 2029,
+    "property": "--bs-table-border-color",
+    "value": "#c6c7c8",
+    "label": "unclear",
+    "why": "Built from SCSS, where this may be a variable."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "bootstrap-built/dist/css/bootstrap.css",
+    "line": 2045,
+    "property": "--bs-table-striped-color",
+    "value": "#fff",
+    "label": "unclear",
+    "why": "Built from SCSS, where this may be a variable."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "bootstrap-built/dist/css/bootstrap.css",
+    "line": 2966,
+    "property": "--bs-btn-box-shadow",
+    "value": "rgba(0, 0, 0, 0.075)",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "bootstrap-built/dist/css/bootstrap.css",
+    "line": 2966,
+    "property": "--bs-btn-box-shadow",
+    "value": "rgba(255, 255, 255, 0.15)",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "bootstrap-built/dist/css/bootstrap.css",
+    "line": 4972,
+    "property": "background-image",
+    "value": "rgba(255, 255, 255, 0.15)",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "bootstrap-built/dist/css/bootstrap.css",
+    "line": 203,
+    "property": "text-align",
+    "value": "var(--bs-body-text-align)",
+    "label": "false",
+    "why": "Bootstrap leaves this Sass variable null, so the property is there for a project to set."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "bootstrap-built/dist/css/bootstrap.css",
+    "line": 3814,
+    "property": "font-size",
+    "value": "var(--bs-nav-link-font-size)",
+    "label": "false",
+    "why": "Bootstrap leaves this Sass variable null, so the property is there for a project to set."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "bootstrap-built/dist/css/bootstrap.css",
+    "line": 4696,
+    "property": "font-size",
+    "value": "var(--bs-breadcrumb-font-size)",
+    "label": "false",
+    "why": "Bootstrap leaves this Sass variable null, so the property is there for a project to set."
+  }
+]

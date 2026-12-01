@@ -1,0 +1,139 @@
+[
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "primer-react/packages/react/src/DataTable/Pagination.module.css",
+    "line": 5,
+    "property": "column-gap",
+    "value": "1rem",
+    "label": "drift",
+    "why": "The exact value of the token for this, written by hand."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "primer-react/packages/react/src/InlineMessage/InlineMessage.module.css",
+    "line": 9,
+    "property": "column-gap",
+    "value": "0.5rem",
+    "label": "drift",
+    "why": "The exact value of the token for this, written by hand."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "primer-react/packages/react/src/Pagination/Pagination.module.css",
+    "line": 18,
+    "property": "transition",
+    "value": "0.2s",
+    "label": "drift",
+    "why": "The exact value of the token for this, written by hand."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "primer-react/packages/react/src/TooltipV2/Tooltip.module.css",
+    "line": 98,
+    "property": "margin-left",
+    "value": "-8px",
+    "label": "taste",
+    "why": "Marked in the source as an exception to the team's own linter."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "primer-react/packages/react/src/experimental/SelectPanel2/SelectPanel.module.css",
+    "line": 113,
+    "property": "margin-top",
+    "value": "2px",
+    "label": "taste",
+    "why": "Marked in the source as an exception to the team's own linter."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "primer-react/packages/react/src/ActionList/ActionList.module.css",
+    "line": 455,
+    "property": "transition",
+    "value": "cubic-bezier(0.32, 0, 0.67, 0)",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "primer-react/packages/react/src/AvatarStack/AvatarStack.module.css",
+    "line": 189,
+    "property": "padding",
+    "value": "0.1px",
+    "label": "false",
+    "why": "A trick, with the number chosen for it."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "primer-react/packages/react/src/Timeline/Timeline.module.css",
+    "line": 108,
+    "property": "margin-left",
+    "value": "-15px",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "primer-react/packages/react/src/AvatarStack/AvatarStack.module.css",
+    "line": 47,
+    "property": "box-shadow",
+    "value": "rgb(0, 0, 0, 1)",
+    "label": "taste",
+    "why": "A black edge on one shape of avatar."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "primer-react/packages/react/src/AvatarStack/AvatarStack.module.css",
+    "line": 161,
+    "property": "box-shadow",
+    "value": "rgb(255, 255, 255, 1)",
+    "label": "bug",
+    "why": "A white edge meant to match the page, which shows as a white line in dark."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "primer-react/packages/react/src/Token/IssueLabelToken.module.css",
+    "line": 26,
+    "property": "background-image",
+    "value": "rgb(0, 0, 0, 0.15)",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "primer-primitives/dist/css/functional/themes/light.css",
+    "line": 895,
+    "property": "--buttonKeybindingHint-danger-fgColor-active",
+    "label": "false",
+    "why": "Set again for dark to the same value, which is a decision."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "primer-primitives/dist/css/functional/themes/light.css",
+    "line": 907,
+    "property": "--buttonKeybindingHint-primary-fgColor-rest",
+    "label": "false",
+    "why": "Set again for dark to the same value, which is a decision."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "primer-primitives/dist/css/functional/themes/light.css",
+    "line": 930,
+    "property": "--controlTrack-fgColor-disabled",
+    "label": "false",
+    "why": "Set again for dark to the same value, which is a decision."
+  }
+]

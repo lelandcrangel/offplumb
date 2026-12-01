@@ -1,0 +1,246 @@
+[
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 8628,
+    "property": "font-size",
+    "value": "1.25rem",
+    "label": "unclear",
+    "why": "Built from SCSS, where this may be a variable."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 8668,
+    "property": "font-weight",
+    "value": "500",
+    "label": "unclear",
+    "why": "Built from SCSS, where this may be a variable."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 8688,
+    "property": "line-height",
+    "value": "1.1428571429",
+    "label": "unclear",
+    "why": "Built from SCSS, where this may be a variable."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 18440,
+    "property": "font-weight",
+    "value": "400",
+    "label": "unclear",
+    "why": "Built from SCSS, where this may be a variable."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 19500,
+    "property": "line-height",
+    "value": "1.4285714286",
+    "label": "unclear",
+    "why": "Built from SCSS, where this may be a variable."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 18681,
+    "property": "border-start-end-radius",
+    "value": "6px",
+    "label": "unclear",
+    "why": "Built from SCSS or Less, where this may be a variable."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 18900,
+    "property": "border-radius",
+    "value": "2px",
+    "label": "unclear",
+    "why": "Built from SCSS or Less, where this may be a variable."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 22553,
+    "property": "line-height",
+    "value": "1.5",
+    "label": "unclear",
+    "why": "Built from SCSS or Less, where this may be a variable."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 2960,
+    "property": "--tblr-range-thumb-box-shadow",
+    "value": "var(--tblr-black)",
+    "label": "false",
+    "why": "Black or white mixed into another color to shade it."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 2961,
+    "property": "--tblr-range-thumb-active-bg",
+    "value": "var(--tblr-white)",
+    "label": "false",
+    "why": "Black or white mixed into another color to shade it."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 17754,
+    "property": "--tblr-btn-hover-border-color",
+    "value": "var(--tblr-black)",
+    "label": "false",
+    "why": "Black or white mixed into another color to shade it."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 25334,
+    "property": "text-decoration-color",
+    "value": "var(--tblr-red)",
+    "label": "false",
+    "why": "A status color, or a tint of one."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 26927,
+    "property": "text-decoration-color",
+    "value": "var(--tblr-black)",
+    "label": "false",
+    "why": "Black or white mixed into another color to shade it."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 2421,
+    "property": "--tblr-table-color",
+    "value": "#fff",
+    "label": "unclear",
+    "why": "Built from SCSS, where this may be a variable."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 2782,
+    "property": "--tblr-form-check-icon-color",
+    "value": "#fff",
+    "label": "false",
+    "why": "White on a filled control or a picture."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 20090,
+    "property": "--tblr-hover-gallery-indicator-color",
+    "value": "#fff",
+    "label": "false",
+    "why": "White on a filled control or a picture."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 21779,
+    "property": "box-shadow",
+    "value": "oklch(54.6% 0.1724 254.2deg)",
+    "label": "unclear",
+    "why": "Built from SCSS, where this may be a variable."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 22027,
+    "property": "--tblr-mockup-browser-control-color-3",
+    "value": "#28c840",
+    "label": "false",
+    "why": "A drawing of a browser's buttons."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 18729,
+    "property": "background-image",
+    "value": "rgba(0, 0, 0, 0.6)",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 13425,
+    "property": "--tblr-x-fg",
+    "label": "false",
+    "why": "Text on a brand's color, which is fixed by that brand."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 13435,
+    "property": "--tblr-twitter-fg",
+    "label": "false",
+    "why": "Text on a brand's color, which is fixed by that brand."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 13450,
+    "property": "--tblr-youtube-fg",
+    "label": "false",
+    "why": "Text on a brand's color, which is fixed by that brand."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 13490,
+    "property": "--tblr-flickr-fg",
+    "label": "false",
+    "why": "Text on a brand's color, which is fixed by that brand."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 13500,
+    "property": "--tblr-tabler-fg",
+    "label": "false",
+    "why": "Text on a brand's color, which is fixed by that brand."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "tabler-built/dist/css/tabler.css",
+    "line": 13596,
+    "property": "--tblr-control-checked-bg",
+    "label": "false",
+    "why": "The brand color, the same in both by choice."
+  }
+]

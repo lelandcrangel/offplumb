@@ -1,0 +1,62 @@
+[
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "shadcn/apps/v4/app/(app)/(typeset)/typeset.css",
+    "line": 140,
+    "property": "background-color",
+    "value": "oklch(0.86 0.17 95)",
+    "label": "false",
+    "why": "The yellow of a highlighter."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "shadcn/apps/v4/app/(app)/(styles)/sera/style.css",
+    "line": 494,
+    "property": "font-family",
+    "value": "var(--font-serif)",
+    "label": "false",
+    "why": "Set in the app's layout or font setup, in TypeScript."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "shadcn/apps/v4/app/globals.css",
+    "line": 189,
+    "property": "scroll-padding-top",
+    "value": "var(--header-height)",
+    "label": "false",
+    "why": "Set in the app's layout or font setup, in TypeScript."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "shadcn/apps/v4/app/globals.css",
+    "line": 226,
+    "property": "font-family",
+    "value": "var(--font-ar)",
+    "label": "false",
+    "why": "Set in the app's layout or font setup, in TypeScript."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "shadcn/apps/v4/app/globals.css",
+    "line": 230,
+    "property": "font-family",
+    "value": "var(--font-he)",
+    "label": "false",
+    "why": "Set in the app's layout or font setup, in TypeScript."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "shadcn/apps/v4/app/globals.css",
+    "line": 420,
+    "property": "color",
+    "value": "var(--shiki-light)",
+    "label": "false",
+    "why": "The highlighter writes it on each element."
+  }
+]

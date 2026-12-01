@@ -1,0 +1,162 @@
+[
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "shoelace/src/components/color-picker/color-picker.styles.ts",
+    "line": 204,
+    "property": "font-size",
+    "value": "1rem",
+    "label": "drift",
+    "why": "The exact value of the token for this, written by hand."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "shoelace/src/components/progress-bar/progress-bar.styles.ts",
+    "line": 25,
+    "property": "font-size",
+    "value": "12px",
+    "label": "drift",
+    "why": "The exact value of the token for this, written by hand."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "shoelace/src/components/select/select.styles.ts",
+    "line": 243,
+    "property": "padding-block",
+    "value": "4px",
+    "label": "drift",
+    "why": "The exact value of the token for this, written by hand."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "shoelace/src/components/select/select.styles.ts",
+    "line": 247,
+    "property": "gap",
+    "value": "4px",
+    "label": "drift",
+    "why": "The exact value of the token for this, written by hand."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "shoelace/src/components/textarea/textarea.styles.ts",
+    "line": 104,
+    "property": "line-height",
+    "value": "1.4",
+    "label": "drift",
+    "why": "The exact value of the token for this, written by hand."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "shoelace/src/components/checkbox/checkbox.styles.ts",
+    "line": 43,
+    "property": "border-radius",
+    "value": "2px",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "shoelace/src/components/select/select.styles.ts",
+    "line": 214,
+    "property": "padding-block",
+    "value": "3px",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "shoelace/src/components/select/select.styles.ts",
+    "line": 218,
+    "property": "gap",
+    "value": "3px",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "shoelace/src/components/animated-image/animated-image.styles.ts",
+    "line": 35,
+    "property": "background-color",
+    "value": "rgb(0 0 0 /50%)",
+    "label": "false",
+    "why": "A translucent black or white laid over something, right in both themes."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "shoelace/src/components/color-picker/color-picker.styles.ts",
+    "line": 53,
+    "property": "border",
+    "value": "white",
+    "label": "false",
+    "why": "Part of a color picker."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "shoelace/src/components/color-picker/color-picker.styles.ts",
+    "line": 95,
+    "property": "background-color",
+    "value": "white",
+    "label": "false",
+    "why": "Part of a color picker."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "shoelace/src/components/radio-button/radio-button.styles.ts",
+    "line": 24,
+    "property": "outline",
+    "value": "red",
+    "label": "false",
+    "why": "An outline on something with no opacity."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "shoelace/src/components/spinner/spinner.styles.ts",
+    "line": 11,
+    "property": "--track-color",
+    "value": "rgb(128 128 128 / 25%)",
+    "label": "false",
+    "why": "A translucent gray, chosen to work on both."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "shoelace/src/components/color-picker/color-picker.styles.ts",
+    "line": 82,
+    "property": "box-shadow",
+    "value": "rgba(0, 0, 0, 0.2)",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "shoelace/src/components/color-picker/color-picker.styles.ts",
+    "line": 97,
+    "property": "box-shadow",
+    "value": "rgba(0, 0, 0, 0.25)",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "shoelace/src/components/tab/tab.styles.ts",
+    "line": 21,
+    "property": "transition",
+    "value": "var(--transition-speed)",
+    "label": "bug",
+    "why": "Shoelace's tab asks for a speed token with no prefix, so it doesn't animate."
+  }
+]

@@ -1,0 +1,29 @@
+[
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "pico-built/css/pico.css",
+    "line": 253,
+    "property": "--pico-secondary-border",
+    "label": "false",
+    "why": "Set again for dark to the same value, which is a decision."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "pico-built/css/pico.css",
+    "line": 308,
+    "property": "--pico-switch-checked-background-color",
+    "label": "false",
+    "why": "The brand color, the same in both by choice."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "pico-built/css/pico.css",
+    "line": 332,
+    "property": "--pico-progress-color",
+    "label": "false",
+    "why": "The brand color, the same in both by choice."
+  }
+]

@@ -1,0 +1,111 @@
+[
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "ui5/packages/main/src/themes/ColorPicker.css",
+    "line": 21,
+    "property": "background-image",
+    "value": "#000",
+    "label": "false",
+    "why": "Part of a color picker."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "ui5/packages/main/src/themes/ColorPicker.css",
+    "line": 24,
+    "property": "background-image",
+    "value": "#808080",
+    "label": "false",
+    "why": "Part of a color picker."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "ui5/packages/main/src/themes/ColorPicker.css",
+    "line": 134,
+    "property": "background",
+    "value": "#fff",
+    "label": "false",
+    "why": "Part of a color picker."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "ui5/packages/main/src/themes/DropIndicator.css",
+    "line": 60,
+    "property": "background-color",
+    "value": "#fff",
+    "label": "taste",
+    "why": "The white center of a drop marker."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "ui5/packages/main/src/themes/DynamicDateRangePopover.css",
+    "line": 80,
+    "property": "background-color",
+    "value": "lightgray",
+    "label": "bug",
+    "why": "A light gray bar that stays light in dark."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "ui5/packages/main/src/themes/base/PopupBlockLayer-parameters.css",
+    "line": 2,
+    "property": "--_ui5_popup_block_layer_background",
+    "label": "false",
+    "why": "The black behind a dialog, drawn translucent."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "ui5/packages/main/src/themes/GrowingButton.css",
+    "line": 17,
+    "property": "min-height",
+    "value": "var(--_ui5_load_more_text_height)",
+    "label": "bug",
+    "why": "The name isn't declared in any of UI5's themes. Two are typos."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "ui5/packages/main/src/themes/GrowingButton.css",
+    "line": 57,
+    "property": "height",
+    "value": "var(--_ui5_load_more_text_height)",
+    "label": "bug",
+    "why": "The name isn't declared in any of UI5's themes. Two are typos."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "ui5/packages/main/src/themes/Input.css",
+    "line": 373,
+    "property": "background-color",
+    "value": "var(--_ui5_input_value_success_information_border_botom_color)",
+    "label": "bug",
+    "why": "The name isn't declared in any of UI5's themes. Two are typos."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "ui5/packages/main/src/themes/Switch.css",
+    "line": 294,
+    "property": "background",
+    "value": "var(--_ui5-switch_track-off-active-background)",
+    "label": "bug",
+    "why": "The name isn't declared in any of UI5's themes. Two are typos."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "ui5/packages/main/src/themes/ValueStateVariables.css",
+    "line": 26,
+    "property": "--ui5_value_state-focus-outline",
+    "value": "var(--_ui5_input_focused_value_state_information_focus_outline_color)",
+    "label": "bug",
+    "why": "The name isn't declared in any of UI5's themes. Two are typos."
+  }
+]

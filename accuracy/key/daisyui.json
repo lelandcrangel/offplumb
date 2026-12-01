@@ -1,0 +1,132 @@
+[
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "daisyui/packages/daisyui/src/components/label.css",
+    "line": 38,
+    "property": "border-radius",
+    "value": "2px",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "daisyui/packages/daisyui/src/components/mockup.css",
+    "line": 109,
+    "property": "border-radius",
+    "value": "65px",
+    "label": "false",
+    "why": "A drawing of a phone."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "daisyui/packages/daisyui/src/components/mockup.css",
+    "line": 129,
+    "property": "border-radius",
+    "value": "17px",
+    "label": "false",
+    "why": "A drawing of a phone."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "daisyui/packages/daisyui/src/base/rootscrollgutter.css",
+    "line": 3,
+    "property": "--page-scroll-bg",
+    "value": "oklch(0% 0 0)",
+    "label": "false",
+    "why": "A translucent black or white laid over something, right in both themes."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "daisyui/packages/daisyui/src/components/aura.css",
+    "line": 59,
+    "property": "background-image",
+    "value": "oklch(0.91 0.11 105)",
+    "label": "false",
+    "why": "The rainbow of a decorative effect."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "daisyui/packages/daisyui/src/components/megamenu.css",
+    "line": 335,
+    "property": "box-shadow",
+    "value": "oklch(100% 0 0 / 0.01)",
+    "label": "false",
+    "why": "A translucent black or white laid over something, right in both themes."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "daisyui/packages/daisyui/src/components/mockup.css",
+    "line": 110,
+    "property": "background-color",
+    "value": "#000",
+    "label": "false",
+    "why": "A drawing of a phone."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "daisyui/packages/daisyui/src/components/select.css",
+    "line": 124,
+    "property": "box-shadow",
+    "value": "oklch(0% 0 0/0.2)",
+    "label": "false",
+    "why": "A translucent black or white laid over something, right in both themes."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "daisyui/packages/daisyui/src/components/alert.css",
+    "line": 19,
+    "property": "box-shadow",
+    "value": "#000",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "daisyui/packages/daisyui/src/components/diff.css",
+    "line": 121,
+    "property": "box-shadow",
+    "value": "#0000002a",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "daisyui/packages/daisyui/src/components/hover3d.css",
+    "line": 10,
+    "property": "filter",
+    "value": "#00000003",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "daisyui/packages/daisyui/src/components/input.css",
+    "line": 67,
+    "property": "margin-block",
+    "value": "var(--spacing)",
+    "label": "false",
+    "why": "Tailwind declares --spacing."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "daisyui/packages/daisyui/src/components/select.css",
+    "line": 151,
+    "property": "padding-inline",
+    "value": "var(--spacing)",
+    "label": "false",
+    "why": "Tailwind declares --spacing."
+  }
+]

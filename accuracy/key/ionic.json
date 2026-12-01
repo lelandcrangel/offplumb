@@ -1,0 +1,132 @@
+[
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "ionic-built/dist/collection/components/buttons/buttons.ios.css",
+    "line": 240,
+    "property": "--background-focused",
+    "value": "#000",
+    "label": "false",
+    "why": "The black a button darkens with when focused, at 12%."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "ionic-built/dist/collection/components/content/content.css",
+    "line": 241,
+    "property": "background",
+    "value": "black",
+    "label": "false",
+    "why": "A translucent black or white laid over something, right in both themes."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "ionic-built/dist/collection/components/range/range.md.css",
+    "line": 686,
+    "property": "outline",
+    "value": "#fff",
+    "label": "bug",
+    "why": "A white edge meant to match the page, which shows as a white line in dark."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "ionic-built/dist/collection/components/select/select.md.css",
+    "line": 141,
+    "property": "border",
+    "value": "#5e9ed6",
+    "label": "taste",
+    "why": "One focus border in an old component."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "ionic-built/dist/collection/components/toggle/toggle.ios.css",
+    "line": 527,
+    "property": "--handle-background-checked",
+    "value": "#ffffff",
+    "label": "false",
+    "why": "The white handle of a switch or slider, white in both."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "ionic-built/dist/collection/components/menu/menu.md.css",
+    "line": 394,
+    "property": "box-shadow",
+    "value": "rgba(0, 0, 0, 0.18)",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "ionic-built/dist/collection/components/segment-button/segment-button.ios.css",
+    "line": 367,
+    "property": "--indicator-box-shadow",
+    "value": "rgba(0, 0, 0, 0.16)",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "ionic-built/dist/collection/components/toggle/toggle.md.css",
+    "line": 529,
+    "property": "--handle-box-shadow",
+    "value": "rgba(0, 0, 0, 0.2)",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "ionic-built/dist/collection/components/segment-button/segment-button.ios.css",
+    "line": 490,
+    "property": "--color",
+    "value": "var(--ion-toolbar-color)",
+    "label": "false",
+    "why": "An application theming variable, with something to fall back on after it."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "ionic-built/dist/collection/components/select/select.ios.css",
+    "line": 228,
+    "property": "border-radius",
+    "value": "var(--select-text-media-border-radius)",
+    "label": "false",
+    "why": "A documented setting of the component, for people to fill in."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "ionic-built/dist/collection/components/select/select.ios.css",
+    "line": 231,
+    "property": "border-width",
+    "value": "var(--select-text-media-border-width)",
+    "label": "false",
+    "why": "A documented setting of the component, for people to fill in."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "ionic-built/dist/collection/components/select/select.md.css",
+    "line": 232,
+    "property": "border-style",
+    "value": "var(--select-text-media-border-style)",
+    "label": "false",
+    "why": "A documented setting of the component, for people to fill in."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "ionic-built/dist/collection/components/select/select.md.css",
+    "line": 233,
+    "property": "border-color",
+    "value": "var(--select-text-media-border-color)",
+    "label": "false",
+    "why": "A documented setting of the component, for people to fill in."
+  }
+]

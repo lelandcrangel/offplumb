@@ -1,0 +1,132 @@
+[
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "starlight/packages/starlight/src/components-internals/TableOfContents/TableOfContentsList.astro",
+    "line": 34,
+    "property": "line-height",
+    "value": "1.25",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "starlight/packages/starlight/src/components/SidebarSublist.astro",
+    "line": 85,
+    "property": "line-height",
+    "value": "1.4",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "starlight/packages/starlight/src/user-components/LinkCard.astro",
+    "line": 59,
+    "property": "line-height",
+    "value": "1.5",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "starlight/packages/starlight/src/user-components/Badge.astro",
+    "line": 28,
+    "property": "--sl-badge-default-text",
+    "value": "#fff",
+    "label": "false",
+    "why": "White on a badge that is dark in both."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "starlight/packages/starlight/src/user-components/Badge.astro",
+    "line": 32,
+    "property": "--sl-badge-note-text",
+    "value": "#fff",
+    "label": "false",
+    "why": "White on a badge that is dark in both."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "starlight/packages/starlight/src/user-components/Badge.astro",
+    "line": 36,
+    "property": "--sl-badge-danger-text",
+    "value": "#fff",
+    "label": "false",
+    "why": "White on a badge that is dark in both."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "starlight/packages/starlight/src/user-components/Badge.astro",
+    "line": 40,
+    "property": "--sl-badge-success-text",
+    "value": "#fff",
+    "label": "false",
+    "why": "White on a badge that is dark in both."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "starlight/packages/starlight/src/user-components/Badge.astro",
+    "line": 48,
+    "property": "--sl-badge-tip-text",
+    "value": "#fff",
+    "label": "false",
+    "why": "White on a badge that is dark in both."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "starlight/packages/starlight/src/components/Search.astro",
+    "line": 293,
+    "property": "--sl-search-result-spacing",
+    "value": "var(--pagefind-ui-scale)",
+    "label": "false",
+    "why": "Pagefind, the search library, declares it."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "starlight/packages/starlight/src/components/Search.astro",
+    "line": 295,
+    "property": "--sl-search-result-pad-inline-end",
+    "value": "var(--pagefind-ui-scale)",
+    "label": "false",
+    "why": "Pagefind, the search library, declares it."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "starlight/packages/starlight/src/components/Search.astro",
+    "line": 297,
+    "property": "--sl-search-result-nested-pad-block",
+    "value": "var(--pagefind-ui-scale)",
+    "label": "false",
+    "why": "Pagefind, the search library, declares it."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "starlight/packages/starlight/src/components/Search.astro",
+    "line": 298,
+    "property": "--sl-search-corners",
+    "value": "var(--pagefind-ui-scale)",
+    "label": "false",
+    "why": "Pagefind, the search library, declares it."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "starlight/packages/starlight/src/style/anchor-links.css",
+    "line": 77,
+    "property": "font-size",
+    "value": "var(--sl-text-h6)",
+    "label": "bug",
+    "why": "Starlight has no size for h6, so its anchor link isn't sized with it."
+  }
+]

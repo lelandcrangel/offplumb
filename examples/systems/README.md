@@ -1,4 +1,4 @@
-Configs for design systems that aren't PitchforkUI, to see how Offplumb does on tokens it wasn't written around. They expect these under a `systems` folder next to this repository:
+Configs for design systems that aren't PitchforkUI, to see how Offplumb does on tokens it wasn't written around. They expect these under a `systems` folder next to this repository, where `npm run accuracy:fetch` puts them, each at a fixed version ([accuracy](../../accuracy)):
 
 | Folder | What it is |
 | --- | --- |

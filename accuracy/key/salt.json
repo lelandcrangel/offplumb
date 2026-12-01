@@ -1,0 +1,97 @@
+[
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "salt-ds/packages/core/src/link/Link.css",
+    "line": 68,
+    "property": "margin-bottom",
+    "value": "-2px",
+    "label": "taste",
+    "why": "A nudge to line something up."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "salt-ds/packages/core/src/progress/LinearProgress/LinearProgress.css",
+    "line": 49,
+    "property": "transition",
+    "value": "0.2s",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "salt-ds/packages/theme/src/css/next/deprecated/foundations.css",
+    "line": 3,
+    "property": "--salt-color-background-gradientlight",
+    "label": "false",
+    "why": "A palette or logo color under an old name."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "salt-ds/packages/theme/src/css/next/deprecated/foundations.css",
+    "line": 8,
+    "property": "--salt-color-logo-brown",
+    "label": "false",
+    "why": "A palette or logo color under an old name."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "salt-ds/packages/theme/src/css/next/characteristics/actionable.css",
+    "line": 63,
+    "property": "--salt-actionable-foreground-selected",
+    "label": "false",
+    "why": "A filled control with its text, the same in both by design."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "salt-ds/packages/theme/src/css/next/characteristics/actionable.css",
+    "line": 135,
+    "property": "--salt-actionable-positive-background-selected",
+    "label": "false",
+    "why": "A filled control with its text, the same in both by design."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "salt-ds/packages/theme/src/css/next/characteristics/actionable.css",
+    "line": 172,
+    "property": "--salt-actionable-caution-background-selected",
+    "label": "false",
+    "why": "A filled control with its text, the same in both by design."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "salt-ds/packages/core/src/avatar/Avatar.css",
+    "line": 26,
+    "property": "--avatar-direct-fontSize",
+    "value": "var(--saltAvatar-size)",
+    "label": "false",
+    "why": "A public setting, with another size to fall back on one step later."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "salt-ds/packages/core/src/number-input/NumberInput.css",
+    "line": 44,
+    "property": "background",
+    "value": "var(--numberInput-background-active)",
+    "label": "bug",
+    "why": "Nothing in the repository sets it."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "salt-ds/packages/core/src/progress/LinearProgress/LinearProgress.css",
+    "line": 6,
+    "property": "font-size",
+    "value": "var(--linearProgress-fontSize)",
+    "label": "bug",
+    "why": "Nothing in the repository sets it."
+  }
+]

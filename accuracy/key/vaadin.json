@@ -1,0 +1,142 @@
+[
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "vaadin/packages/vaadin-lumo-styles/src/components/multi-select-combo-box-chip.css",
+    "line": 78,
+    "property": "line-height",
+    "value": "1.25",
+    "label": "drift",
+    "why": "The exact value of the token for this, written by hand."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "vaadin/packages/vaadin-lumo-styles/src/components/tab.css",
+    "line": 48,
+    "property": "padding",
+    "value": "1rem",
+    "label": "drift",
+    "why": "The exact value of the token for this, written by hand."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "vaadin/packages/vaadin-lumo-styles/src/components/tab.css",
+    "line": 128,
+    "property": "margin",
+    "value": "-0.5rem",
+    "label": "taste",
+    "why": "A nudge to line something up."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "vaadin/packages/vaadin-lumo-styles/src/components/user-tag.css",
+    "line": 41,
+    "property": "font-size",
+    "value": "13px",
+    "label": "drift",
+    "why": "The exact value of the token for this, written by hand."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "vaadin/packages/vaadin-lumo-styles/src/global/badge.css",
+    "line": 109,
+    "property": "font-size",
+    "value": "1rem",
+    "label": "taste",
+    "why": "A small part's own size, which happens to be a token's."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "vaadin/packages/vaadin-lumo-styles/src/components/accordion-panel.css",
+    "line": 21,
+    "property": "margin-bottom",
+    "value": "2px",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "vaadin/packages/vaadin-lumo-styles/src/components/grid-pro.css",
+    "line": 71,
+    "property": "border-radius",
+    "value": "4px",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "vaadin/packages/vaadin-lumo-styles/src/components/rich-text-editor.css",
+    "line": 49,
+    "property": "margin",
+    "value": "2px",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "vaadin/packages/vaadin-lumo-styles/src/components/chart.css",
+    "line": 34,
+    "property": "--vaadin-charts-color-5",
+    "value": "#0e8151",
+    "label": "false",
+    "why": "A chart's palette."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "vaadin/packages/vaadin-lumo-styles/src/components/chart.css",
+    "line": 52,
+    "property": "--vaadin-charts-color-7",
+    "value": "#8aed2c",
+    "label": "false",
+    "why": "A chart's palette."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "vaadin/packages/vaadin-lumo-styles/src/global/color-scheme.css",
+    "line": 44,
+    "property": "--lumo-shade-50pct",
+    "value": "hsla(214, 20%, 10%, 0.5)",
+    "label": "false",
+    "why": "Where the tokens themselves are set, for one theme."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "vaadin/packages/vaadin-lumo-styles/src/global/color-scheme.css",
+    "line": 45,
+    "property": "--lumo-shade-60pct",
+    "value": "hsla(214, 24%, 12%, 0.6)",
+    "label": "false",
+    "why": "Where the tokens themselves are set, for one theme."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "vaadin/packages/vaadin-lumo-styles/src/global/color-scheme.css",
+    "line": 82,
+    "property": "--lumo-error-text-color",
+    "value": "hsl(3, 100%, 80%)",
+    "label": "false",
+    "why": "Where the tokens themselves are set, for one theme."
+  },
+  {
+    "rule": "wrong-scale",
+    "severity": "error",
+    "file": "vaadin/packages/vaadin-lumo-styles/src/components/list-box.css",
+    "line": 28,
+    "property": "margin",
+    "value": "var(--lumo-border-radius-m)",
+    "label": "taste",
+    "why": "The margin is there to line up with the corner."
+  }
+]

@@ -1,0 +1,122 @@
+[
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "carbon-built/css/styles.css",
+    "line": 10818,
+    "property": "box-shadow",
+    "value": "#ffffff",
+    "label": "taste",
+    "why": "The inner ring of a focus outline."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "carbon-built/css/styles.css",
+    "line": 18816,
+    "property": "border-block-start",
+    "value": "#e6e6e6",
+    "label": "taste",
+    "why": "A date picker's border, left over from the library it's built on."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "carbon-built/css/styles.css",
+    "line": 25473,
+    "property": "color",
+    "value": "#ffffff",
+    "label": "false",
+    "why": "White on a colored banner."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "carbon-built/css/styles.css",
+    "line": 37517,
+    "property": "background-color",
+    "value": "#c6c6c6",
+    "label": "false",
+    "why": "It is set for each theme, under that theme's selector."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "carbon-built/css/styles.css",
+    "line": 37527,
+    "property": "background-color",
+    "value": "#ffafd2",
+    "label": "false",
+    "why": "It is set for each theme, under that theme's selector."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "carbon-built/css/styles.css",
+    "line": 26891,
+    "property": "box-shadow",
+    "value": "rgba(0, 0, 0, 0.2)",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "carbon-built/css/styles.css",
+    "line": 36396,
+    "property": "box-shadow",
+    "value": "rgba(0, 0, 0, 0.5)",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "carbon-built/css/styles.css",
+    "line": 9103,
+    "property": "-webkit-line-clamp",
+    "value": "var(--cds--card--label-line-clamp)",
+    "label": "false",
+    "why": "Carbon's CardTitle sets it from JavaScript."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "carbon-built/css/styles.css",
+    "line": 9159,
+    "property": "-webkit-line-clamp",
+    "value": "var(--cds--card--title-line-clamp)",
+    "label": "false",
+    "why": "Carbon's CardTitle sets it from JavaScript."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "carbon-built/css/styles.css",
+    "line": 32914,
+    "property": "transform",
+    "value": "var(--scale-factor)",
+    "label": "false",
+    "why": "Carbon's Tearsheet sets it from JavaScript."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "carbon-built/css/styles.css",
+    "line": 33243,
+    "property": "opacity",
+    "value": "var(--stack-depth)",
+    "label": "false",
+    "why": "Carbon's Tearsheet sets it from JavaScript."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "carbon-built/css/styles.css",
+    "line": 33252,
+    "property": "max-block-size",
+    "value": "var(--block-size-change)",
+    "label": "false",
+    "why": "Carbon's Tearsheet sets it from JavaScript."
+  }
+]

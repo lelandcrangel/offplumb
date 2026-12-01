@@ -1,0 +1,99 @@
+[
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "radix-themes/packages/radix-ui-themes/src/components/em.css",
+    "line": 7,
+    "property": "line-height",
+    "value": "1.25",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "radix-themes/packages/radix-ui-themes/src/components/text-field.css",
+    "line": 210,
+    "property": "margin-right",
+    "value": "-2px",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "radix-themes/packages/radix-ui-themes/src/components/text-field.css",
+    "line": 230,
+    "property": "padding-right",
+    "value": "2px",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "radix-themes/packages/radix-ui-themes/src/components/slider.css",
+    "line": 82,
+    "property": "background-color",
+    "value": "white",
+    "label": "false",
+    "why": "The white handle of a switch or slider, white in both."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "radix-themes-built/tokens.css",
+    "line": 781,
+    "property": "--cyan-track",
+    "label": "false",
+    "why": "Set again for dark to the same value, which is a decision."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "radix-themes-built/tokens.css",
+    "line": 787,
+    "property": "--grass-track",
+    "label": "false",
+    "why": "Set again for dark to the same value, which is a decision."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "radix-themes-built/tokens.css",
+    "line": 834,
+    "property": "--violet-indicator",
+    "label": "false",
+    "why": "Set again for dark to the same value, which is a decision."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "radix-themes/packages/radix-ui-themes/src/components/_internal/base-button.css",
+    "line": 224,
+    "property": "box-shadow",
+    "value": "var(--base-button__classic-active__shadow-bottom-layer)",
+    "label": "bug",
+    "why": "The token doesn't exist under that name, so the declaration does nothing."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "radix-themes/packages/radix-ui-themes/src/components/_internal/base-button.css",
+    "line": 224,
+    "property": "box-shadow",
+    "value": "var(--base-button__classic-active__shadow-front-layer)",
+    "label": "bug",
+    "why": "The token doesn't exist under that name, so the declaration does nothing."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "radix-themes/packages/radix-ui-themes/src/components/data-list.css",
+    "line": 4,
+    "property": "font-weight",
+    "value": "var(--font-weight-normal)",
+    "label": "bug",
+    "why": "The token doesn't exist under that name, so the declaration does nothing."
+  }
+]

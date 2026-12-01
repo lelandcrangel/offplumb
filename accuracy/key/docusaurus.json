@@ -1,0 +1,198 @@
+[
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "docusaurus/packages/docusaurus-theme-classic/src/theme/CodeBlock/Layout/styles.module.css",
+    "line": 18,
+    "property": "font-weight",
+    "value": "500",
+    "label": "taste",
+    "why": "A plain weight."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "docusaurus/packages/docusaurus-theme-classic/src/theme/TOCCollapsible/styles.module.css",
+    "line": 11,
+    "property": "margin",
+    "value": "1rem",
+    "label": "false",
+    "why": "The spacing \"scale\" is one token, which isn't what this is."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "docusaurus/packages/docusaurus-theme-classic/src/theme/Tag/styles.module.css",
+    "line": 32,
+    "property": "padding",
+    "value": "1rem",
+    "label": "false",
+    "why": "The spacing \"scale\" is one token, which isn't what this is."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "docusaurus/packages/docusaurus-theme-classic/src/theme/BlogPostItem/Header/Title/styles.module.css",
+    "line": 9,
+    "property": "font-size",
+    "value": "3rem",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "docusaurus/packages/docusaurus-theme-classic/src/theme/EditMetaRow/styles.module.css",
+    "line": 11,
+    "property": "margin-top",
+    "value": "0.2rem",
+    "label": "false",
+    "why": "The spacing \"scale\" is one token, which isn't what this is."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "docusaurus/packages/docusaurus-theme-classic/src/theme/NavbarItem/LocaleDropdownNavbarItem/styles.module.css",
+    "line": 10,
+    "property": "margin-right",
+    "value": "5px",
+    "label": "false",
+    "why": "The spacing \"scale\" is one token, which isn't what this is."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "docusaurus/packages/docusaurus-theme-classic/src/theme/AnnouncementBar/styles.module.css",
+    "line": 16,
+    "property": "background-color",
+    "value": "var(--ifm-color-white)",
+    "label": "taste",
+    "why": "A white bar with black text in both themes, for a site to restyle."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "docusaurus/packages/docusaurus-theme-classic/src/theme/Blog/Components/Author/styles.module.css",
+    "line": 68,
+    "property": "color",
+    "value": "var(--ifm-color-black)",
+    "label": "false",
+    "why": "Black on a fill that is the same light gray in both."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "docusaurus/packages/docusaurus-theme-classic/src/theme/Navbar/ColorModeToggle/styles.module.css",
+    "line": 9,
+    "property": "background",
+    "value": "var(--ifm-color-gray-800)",
+    "label": "false",
+    "why": "Only for a navbar that is always dark."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "docusaurus/packages/docusaurus-theme-classic/src/theme/CodeBlock/Buttons/CopyButton/styles.module.css",
+    "line": 35,
+    "property": "color",
+    "value": "#00d600",
+    "label": "taste",
+    "why": "A success green with no token for it."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "docusaurus/packages/docusaurus-theme-classic/src/theme/CodeBlock/Line/styles.module.css",
+    "line": 11,
+    "property": "--docusaurus-highlighted-code-line-bg",
+    "value": "rgb(72 77 91)",
+    "label": "taste",
+    "why": "A setting for sites to change, and code blocks are often dark in both."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "docusaurus/packages/docusaurus-theme-classic/src/theme/DocSidebar/Desktop/CollapseButton/styles.module.css",
+    "line": 10,
+    "property": "--docusaurus-collapse-button-bg-hover",
+    "value": "rgb(0 0 0 / 10%)",
+    "label": "false",
+    "why": "It is set for each theme."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "docusaurus/packages/docusaurus-theme-classic/src/theme/DocSidebar/Desktop/CollapseButton/styles.module.css",
+    "line": 14,
+    "property": "--docusaurus-collapse-button-bg",
+    "value": "rgb(255 255 255 / 5%)",
+    "label": "false",
+    "why": "It is set for each theme."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "docusaurus/packages/docusaurus-theme-classic/src/theme/DocSidebar/Desktop/CollapseButton/styles.module.css",
+    "line": 15,
+    "property": "--docusaurus-collapse-button-bg-hover",
+    "value": "rgb(255 255 255 / 10%)",
+    "label": "false",
+    "why": "It is set for each theme."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "docusaurus/packages/docusaurus-theme-classic/src/theme/DocCard/Layout/styles.module.css",
+    "line": 13,
+    "property": "box-shadow",
+    "value": "rgb(0 0 0 / 15%)",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "docusaurus/packages/docusaurus-theme-classic/src/theme/DocCard/Layout/styles.module.css",
+    "line": 21,
+    "property": "box-shadow",
+    "value": "rgb(0 0 0 / 20%)",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "infima-built/dist/css/default/default.css",
+    "line": 270,
+    "property": "--ifm-badge-color",
+    "label": "false",
+    "why": "White text on a colored badge, which is the same in both themes."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "infima-built/dist/css/default/default.css",
+    "line": 229,
+    "property": "--ifm-link-color",
+    "label": "false",
+    "why": "The brand color, the same in both by choice."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "infima-built/dist/css/default/default.css",
+    "line": 333,
+    "property": "--ifm-navbar-link-hover-color",
+    "label": "false",
+    "why": "The brand color, the same in both by choice."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "infima-built/dist/css/default/default.css",
+    "line": 340,
+    "property": "--ifm-navbar-search-input-placeholder-color",
+    "label": "false",
+    "why": "The middle of a ramp that turns around in dark, so it lands on itself."
+  }
+]

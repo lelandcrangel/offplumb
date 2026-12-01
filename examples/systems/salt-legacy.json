@@ -1,0 +1,24 @@
+{
+  "css": [
+    "../../../systems/salt-ds/packages/theme/src/css/theme.css"
+  ],
+  "themes": [
+    {
+      "name": "light",
+      "selector": [
+        ".salt-theme",
+        ".salt-theme[data-mode=\"light\"]",
+        ".salt-density-medium"
+      ]
+    },
+    {
+      "name": "dark",
+      "selector": [
+        ".salt-theme[data-mode=\"dark\"]"
+      ]
+    }
+  ],
+  "styles": [
+    "../../../systems/salt-ds/packages/core/src"
+  ]
+}

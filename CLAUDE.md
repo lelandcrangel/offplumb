@@ -13,6 +13,8 @@ Open-source design-system drift checker.
 
 - `examples/systems` — configs for twenty-four other design systems, for clones under `../systems`. Rerun them after changing a rule: they are where most of `conventions.test.ts` comes from, and they are named and laid out nothing like PitchforkUI.
 
+- `accuracy` — how often Offplumb is right, on those systems: `check-browser.mjs` asks Chrome about every fact it states, and `score.mjs` scores it against `key/`, 408 labeled findings. CI runs both. Change a rule, run both, and record an improvement with `npm run accuracy:score -- --update`. Don't change a label to suit a rule. Its README says what the numbers don't mean.
+
 ## Commands
 
 `npm run build`, `npm test`, `npm run check:pitchfork`.

@@ -1,0 +1,289 @@
+[
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "border-radius",
+    "value": "4px",
+    "label": "unclear",
+    "why": "Built from SCSS, where this may be a variable."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "font-size",
+    "value": "13px",
+    "label": "unclear",
+    "why": "Built from SCSS, where this may be a variable."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "font-size",
+    "value": "14px",
+    "label": "unclear",
+    "why": "Built from SCSS, where this may be a variable."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "font-size",
+    "value": "16px",
+    "label": "unclear",
+    "why": "Built from SCSS, where this may be a variable."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "font-size",
+    "value": "18px",
+    "label": "unclear",
+    "why": "Built from SCSS, where this may be a variable."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "border-radius",
+    "value": "5px",
+    "label": "unclear",
+    "why": "Built from SCSS or Less, where this may be a variable."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "border-top-left-radius",
+    "value": "15px",
+    "label": "unclear",
+    "why": "Built from SCSS or Less, where this may be a variable."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "font-size",
+    "value": "67px",
+    "label": "unclear",
+    "why": "Built from SCSS or Less, where this may be a variable."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "--el-empty-fill-color-0",
+    "value": "var(--el-color-white)",
+    "label": "false",
+    "why": "Dark has its own value, under a selector of its own."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "background",
+    "value": "var(--el-color-white)",
+    "label": "bug",
+    "why": "Plain black or white where dark needs the other."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "background-color",
+    "value": "var(--el-color-white)",
+    "label": "taste",
+    "why": "White under an alert, which the alert's own styles then cover."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "border-top",
+    "value": "var(--el-color-black)",
+    "label": "bug",
+    "why": "Plain black or white where dark needs the other."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "color",
+    "value": "var(--el-color-black)",
+    "label": "bug",
+    "why": "Plain black or white where dark needs the other."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "--el-button-divide-border-color",
+    "value": "#ffffff80",
+    "label": "false",
+    "why": "A translucent black or white laid over something, right in both themes."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "--el-carousel-arrow-background",
+    "value": "#1f2d3d1c",
+    "label": "false",
+    "why": "A translucent black or white laid over something, right in both themes."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "--el-empty-fill-color-9",
+    "value": "#d5d7de",
+    "label": "false",
+    "why": "Dark has its own value, under a selector of its own."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "--el-rate-fill-color",
+    "value": "#f7ba2a",
+    "label": "false",
+    "why": "A rating's gold."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "background-color",
+    "value": "#e6f1fe",
+    "label": "bug",
+    "why": "A pale blue highlight that stays pale in dark."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "background-image",
+    "value": "#0000001a",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "box-shadow",
+    "value": "#0000004d",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "box-shadow",
+    "value": "#0009",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "--el-menu-hover-text-color",
+    "label": "taste",
+    "why": "The brand color as hover text, as everywhere in Element Plus. Its contrast is low, but in both themes."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "--el-popup-modal-bg-color",
+    "label": "false",
+    "why": "The black behind a dialog, drawn translucent."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "--el-menu-active-color",
+    "label": "false",
+    "why": "The brand color, the same in both by choice."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "color",
+    "value": "var(--el-hover-color)",
+    "label": "bug",
+    "why": "The anchor link's hover color is a token that doesn't exist."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "padding-inline-end",
+    "value": "var(--el-table-scrollbar-size)",
+    "label": "false",
+    "why": "The component sets it from JavaScript, with its name put together from parts."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "padding-left",
+    "value": "var(--el-menu-level)",
+    "label": "false",
+    "why": "The component sets it from JavaScript, with its name put together from parts."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "transform",
+    "value": "var(--el-splitter-bar-offset)",
+    "label": "false",
+    "why": "The component sets it from JavaScript, with its name put together from parts."
+  },
+  {
+    "rule": "wrong-scale",
+    "severity": "error",
+    "file": "element-plus-built/theme-chalk/index.css",
+    "line": 1,
+    "property": "line-height",
+    "value": "var(--el-font-size-base)",
+    "label": "taste",
+    "why": "A line as tall as its text, which is a way to write 1."
+  }
+]

@@ -1,0 +1,175 @@
+[
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "spectrum-css/components/steplist/index.css",
+    "line": 91,
+    "property": "padding-inline",
+    "value": "40px",
+    "label": "drift",
+    "why": "The exact value of the token for this, written by hand."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "spectrum-css/components/checkbox/index.css",
+    "line": 370,
+    "property": "line-height",
+    "value": "1.15",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "spectrum-css/components/steplist/index.css",
+    "line": 107,
+    "property": "margin-inline-start",
+    "value": "-10px",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "spectrum-css/components/steplist/index.css",
+    "line": 113,
+    "property": "margin-inline-end",
+    "value": "-10px",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "spectrum-css/components/assetcard/themes/express.css",
+    "line": 20,
+    "property": "--spectrum-assetcard-overlay-background-color",
+    "value": "rgb(109 115 246 / 20%)",
+    "label": "taste",
+    "why": "A color set in a theme's own file."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "spectrum-css/components/assetcard/themes/spectrum.css",
+    "line": 20,
+    "property": "--spectrum-assetcard-overlay-background-color",
+    "value": "rgb(27 127 245 / 10%)",
+    "label": "taste",
+    "why": "A color set in a theme's own file."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "spectrum-css/components/colorarea/index.css",
+    "line": 36,
+    "property": "--spectrum-colorarea-border-color",
+    "value": "rgb(0 0 0 / 10%)",
+    "label": "drift",
+    "why": "The source has a note to replace it with a token."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "spectrum-tokens-built/dist/css/global-vars.css",
+    "line": 20,
+    "property": "--spectrum-overlay-color",
+    "label": "false",
+    "why": "The black behind a dialog, drawn translucent."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "spectrum-tokens-built/dist/css/global-vars.css",
+    "line": 86,
+    "property": "--spectrum-swatch-disabled-icon-border-color",
+    "label": "false",
+    "why": "An outline drawn over whatever color a swatch or handle shows."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "spectrum-tokens-built/dist/css/global-vars.css",
+    "line": 106,
+    "property": "--spectrum-color-handle-inner-border-color",
+    "label": "false",
+    "why": "An outline drawn over whatever color a swatch or handle shows."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "spectrum-tokens-built/dist/css/global-vars.css",
+    "line": 108,
+    "property": "--spectrum-color-handle-outer-border-color",
+    "label": "false",
+    "why": "An outline drawn over whatever color a swatch or handle shows."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "spectrum-tokens-built/dist/css/global-vars.css",
+    "line": 98,
+    "property": "--spectrum-color-loupe-inner-border",
+    "label": "false",
+    "why": "A translucent black shadow, right in both."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "spectrum-tokens-built/dist/css/global-vars.css",
+    "line": 111,
+    "property": "--spectrum-floating-action-button-drop-shadow-color",
+    "label": "false",
+    "why": "A translucent black shadow, right in both."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "spectrum-tokens-built/dist/css/global-vars.css",
+    "line": 112,
+    "property": "--spectrum-floating-action-button-shadow-color",
+    "label": "false",
+    "why": "A translucent black shadow, right in both."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "spectrum-css/components/contextualhelp/index.css",
+    "line": 29,
+    "property": "max-inline-size",
+    "value": "var(--mod-spectrum-contextual-help-popover-maximum-width)",
+    "label": "false",
+    "why": "One of Spectrum's --mod-* settings, or said in a comment to come from outside."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "spectrum-css/components/stepper/index.css",
+    "line": 185,
+    "property": "--mod-infield-button-border-color",
+    "value": "var(--spectrum-stepper-buttons-border-color-focus-hover)",
+    "label": "false",
+    "why": "One of Spectrum's --mod-* settings, or said in a comment to come from outside."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "spectrum-css/components/table/themes/spectrum.css",
+    "line": 27,
+    "property": "--spectrum-table-icon-color-focus-hover",
+    "value": "var(--spectrum-neutral-subdued-content-down)",
+    "label": "bug",
+    "why": "A typo: the word color is missing from the name."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "spectrum-css/components/tabs/index.css",
+    "line": 314,
+    "property": "padding-inline-start",
+    "value": "var(--mod-tabs-start-to-item-quiet)",
+    "label": "false",
+    "why": "One of Spectrum's --mod-* settings, or said in a comment to come from outside."
+  }
+]

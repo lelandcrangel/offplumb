@@ -1,0 +1,138 @@
+[
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "bulma-built/css/bulma.css",
+    "line": 19531,
+    "property": "background-color",
+    "value": "hsl(221, 14%, 14%)",
+    "label": "false",
+    "why": "A helper class named for the color it sets."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "bulma-built/css/bulma.css",
+    "line": 19539,
+    "property": "background-color",
+    "value": "hsl(221, 14%, 21%)",
+    "label": "false",
+    "why": "A helper class named for the color it sets."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "bulma-built/css/bulma.css",
+    "line": 19563,
+    "property": "background-color",
+    "value": "hsl(221, 14%, 71%)",
+    "label": "false",
+    "why": "A helper class named for the color it sets."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "bulma-built/css/bulma.css",
+    "line": 19575,
+    "property": "color",
+    "value": "hsl(221, 14%, 96%)",
+    "label": "false",
+    "why": "A helper class named for the color it sets."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "bulma-built/css/bulma.css",
+    "line": 19583,
+    "property": "color",
+    "value": "hsl(221, 14%, 98%)",
+    "label": "false",
+    "why": "A helper class named for the color it sets."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "bulma-built/css/bulma.css",
+    "line": 2714,
+    "property": "--bulma-scheme-invert-ter",
+    "label": "bug",
+    "why": "Dark changes the surface and not its inverse, so the inverse is dark on dark."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "bulma-built/css/bulma.css",
+    "line": 2715,
+    "property": "--bulma-scheme-invert-bis",
+    "label": "bug",
+    "why": "Dark changes the surface and not its inverse, so the inverse is dark on dark."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "bulma-built/css/bulma.css",
+    "line": 2716,
+    "property": "--bulma-scheme-invert",
+    "label": "bug",
+    "why": "Dark changes the surface and not its inverse, so the inverse is dark on dark."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "bulma-built/css/bulma.css",
+    "line": 1891,
+    "property": "--bulma-arrow-color",
+    "label": "false",
+    "why": "The brand color, the same in both by choice."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "bulma-built/css/bulma.css",
+    "line": 14294,
+    "property": "color",
+    "value": "var(--bulma-white-55-l)",
+    "label": "bug",
+    "why": "Bulma's helper classes use shades it doesn't generate for this color, so they do nothing."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "bulma-built/css/bulma.css",
+    "line": 14781,
+    "property": "background-color",
+    "value": "var(--bulma-black-50-l)",
+    "label": "bug",
+    "why": "Bulma's helper classes use shades it doesn't generate for this color, so they do nothing."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "bulma-built/css/bulma.css",
+    "line": 14849,
+    "property": "color",
+    "value": "var(--bulma-black-70-invert-l)",
+    "label": "bug",
+    "why": "Bulma's helper classes use shades it doesn't generate for this color, so they do nothing."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "bulma-built/css/bulma.css",
+    "line": 15292,
+    "property": "color",
+    "value": "var(--bulma-light-55-l)",
+    "label": "bug",
+    "why": "Bulma's helper classes use shades it doesn't generate for this color, so they do nothing."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "bulma-built/css/bulma.css",
+    "line": 15695,
+    "property": "color",
+    "value": "var(--bulma-dark-25-l)",
+    "label": "bug",
+    "why": "Bulma's helper classes use shades it doesn't generate for this color, so they do nothing."
+  }
+]

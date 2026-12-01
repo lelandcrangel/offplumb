@@ -10,14 +10,18 @@
         ".salt-theme.salt-theme-next",
         ".salt-theme.salt-theme-next[data-mode=\"light\"]",
         ".salt-theme[data-mode=\"light\"]",
-        ".salt-density-medium"
+        ".salt-density-medium",
+        ".salt-theme-next[data-mode=\"light\"]",
+        ".salt-theme-next.salt-theme[data-mode=\"light\"]"
       ]
     },
     {
       "name": "dark",
       "selector": [
         ".salt-theme.salt-theme-next[data-mode=\"dark\"]",
-        ".salt-theme[data-mode=\"dark\"]"
+        ".salt-theme[data-mode=\"dark\"]",
+        ".salt-theme-next[data-mode=\"dark\"]",
+        ".salt-theme-next.salt-theme[data-mode=\"dark\"]"
       ]
     }
   ],

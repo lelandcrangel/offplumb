@@ -1,0 +1,68 @@
+[
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "vaadin/packages/aura/src/components/login.css",
+    "line": 17,
+    "property": "background",
+    "value": "var(--aura-red)",
+    "label": "false",
+    "why": "A status color, or a tint of one."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "vaadin/packages/aura/src/components/checkbox-radio.css",
+    "line": 79,
+    "property": "background",
+    "value": "#000",
+    "label": "false",
+    "why": "A translucent black or white laid over something, right in both themes."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "vaadin/packages/aura/src/components/slider.css",
+    "line": 85,
+    "property": "background-color",
+    "value": "#000",
+    "label": "false",
+    "why": "A translucent black or white laid over something, right in both themes."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "error",
+    "file": "vaadin/packages/aura/src/components/overlay.css",
+    "line": 12,
+    "property": "--aura-overlay-inner-outline-color",
+    "label": "false",
+    "why": "A faint white edge on an overlay, right on any background."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "vaadin/packages/aura/src/color.css",
+    "line": 178,
+    "property": "--_accent-border",
+    "label": "false",
+    "why": "It is set for each theme, through two settings that start out the same."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "vaadin/packages/aura/src/components/upload.css",
+    "line": 9,
+    "property": "--vaadin-upload-file-warning-color",
+    "label": "false",
+    "why": "A status color, meant to be the same in both."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "vaadin/packages/aura/src/components/upload.css",
+    "line": 10,
+    "property": "--vaadin-upload-file-done-color",
+    "label": "false",
+    "why": "A status color, meant to be the same in both."
+  }
+]

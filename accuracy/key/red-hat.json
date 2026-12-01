@@ -1,0 +1,279 @@
+[
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "rhds/elements/rh-audio-player/rh-audio-player.css",
+    "line": 692,
+    "property": "margin",
+    "value": "-4px",
+    "label": "taste",
+    "why": "A nudge to line something up."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "rhds/elements/rh-audio-player/rh-audio-player.css",
+    "line": 716,
+    "property": "margin",
+    "value": "-6px",
+    "label": "taste",
+    "why": "A nudge to line something up."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "rhds/elements/rh-audio-player/rh-audio-player.css",
+    "line": 740,
+    "property": "margin-inline-end",
+    "value": "-4px",
+    "label": "taste",
+    "why": "A nudge to line something up."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "rhds/elements/rh-navigation-secondary/rh-navigation-secondary-lightdom.css",
+    "line": 393,
+    "property": "font-weight",
+    "value": "400",
+    "label": "drift",
+    "why": "The exact value of the token for this, written by hand."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "error",
+    "file": "rhds/elements/rh-navigation-secondary/rh-navigation-secondary.css",
+    "line": 123,
+    "property": "padding",
+    "value": "2rem",
+    "label": "drift",
+    "why": "The exact value of the token for this, written by hand."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "rhds/elements/rh-audio-player/rh-audio-player-rate-stepper.css",
+    "line": 23,
+    "property": "padding",
+    "value": "2px",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "rhds/elements/rh-footer/rh-footer.css",
+    "line": 106,
+    "property": "font-weight",
+    "value": "800",
+    "label": "taste",
+    "why": "A size of this component's own."
+  },
+  {
+    "rule": "off-scale",
+    "severity": "warning",
+    "file": "rhds/elements/rh-scheme-dropdown/rh-scheme-dropdown.css",
+    "line": 153,
+    "property": "padding-inline",
+    "value": "17px",
+    "label": "false",
+    "why": "A trick, with the number chosen for it."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "rhds/elements/rh-alert/rh-alert.css",
+    "line": 70,
+    "property": "--_icon-color",
+    "value": "var(--rh-color-teal-50)",
+    "label": "taste",
+    "why": "A status or rating color that could have been a themed one."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "rhds/elements/rh-cta/rh-cta.css",
+    "line": 318,
+    "property": "--_hover-background-color",
+    "value": "var(--rh-color-brand-red-dark)",
+    "label": "false",
+    "why": "The brand's red, with text to match."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "rhds/elements/rh-cta/rh-cta.css",
+    "line": 338,
+    "property": "--_active-background-color",
+    "value": "var(--rh-color-brand-red-dark)",
+    "label": "false",
+    "why": "The brand's red, with text to match."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "rhds/elements/rh-navigation-primary/rh-navigation-primary-lightdom.css",
+    "line": 42,
+    "property": "text-decoration",
+    "value": "var(--rh-color-gray-50)",
+    "label": "taste",
+    "why": "A mid gray that shows on both."
+  },
+  {
+    "rule": "primitive-color",
+    "severity": "error",
+    "file": "rhds/elements/rh-table/rh-table.css",
+    "line": 16,
+    "property": "--_scrollbar-thumb-color",
+    "value": "var(--rh-color-gray-50)",
+    "label": "taste",
+    "why": "A mid gray that shows on both."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "rhds/elements/rh-audio-player/rh-audio-player.css",
+    "line": 149,
+    "property": "--_static-overlay-focus-color",
+    "value": "rgba(80, 80, 80, 0.5)",
+    "label": "false",
+    "why": "A translucent black or white laid over something, right in both themes."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "rhds/elements/rh-cta/rh-cta-lightdom-undefined.css",
+    "line": 25,
+    "property": "--rh-cta-focus-container-background-color",
+    "value": "#0066cc1a",
+    "label": "taste",
+    "why": "What shows before the component loads, with the source of the color in a comment."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "rhds/elements/rh-cta/rh-cta-lightdom-undefined.css",
+    "line": 30,
+    "property": "--rh-cta-active-container-background-color",
+    "value": "#0066cc1a",
+    "label": "taste",
+    "why": "What shows before the component loads, with the source of the color in a comment."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "rhds/elements/rh-cta/rh-cta-lightdom-undefined.css",
+    "line": 42,
+    "property": "--rh-cta-focus-container-background-color",
+    "value": "#73bcf740",
+    "label": "taste",
+    "why": "What shows before the component loads, with the source of the color in a comment."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "error",
+    "file": "rhds/elements/rh-cta/rh-cta-lightdom-undefined.css",
+    "line": 49,
+    "property": "--rh-cta-active-container-background-color",
+    "value": "#73bcf740",
+    "label": "taste",
+    "why": "What shows before the component loads, with the source of the color in a comment."
+  },
+  {
+    "rule": "raw-color",
+    "severity": "warning",
+    "file": "rhds/elements/rh-audio-player/rh-audio-player.css",
+    "line": 150,
+    "property": "--_static-overlay-color",
+    "value": "rgba(0, 0, 0, 0.5)",
+    "label": "false",
+    "why": "A translucent black or white in a shadow or overlay, right in both themes."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "rhds-tokens-built/css/default-theme.css",
+    "line": 244,
+    "property": "--rh-color-surface-status-danger",
+    "label": "false",
+    "why": "Set again for dark to the same value, which is a decision."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "rhds-tokens-built/css/default-theme.css",
+    "line": 249,
+    "property": "--rh-color-surface-status-caution",
+    "label": "false",
+    "why": "Set again for dark to the same value, which is a decision."
+  },
+  {
+    "rule": "theme-static-color",
+    "severity": "warning",
+    "file": "rhds-tokens-built/css/default-theme.css",
+    "line": 274,
+    "property": "--rh-color-surface-status-success",
+    "label": "false",
+    "why": "Set again for dark to the same value, which is a decision."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "rhds/elements/rh-audio-player/rh-audio-player.css",
+    "line": 509,
+    "property": "box-shadow",
+    "value": "var(--_static-box-shadow)",
+    "label": "bug",
+    "why": "Nothing in the repository sets it."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "rhds/elements/rh-card/rh-card.css",
+    "line": 320,
+    "property": "margin-block",
+    "value": "var(--_promo-heading-margin-block-end)",
+    "label": "bug",
+    "why": "Nothing in the repository sets it."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "rhds/elements/rh-jump-links/rh-jump-link.css",
+    "line": 13,
+    "property": "--_link-padding-block",
+    "value": "var(--rh-jump-link-link-padding-block)",
+    "label": "false",
+    "why": "A documented setting of the component, for people to fill in."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "rhds/elements/rh-jump-links/rh-jump-link.css",
+    "line": 16,
+    "property": "--_link-padding-inline",
+    "value": "var(--rh-jump-link-link-padding-inline)",
+    "label": "false",
+    "why": "A documented setting of the component, for people to fill in."
+  },
+  {
+    "rule": "unknown-token",
+    "severity": "error",
+    "file": "rhds/elements/rh-navigation-secondary/rh-navigation-secondary-menu.css",
+    "line": 97,
+    "property": "inset",
+    "value": "var(--_nav-height)",
+    "label": "bug",
+    "why": "Nothing in the repository sets it."
+  },
+  {
+    "rule": "wrong-scale",
+    "severity": "error",
+    "file": "rhds/elements/rh-navigation-secondary/rh-navigation-secondary-menu-section.css",
+    "line": 22,
+    "property": "gap",
+    "value": "var(--rh-font-size-body-text-md)",
+    "label": "drift",
+    "why": "The token of another scale, with the same value as the right one."
+  }
+]
