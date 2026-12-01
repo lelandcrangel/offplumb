@@ -95,6 +95,22 @@ export const RULES = [
     quiet: `Tokens whose scale can’t be told from the name. Say what yours are called under <code>scales</code>.`,
   },
   {
+    id: 'wrong-role',
+    title: 'A token for something else',
+    severity: 'Warning',
+    where: 'card.css',
+    bad: `.card {
+  background: var(--border-default);
+}`,
+    good: `.card {
+  background: var(--neutral-background);
+}`,
+    system: `:root { --border-default: var(--gray-100) } [data-theme='dark'] { --border-default: #475569 }`,
+    why: `A border’s color used as a background. It’s the right color today, until borders change.`,
+    fix: `Use the token it names, if that’s what this is.`,
+    quiet: `Lines drawn with a background, an inverted pair, and colors that no token of the right kind has.`,
+  },
+  {
     id: 'primitive-color',
     title: 'A palette color used directly',
     severity: 'Error when it can’t be read with the rule’s other color in some theme. Warning when there’s a token made for the job. Otherwise it’s reported on changed lines, or with <code>--strict</code>.',

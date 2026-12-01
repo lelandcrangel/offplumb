@@ -1,0 +1,829 @@
+{
+ "button": {
+  "strays": [
+   {
+    "line": 5,
+    "property": "border-radius",
+    "value": "8px",
+    "kind": "literal fallback",
+    "shows": "not yet",
+    "why": "--btn-radius is never defined, so the literal 8px is what applies; it should be var(--radius-md)."
+   },
+   {
+    "line": 11,
+    "property": "font-weight",
+    "value": "600",
+    "kind": "raw value equal to a token",
+    "shows": "not yet",
+    "why": "Should be var(--font-weight-semibold); it's the same number typed by hand."
+   },
+   {
+    "line": 17,
+    "property": "transition",
+    "value": "ease-out",
+    "kind": "raw motion",
+    "shows": "both",
+    "why": "Should be var(--easing-standard); the keyword is a different curve from the system's."
+   },
+   {
+    "line": 21,
+    "property": "background",
+    "value": "color-mix(in srgb, var(--action-background) 88%, black)",
+    "kind": "computed color",
+    "shows": "both",
+    "why": "Should be var(--action-background-hover); mixing in black makes up a hover color, and darkens in dark where the system lightens."
+   },
+   {
+    "line": 46,
+    "property": "border-color",
+    "value": "var(--gray-500)",
+    "kind": "palette token",
+    "shows": "dark",
+    "why": "Should be var(--border-strong); components don't use the palette, and this stays gray-500 in dark."
+   },
+   {
+    "line": 51,
+    "property": "background",
+    "value": "var(--border-default)",
+    "kind": "wrong-role token",
+    "shows": "not yet",
+    "why": "Should be var(--surface-hover); a border color used as a fill that only happens to have the same value in both themes."
+   },
+   {
+    "line": 57,
+    "property": "padding",
+    "value": "10px",
+    "kind": "off-scale size",
+    "shows": "both",
+    "why": "Should be var(--space-3) (or var(--space-2)); 10px isn't on the spacing scale."
+   }
+  ],
+  "decoys": [
+   {
+    "line": 25,
+    "property": "transform",
+    "value": "translateY(1px)",
+    "why": "A one-pixel press nudge; the system has no token for movement and needs none."
+   },
+   {
+    "line": 39,
+    "property": "block-size",
+    "value": "1em",
+    "why": "An icon sized to the text beside it, which follows the font-size token already in use."
+   },
+   {
+    "line": 40,
+    "property": "fill",
+    "value": "currentColor",
+    "why": "Takes the button's own token color, so it's right in every variant and theme."
+   },
+   {
+    "line": 62,
+    "property": "min-height",
+    "value": "44px",
+    "why": "A touch target height, a component dimension like the 40px and 32px already here; no token covers it."
+   }
+  ]
+ },
+ "card": {
+  "strays": [
+   {
+    "line": 3,
+    "property": "--card-padding",
+    "value": "22px",
+    "kind": "raw value in a component variable",
+    "shows": "both",
+    "why": "Should be var(--space-6) (or var(--space-5)); an off-scale size hidden in a component variable."
+   },
+   {
+    "line": 5,
+    "property": "border",
+    "value": "#e2e8f0",
+    "kind": "raw color equal to a token",
+    "shows": "dark",
+    "why": "Should be var(--border-default); the light value is typed in, so dark gets a glaring light border."
+   },
+   {
+    "line": 7,
+    "property": "box-shadow",
+    "value": "0 1px 3px rgba(0, 0, 0, 0.1)",
+    "kind": "raw shadow",
+    "shows": "both",
+    "why": "Should be var(--shadow-sm); a hand-made shadow with another blur and color."
+   },
+   {
+    "line": 30,
+    "property": "line-height",
+    "value": "1.2",
+    "kind": "off-scale typography",
+    "shows": "both",
+    "why": "Should be var(--line-height-tight), which is 1.25."
+   },
+   {
+    "line": 31,
+    "property": "margin",
+    "value": "!important",
+    "kind": "forced override",
+    "shows": "not yet",
+    "why": "Should be plain 0; nothing here needs forcing, and it stops any parent from laying the title out."
+   },
+   {
+    "line": 35,
+    "property": "color",
+    "value": "rgb(71 85 105)",
+    "kind": "raw color equal to a token",
+    "shows": "dark",
+    "why": "Should be var(--text-muted); it's gray-600 written as rgb, which is too dark to read in dark."
+   },
+   {
+    "line": 45,
+    "property": "gap",
+    "value": "var(--radius-md)",
+    "kind": "token from the wrong scale",
+    "shows": "not yet",
+    "why": "Should be var(--space-2); a radius used as a gap, which would move if the radius changed."
+   }
+  ],
+  "decoys": [
+   {
+    "line": 15,
+    "property": "aspect-ratio",
+    "value": "16 / 9",
+    "why": "The shape of the picture, which is layout and has no token."
+   },
+   {
+    "line": 16,
+    "property": "border-radius",
+    "value": "calc(var(--radius-lg) - 1px)",
+    "why": "The inner radius that sits concentric with the card's, inside its 1px border; derived from the token."
+   },
+   {
+    "line": 39,
+    "property": "max-width",
+    "value": "65ch",
+    "why": "A reading measure, which is layout and has no token."
+   }
+  ]
+ },
+ "alert": {
+  "strays": [
+   {
+    "line": 10,
+    "property": "gap",
+    "value": "0.75rem",
+    "kind": "raw value equal to a token",
+    "shows": "not yet",
+    "why": "Should be var(--space-3); 12px rewritten in rem, which follows the root font size instead of the scale."
+   },
+   {
+    "line": 16,
+    "property": "background",
+    "value": "%231e3a8a",
+    "kind": "raw color in an image",
+    "shows": "dark",
+    "why": "Should be a mask filled with currentColor (var(--info-text)); the info color is baked into the SVG and vanishes on the dark info background."
+   },
+   {
+    "line": 23,
+    "property": "border-color",
+    "value": "var(--danger-text)",
+    "kind": "wrong-role token",
+    "shows": "both",
+    "why": "Should be var(--danger-border); a text color on the border makes it far heavier than the other alerts."
+   },
+   {
+    "line": 30,
+    "property": "color",
+    "value": "#166534",
+    "kind": "raw color off the palette",
+    "shows": "both",
+    "why": "Should be var(--success-text); this green isn't in the palette and is unreadable in dark."
+   },
+   {
+    "line": 35,
+    "property": "font-weight",
+    "value": "bold",
+    "kind": "off-scale typography",
+    "shows": "both",
+    "why": "Should be var(--font-weight-semibold); bold is 700, which the system doesn't have."
+   },
+   {
+    "line": 48,
+    "property": "color",
+    "value": "var(--text-defualt, #0f172a)",
+    "kind": "misspelled token",
+    "shows": "dark",
+    "why": "Should be var(--text-default); the misspelling means the raw fallback always applies, which is dark text on a dark badge in dark."
+   },
+   {
+    "line": 52,
+    "property": "padding",
+    "value": "6px",
+    "kind": "off-scale size",
+    "shows": "both",
+    "why": "Should be var(--space-2) or var(--space-1); 6px isn't on the scale, and it restyles the button from inside the alert."
+   }
+  ],
+  "decoys": [
+   {
+    "line": 6,
+    "property": "border-inline-start-color",
+    "value": "var(--alert-accent, var(--info-border))",
+    "why": "An optional hook for a product to set, which falls back to the right token."
+   },
+   {
+    "line": 17,
+    "property": "height",
+    "value": "1lh",
+    "why": "One line of text tall so the icon lines up with the title; it follows the line-height and font-size in use."
+   },
+   {
+    "line": 18,
+    "property": "width",
+    "value": "18px",
+    "why": "An icon's width, a component dimension like the checkbox's 20px."
+   },
+   {
+    "line": 57,
+    "property": "border-color",
+    "value": "CanvasText",
+    "why": "In forced colors, system colors are the right thing to use and the tokens don't apply."
+   }
+  ]
+ },
+ "badge": {
+  "strays": [
+   {
+    "line": 3,
+    "property": "background",
+    "value": "var(--surface-sunken)",
+    "kind": "wrong-role token",
+    "shows": "not yet",
+    "why": "Should be var(--neutral-background), which pairs with the neutral text; the two only happen to match today."
+   },
+   {
+    "line": 4,
+    "property": "border-radius",
+    "value": "999px",
+    "kind": "raw value equal to a token",
+    "shows": "not yet",
+    "why": "Should be var(--radius-full); another pill number that looks the same."
+   },
+   {
+    "line": 9,
+    "property": "line-height",
+    "value": "15px",
+    "kind": "raw value equal to a token",
+    "shows": "not yet",
+    "why": "Should be var(--line-height-tight); 12px times 1.25 worked out by hand, which won't follow the font size."
+   },
+   {
+    "line": 11,
+    "property": "padding",
+    "value": "2px",
+    "kind": "off-scale size",
+    "shows": "both",
+    "why": "Should be var(--space-1); 2px isn't on the spacing scale."
+   },
+   {
+    "line": 25,
+    "property": "background",
+    "value": "#dbeafe80",
+    "kind": "raw color with alpha",
+    "shows": "both",
+    "why": "Should be var(--info-background); half-transparent light blue that washes out in light and muddies in dark."
+   },
+   {
+    "line": 30,
+    "property": "background",
+    "value": "var(--success-bg)",
+    "kind": "unknown token",
+    "shows": "both",
+    "why": "Should be var(--success-background); --success-bg doesn't exist, so the badge has no background."
+   }
+  ],
+  "decoys": [
+   {
+    "line": 10,
+    "property": "max-width",
+    "value": "24ch",
+    "why": "Caps how long a label may get, which is layout and has no token."
+   },
+   {
+    "line": 15,
+    "property": "background",
+    "value": "currentColor",
+    "why": "The dot follows the badge's own text token in every variant."
+   },
+   {
+    "line": 19,
+    "property": "height",
+    "value": "6px",
+    "why": "The dot's drawn size, a component dimension like the checkbox's tick."
+   },
+   {
+    "line": 21,
+    "property": "width",
+    "value": "6px",
+    "why": "The dot's drawn size, a component dimension like the checkbox's tick."
+   }
+  ]
+ },
+ "checkbox": {
+  "strays": [
+   {
+    "line": 6,
+    "property": "font-size",
+    "value": "var(--space-4)",
+    "kind": "token from the wrong scale",
+    "shows": "not yet",
+    "why": "Should be var(--font-size-md); a spacing token used as a font size."
+   },
+   {
+    "line": 18,
+    "property": "background",
+    "value": "Field",
+    "kind": "system color",
+    "shows": "dark",
+    "why": "Should be var(--surface-raised); the browser's field color ignores data-theme, so it stays white in dark."
+   },
+   {
+    "line": 31,
+    "property": "border-color",
+    "value": "var(--Border-Focus)",
+    "kind": "misspelled token",
+    "shows": "both",
+    "why": "Should be var(--border-focus); custom properties are case-sensitive, so this one doesn't exist and the border falls back to currentColor."
+   },
+   {
+    "line": 35,
+    "property": "background",
+    "value": "var(--text-link)",
+    "kind": "wrong-role token",
+    "shows": "dark",
+    "why": "Should be var(--action-background); the link color matches it in light only."
+   },
+   {
+    "line": 40,
+    "property": "border",
+    "value": "white",
+    "kind": "raw color equal to a token",
+    "shows": "dark",
+    "why": "Should be var(--action-text), which turns dark in dark; a white tick is faint on the light blue there."
+   },
+   {
+    "line": 58,
+    "property": "outline",
+    "value": "none",
+    "kind": "focus ring removed",
+    "shows": "both",
+    "why": "Should be 2px solid var(--border-focus); the system's focus ring is an outline, which also survives forced colors."
+   },
+   {
+    "line": 59,
+    "property": "box-shadow",
+    "value": "0 0 0 3px rgba(29, 78, 216, 0.4)",
+    "kind": "raw shadow",
+    "shows": "both",
+    "why": "Should be the system's outline in var(--border-focus); a home-made focus ring in a faded raw blue."
+   }
+  ],
+  "decoys": [
+   {
+    "line": 13,
+    "property": "opacity",
+    "value": "0.5",
+    "why": "The system's own disabled treatment, the same as the button's; there's no opacity token."
+   },
+   {
+    "line": 53,
+    "property": "height",
+    "value": "2px",
+    "why": "The thickness of the drawn dash, the same stroke as the tick; there's no token for it."
+   },
+   {
+    "line": 54,
+    "property": "width",
+    "value": "10px",
+    "why": "The length of the drawn dash, a component dimension like the tick's."
+   }
+  ]
+ },
+ "menu": {
+  "strays": [
+   {
+    "line": 3,
+    "property": "animation",
+    "value": "0.2s",
+    "kind": "raw motion",
+    "shows": "both",
+    "why": "Should be var(--duration-slow) or var(--duration-fast); 200ms isn't one of the system's durations."
+   },
+   {
+    "line": 14,
+    "property": "z-index",
+    "value": "9999",
+    "kind": "raw layer",
+    "shows": "not yet",
+    "why": "Should be var(--z-menu); this puts menus above modals."
+   },
+   {
+    "line": 33,
+    "property": "font-size",
+    "value": "13px",
+    "kind": "off-scale typography",
+    "shows": "both",
+    "why": "Should be var(--font-size-sm); 13px isn't on the type scale."
+   },
+   {
+    "line": 42,
+    "property": "background",
+    "value": "hsl(214.3 31.8% 91.4%)",
+    "kind": "raw color equal to a token",
+    "shows": "dark",
+    "why": "Should be var(--surface-hover); gray-200 written as hsl, which puts light text on a light row in dark."
+   },
+   {
+    "line": 46,
+    "property": "outline",
+    "value": "-webkit-focus-ring-color",
+    "kind": "system color",
+    "shows": "both",
+    "why": "Should be var(--border-focus); the browser's own focus color, and only in some browsers."
+   },
+   {
+    "line": 56,
+    "property": "color",
+    "value": "#666",
+    "kind": "literal fallback",
+    "shows": "not yet",
+    "why": "Should be var(--text-muted) alone; the fallback is another gray, never used while the token exists."
+   },
+   {
+    "line": 60,
+    "property": "color",
+    "value": "var(--red-700)",
+    "kind": "palette token",
+    "shows": "both",
+    "why": "Should be var(--danger-text); a palette red, brighter than the role in light and too dark in dark.",
+    "also": [
+     {
+      "line": 63,
+      "property": "background",
+      "why": "Its text is that red, so it can't be read on this in dark."
+     }
+    ]
+   }
+  ],
+  "decoys": [
+   {
+    "line": 10,
+    "property": "max-height",
+    "value": "min(60vh, 420px)",
+    "why": "How tall the menu may grow before it scrolls, a layout limit with no token."
+   },
+   {
+    "line": 24,
+    "property": "mask-image",
+    "value": "black",
+    "why": "In a mask, black only means opaque; it's never painted, so no color token applies."
+   },
+   {
+    "line": 52,
+    "property": "stroke",
+    "value": "currentColor",
+    "why": "The icon takes the item's token color, including in the danger item."
+   }
+  ]
+ },
+ "modal": {
+  "strays": [
+   {
+    "line": 3,
+    "property": "background",
+    "value": "rgba(15, 23, 42, 0.6)",
+    "kind": "raw color with alpha",
+    "shows": "both",
+    "why": "Should be the mix of var(--surface-page) with transparent; a fixed dark scrim that ignores the theme."
+   },
+   {
+    "line": 10,
+    "property": "--surface-raised",
+    "value": "#ffffff",
+    "kind": "system token redefined",
+    "shows": "dark",
+    "why": "Shouldn't be here; it overrides the system's token for everything in the modal, so it stays white in dark."
+   },
+   {
+    "line": 13,
+    "property": "box-shadow",
+    "value": "0 16px 40px rgb(15 23 42 / 24%)",
+    "kind": "raw shadow",
+    "shows": "not yet",
+    "why": "Should be var(--shadow-lg); the same shadow copied out by hand."
+   },
+   {
+    "line": 30,
+    "property": "font-family",
+    "value": "'Inter', system-ui, sans-serif",
+    "kind": "hard-coded font family",
+    "shows": "both",
+    "why": "Should be inherited; the system doesn't name a typeface per component, so the title no longer matches the rest."
+   },
+   {
+    "line": 50,
+    "property": "color",
+    "value": "#000",
+    "kind": "raw color off the palette",
+    "shows": "both",
+    "why": "Should be var(--text-default); pure black isn't in the palette and is the wrong way around in dark."
+   },
+   {
+    "line": 54,
+    "property": "border-color",
+    "value": "var(--gray-300)",
+    "kind": "palette token",
+    "shows": "both",
+    "why": "Should be left to the field (var(--border-strong)); a palette gray that weakens another component's border in light."
+   },
+   {
+    "line": 59,
+    "property": "gap",
+    "value": "calc(var(--space-2) + 2px)",
+    "kind": "arithmetic on a token",
+    "shows": "both",
+    "why": "Should be var(--space-2) or var(--space-3); adding 2px makes a 10px step the scale doesn't have."
+   }
+  ],
+  "decoys": [
+   {
+    "line": 18,
+    "property": "max-height",
+    "value": "85vh",
+    "why": "A layout limit against the window, with no token."
+   },
+   {
+    "line": 25,
+    "property": "width",
+    "value": "560px",
+    "why": "The dialog's own width, a layout dimension with no token."
+   },
+   {
+    "line": 65,
+    "property": "padding-bottom",
+    "value": "max(var(--space-6), env(safe-area-inset-bottom))",
+    "why": "Keeps the token's padding unless the phone's safe area needs more."
+   }
+  ]
+ },
+ "tabs": {
+  "strays": [
+   {
+    "line": 24,
+    "property": "padding",
+    "value": "calc(var(--space-2) * 2)",
+    "kind": "arithmetic on a token",
+    "shows": "not yet",
+    "why": "Should be var(--space-4); it works out to a step the scale already has."
+   },
+   {
+    "line": 25,
+    "property": "transition",
+    "value": ".12s",
+    "kind": "raw motion",
+    "shows": "not yet",
+    "why": "Should be var(--duration-fast); 120ms typed as .12s."
+   },
+   {
+    "line": 25,
+    "property": "transition",
+    "value": "cubic-bezier(.2, 0, 0, 1)",
+    "kind": "raw motion",
+    "shows": "not yet",
+    "why": "Should be var(--easing-standard); the same curve copied out by hand."
+   },
+   {
+    "line": 35,
+    "property": "border-bottom-color",
+    "value": "oklch(48.8% 0.243 264.376)",
+    "kind": "raw color off the palette",
+    "shows": "both",
+    "why": "Should be var(--text-link); a newer, brighter blue than the palette's, in oklch, and the same in both themes."
+   },
+   {
+    "line": 36,
+    "property": "color",
+    "value": "var(--link-color)",
+    "kind": "unknown token",
+    "shows": "light",
+    "why": "Should be var(--text-link); --link-color doesn't exist, so the tab inherits its color in light (in dark the rule below hides it)."
+   },
+   {
+    "line": 40,
+    "property": "color",
+    "value": "var(--blue-400)",
+    "kind": "theme forked in a component",
+    "shows": "dark",
+    "why": "Should be removed for var(--text-link), which already changes by theme; a palette blue chosen again for dark."
+   },
+   {
+    "line": 56,
+    "property": "font-size",
+    "value": ".625rem",
+    "kind": "off-scale typography",
+    "shows": "both",
+    "why": "Should be left to the badge (var(--font-size-xs)); 10px isn't on the type scale, and it restyles another component."
+   }
+  ],
+  "decoys": [
+   {
+    "line": 23,
+    "property": "min-width",
+    "value": "72px",
+    "why": "Keeps short tabs easy to hit, a layout dimension with no token."
+   },
+   {
+    "line": 49,
+    "property": "background",
+    "value": "currentColor",
+    "why": "The icon takes the tab's token color in every state."
+   },
+   {
+    "line": 51,
+    "property": "mask",
+    "value": "%23000",
+    "why": "The picture is only a mask, so its black is never painted; currentColor paints the icon."
+   },
+   {
+    "line": 68,
+    "property": "transition-duration",
+    "value": "0.01ms",
+    "why": "The usual way of switching motion off for people who ask; not a duration anyone sees."
+   }
+  ]
+ },
+ "tag": {
+  "strays": [
+   {
+    "line": 3,
+    "property": "background",
+    "value": "var(--gray-100)",
+    "kind": "palette token",
+    "shows": "dark",
+    "why": "Should be var(--surface-sunken); the palette gray stays light in dark, under light text."
+   },
+   {
+    "line": 8,
+    "property": "font-size",
+    "value": "clamp(13px, 1.2vw, 14px)",
+    "kind": "off-scale typography",
+    "shows": "both",
+    "why": "Should be var(--font-size-sm); a fluid size that goes off the type scale in narrower windows."
+   },
+   {
+    "line": 21,
+    "property": "background",
+    "value": "#dbeafe",
+    "kind": "raw color in a gradient",
+    "shows": "dark",
+    "why": "Should be var(--info-background); the first stop is the token's light value, so dark fades from pale blue to navy."
+   },
+   {
+    "line": 30,
+    "property": "-webkit-text-fill-color",
+    "value": "#475569",
+    "kind": "raw color equal to a token",
+    "shows": "dark",
+    "why": "Shouldn't be here; it overrides the var(--text-muted) above with its light value, so it's lost in dark."
+   },
+   {
+    "line": 40,
+    "property": "filter",
+    "value": "brightness(0.92)",
+    "kind": "filter for a state",
+    "shows": "both",
+    "why": "Should be left to var(--surface-hover); the filter shifts the token's color into one the system doesn't have."
+   },
+   {
+    "line": 44,
+    "property": "outline",
+    "value": "light-dark(#1d4ed8, #93c5fd)",
+    "kind": "theme forked in a component",
+    "shows": "dark",
+    "why": "Should be var(--border-focus); light-dark() follows color-scheme, not data-theme, so dark gets the light theme's blue."
+   }
+  ],
+  "decoys": [
+   {
+    "line": 11,
+    "property": "max-width",
+    "value": "18ch",
+    "why": "Caps how long a tag may get, which is layout and has no token."
+   },
+   {
+    "line": 17,
+    "property": "border-color",
+    "value": "currentColor",
+    "why": "The outline follows the tag's own text token."
+   },
+   {
+    "line": 33,
+    "property": "margin-inline-end",
+    "value": "calc(-1 * var(--space-1))",
+    "why": "Pulls the button into the tag's padding by exactly its token; a negative needs the calc."
+   },
+   {
+    "line": 50,
+    "property": "border-color",
+    "value": "Highlight",
+    "why": "In forced colors, system colors are the right thing to use and the tokens don't apply."
+   }
+  ]
+ },
+ "text-field": {
+  "strays": [
+   {
+    "line": 9,
+    "property": "font-weight",
+    "value": "550",
+    "kind": "off-scale typography",
+    "shows": "both",
+    "why": "Should be var(--font-weight-medium); the system has no 550."
+   },
+   {
+    "line": 13,
+    "property": "color",
+    "value": "crimson",
+    "kind": "raw color off the palette",
+    "shows": "both",
+    "why": "Should be var(--danger-text); a named red that isn't in the palette."
+   },
+   {
+    "line": 21,
+    "property": "caret-color",
+    "value": "#2563eb",
+    "kind": "raw color off the palette",
+    "shows": "both",
+    "why": "Should be var(--border-focus) or left alone; this blue isn't in the palette and doesn't change in dark."
+   },
+   {
+    "line": 26,
+    "property": "padding",
+    "value": "max(10px, var(--space-2))",
+    "kind": "off-scale size",
+    "shows": "both",
+    "why": "Should be var(--space-2); the max() always gives 10px, which isn't on the scale."
+   },
+   {
+    "line": 40,
+    "property": "color",
+    "value": "rgb(from var(--text-default) r g b / 0.5)",
+    "kind": "computed color",
+    "shows": "both",
+    "why": "Should be var(--text-muted); a half-faded text color with less contrast than the system's muted text."
+   },
+   {
+    "line": 44,
+    "property": "box-shadow",
+    "value": "var(--white)",
+    "kind": "palette token",
+    "shows": "dark",
+    "why": "Should be var(--surface-raised); palette white stays white in dark."
+   },
+   {
+    "line": 77,
+    "property": "background",
+    "value": "#1e293b",
+    "kind": "theme forked in a component",
+    "shows": "light",
+    "why": "Should be removed; the theme is data-theme, and this darkens the field in the light theme for anyone whose computer is set to dark."
+   }
+  ],
+  "decoys": [
+   {
+    "line": 31,
+    "property": "min-height",
+    "value": "96px",
+    "why": "How tall a text area starts, a layout dimension with no token."
+   },
+   {
+    "line": 36,
+    "property": "max-width",
+    "value": "8ch",
+    "why": "Sized to the code people type, which is layout and has no token."
+   },
+   {
+    "line": 44,
+    "property": "box-shadow",
+    "value": "1000px",
+    "why": "The well-known way to cover the browser's autofill fill; it isn't a shadow anyone sees, so the shadow tokens don't apply."
+   },
+   {
+    "line": 55,
+    "property": "opacity",
+    "value": "0.5",
+    "why": "The system's own disabled treatment, the same as the button's; there's no opacity token."
+   }
+  ]
+ }
+}

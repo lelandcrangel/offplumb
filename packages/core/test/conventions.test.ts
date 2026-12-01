@@ -97,9 +97,9 @@ describe('colors', () => {
     }
   });
 
-  it('in light-dark() are one for each theme', () => {
+  it('in light-dark() are strays written out, and not tokens', () => {
     const css = '.a { color: light-dark(var(--gray-800), var(--gray-100)); background: light-dark(#fff, #000) }';
-    expect(found({ 'tokens.css': TOKENS, 'src/a.css': css })).toEqual([]);
+    expect(found({ 'tokens.css': TOKENS, 'src/a.css': css })).toEqual(['raw-color #fff', 'raw-color #000']);
   });
 
   it('a theme sets again were chosen for it', () => {
@@ -292,9 +292,9 @@ describe('what is written in on purpose', () => {
     expect(found({ 'tokens.css': TOKENS, 'src/a.css': css })).toEqual(['raw-color #123456', 'raw-color #654321', 'raw-color #123456']);
   });
 
-  it('is a token set again for a page or a theme', () => {
+  it('is a token set again for a page or a theme, and not for a component', () => {
     const css = '@media print { :root { --surface: #ffffff } } .dark { --surface: #111111 } .card { --surface: #222222; --fill: #222222 }';
-    expect(found({ 'tokens.css': TOKENS, 'src/print.css': css })).toEqual(['raw-color #222222']);
+    expect(found({ 'tokens.css': TOKENS, 'src/print.css': css })).toEqual(['raw-color #222222', 'raw-color #222222']);
   });
 
   it('is a token of another scale in a sum', () => {

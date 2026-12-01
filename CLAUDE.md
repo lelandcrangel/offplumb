@@ -27,6 +27,7 @@ npm 10.9 crashes resolving vitest 4's peers (`Cannot read properties of null (re
 ## Conventions
 
 - Every rule ships with a fixture that reproduces a real bug and a fixture with the fix.
+- `examples/kit` is ten components with listed strays and decoys; `npm run kit:score` says what's caught, and CI fails if it gets worse. It's all been looked at, so a better score there isn't proof.
 - Offplumb is about straying from the system. A color written by hand (white and black too), a size that a token has, an invented token and a token of the wrong kind are errors, whether or not anything looks broken. What may well be meant (a tint, a size no token has) is a warning. `proven.test.ts` says where the lines are. The key in `accuracy` was labeled for an older question, what visibly breaks, so a lower score there isn't by itself a reason to go quiet.
 - Messages say what's wrong, why it matters, and what to use instead, in one plain paragraph.
 - American English in code, messages and docs (color, not colour).

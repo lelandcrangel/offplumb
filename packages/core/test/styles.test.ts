@@ -43,6 +43,7 @@ describe('component styles', () => {
       [10, 'off-scale', 'error', '120ms'],
       [10, 'off-scale', 'error', 'cubic-bezier(0.4, 0, 0.2, 1)'],
       [10, 'off-scale', 'error', '0.3s'],
+      [10, 'off-scale', 'warning', 'ease'],
       [13, 'off-scale', 'error', '0 1px 2px rgb(15 23 42 / 0.08)'],
       [14, 'unknown-token', 'error', 'var(--color-semantic-txet)'],
     ]);
@@ -185,7 +186,7 @@ describe('exceptions', () => {
 
   it('match every part given', () => {
     const reason = 'Testing';
-    expect(left([{ rule: 'off-scale', reason }])).toBe(all - 8);
+    expect(left([{ rule: 'off-scale', reason }])).toBe(all - 9);
     expect(left([{ rule: 'off-scale', value: '1.51', reason }])).toBe(all - 1);
     expect(left([{ rule: 'raw-color', value: '1.51', reason }])).toBe(all);
     expect(left([{ file: '*broken.css', reason }])).toBe(0);

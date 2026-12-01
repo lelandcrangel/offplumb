@@ -2,6 +2,13 @@
 
 Until 1.0, a minor version can add rules, so it can find things the one before didn't.
 
+## Unreleased
+
+- **A kit:** [ten common components](examples/kit), on the system and strayed, with 68 strays listed by someone who hadn't seen the rules. Offplumb caught 38 of them at first and 54 now.
+- **`wrong-role`:** a border's or text's color used as a background, or the other way around, where a token of the right kind has that color.
+- **Strays where they hide:** in place of a name nothing has (`var(--a-gap, 8px)`), in a component's own size (`--a-padding: 22px`), in a token a component sets again, in `light-dark()`, in the limits of a fluid type size, in `max(10px, var(--space-2))`, as the browser's own colors (`Canvas`), in `-webkit-text-fill-color`, as `ease-out`, `bold`, a layer, or a pace no token has.
+- **Fixed:** a curve written `.2` is the one written `0.2`.
+
 ## 0.7.0 (2026-12-01)
 
 Offplumb is about straying from the system, so it reports every stray and not only what is visibly broken.

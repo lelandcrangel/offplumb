@@ -15,7 +15,7 @@
   z-index: 1000;
   top: var(--local);
   left: var(--set-by-script, 0px);
-  fill: var(--nothing, #123456);
+  fill: var(--nothing, currentColor);
   animation: spin 0.65s linear infinite;
   box-shadow: 0 0 0 var(--space-2) var(--color-semantic-text);
   outline: 2px solid color-mix(in srgb, var(--color-semantic-text) 35%, transparent);

@@ -80,6 +80,7 @@ jobs:
       - run: npm run accuracy:browser
       - if: always()
         run: npm run accuracy:score
+      - run: npm run kit:score
       - run: npm run pages:test
 
   action:

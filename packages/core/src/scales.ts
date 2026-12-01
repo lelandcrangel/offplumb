@@ -50,6 +50,20 @@ export function scalesOf(property: string): ScaleName[] {
   return PROPERTIES.find(([pattern]) => pattern.test(property))?.[1] ?? [];
 }
 
+const OWN: [RegExp, ScaleName[]][] = [
+  [/-(?:padding|margin|gap)(?:-(?:x|y|block|inline|top|right|bottom|left|start|end))*$/, ['space']],
+  [/-(?:border-)?radius$/, ['radius']],
+  [/-font-size$/, ['fontSize']],
+  [/-font-weight$/, ['fontWeight']],
+  [/-line-height$/, ['lineHeight']],
+  [/-z-index$/, ['zIndex']],
+];
+
+/** The scales a component's own variable takes its value from, going by the end of its name. */
+export function scalesOfOwn(name: string): ScaleName[] {
+  return OWN.find(([pattern]) => pattern.test(kebab(name)))?.[1] ?? [];
+}
+
 export interface Measure {
   kind: 'length' | 'time' | 'number';
   /** Pixels, milliseconds, or the number itself. */
@@ -93,7 +107,8 @@ export function measure(value: string, rem = 16): Measure | undefined {
   }
 }
 
-const plain = (value: string) => value.toLowerCase().replace(/\s+/g, ' ').replace(/\s*,\s*/g, ',').trim();
+const plain = (value: string) =>
+  value.toLowerCase().replace(/\s+/g, ' ').replace(/\s*,\s*/g, ',').replace(/\(\s+|\s+\)/g, (edge) => edge.trim()).replace(/(^|[^\d.])0+(?=\.\d)/g, '$1').trim();
 
 export interface ScaleToken {
   name: string;

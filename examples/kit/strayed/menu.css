@@ -1,0 +1,70 @@
+/* Holds badges. */
+.menu {
+  animation: menu-in 0.2s var(--easing-standard);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  list-style: none;
+  margin: 0;
+  max-height: min(60vh, 420px);
+  min-width: 220px;
+  overflow-y: auto;
+  padding: var(--space-1);
+  z-index: 9999;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.menu-scrollable {
+  mask-image: linear-gradient(black calc(100% - var(--space-6)), transparent);
+}
+
+.menu-item {
+  align-items: center;
+  border-radius: var(--radius-sm);
+  color: var(--text-default);
+  cursor: pointer;
+  display: flex;
+  font-size: 13px;
+  gap: var(--space-2);
+  justify-content: space-between;
+  line-height: var(--line-height-normal);
+  padding: var(--space-2) var(--space-3);
+}
+
+.menu-item:hover,
+.menu-item[aria-current='true'] {
+  background: hsl(214.3 31.8% 91.4%);
+}
+
+.menu-item:focus-visible {
+  outline: 2px solid -webkit-focus-ring-color;
+  outline-offset: -2px;
+}
+
+.menu-item-icon {
+  flex: none;
+  stroke: currentColor;
+}
+
+.menu-shortcut {
+  color: var(--text-muted, #666);
+  font-size: var(--font-size-xs);
+}
+
+.menu-item-danger { color: var(--red-700); }
+
+.menu-item-danger:hover {
+  background: var(--danger-background);
+}
+
+.menu-separator {
+  background: var(--border-default);
+  height: 1px;
+  margin: var(--space-1) 0;
+}

@@ -1,7 +1,7 @@
 {
  "totals": {
   "error": 782,
-  "warning": 939
+  "warning": 1193
  },
  "reported": {
   "bootstrap": {
@@ -246,7 +246,7 @@
   },
   "salt-legacy": {
    "off-scale | salt-ds/packages/core/src/link/Link.css | 68 | margin-bottom | -2px": "none",
-   "off-scale | salt-ds/packages/core/src/progress/LinearProgress/LinearProgress.css | 24 | transition | 0.2s": "none",
+   "off-scale | salt-ds/packages/core/src/progress/LinearProgress/LinearProgress.css | 24 | transition | 0.2s": "warning",
    "theme-static-color | salt-ds/packages/theme/src/css/legacy/deprecated/fade.css | 14 | --salt-color-blue-600-fade-foreground | ": "none",
    "theme-static-color | salt-ds/packages/theme/src/css/legacy/deprecated/fade.css | 22 | --salt-color-green-500-fade-foreground | ": "none",
    "theme-static-color | salt-ds/packages/theme/src/css/legacy/deprecated/fade.css | 25 | --salt-color-red-200-fade-foreground | ": "none",
@@ -261,7 +261,7 @@
   },
   "salt": {
    "off-scale | salt-ds/packages/core/src/link/Link.css | 68 | margin-bottom | -2px": "none",
-   "off-scale | salt-ds/packages/core/src/progress/LinearProgress/LinearProgress.css | 49 | transition | 0.2s": "none",
+   "off-scale | salt-ds/packages/core/src/progress/LinearProgress/LinearProgress.css | 49 | transition | 0.2s": "warning",
    "theme-static-color | salt-ds/packages/theme/src/css/next/deprecated/foundations.css | 3 | --salt-color-background-gradientlight | ": "none",
    "theme-static-color | salt-ds/packages/theme/src/css/next/deprecated/foundations.css | 8 | --salt-color-logo-brown | ": "none",
    "theme-static-color | salt-ds/packages/theme/src/css/next/characteristics/actionable.css | 63 | --salt-actionable-foreground-selected | ": "none",
@@ -427,9 +427,9 @@
   },
   "vitepress": {
    "off-scale | vitepress/src/client/theme-default/components/VPHero.vue | 107 | z-index | 10": "none",
-   "off-scale | vitepress/src/client/theme-default/components/VPLocalSearchBox.vue | 625 | z-index | 100": "none",
-   "off-scale | vitepress/src/client/theme-default/components/VPLocalSearchBox.vue | 844 | z-index | 1001": "none",
-   "off-scale | vitepress/src/client/theme-default/components/VPLocalSearchBox.vue | 926 | z-index | 1000": "none",
+   "off-scale | vitepress/src/client/theme-default/components/VPLocalSearchBox.vue | 625 | z-index | 100": "warning",
+   "off-scale | vitepress/src/client/theme-default/components/VPLocalSearchBox.vue | 844 | z-index | 1001": "warning",
+   "off-scale | vitepress/src/client/theme-default/components/VPLocalSearchBox.vue | 926 | z-index | 1000": "warning",
    "raw-color | vitepress/src/client/theme-default/components/VPLocalSearchBox.vue | 796 | background | rgba(128, 128, 128, 0.1)": "warning",
    "raw-color | vitepress/src/client/theme-default/components/VPLocalSearchBox.vue | 803 | border | rgba(128, 128, 128, 0.15)": "warning",
    "raw-color | vitepress/src/client/theme-default/components/VPLocalSearchBox.vue | 804 | box-shadow | rgba(0, 0, 0, 0.1)": "none",

@@ -10,7 +10,7 @@ import { ThemeResolver } from '../resolve.js';
 import { isDark, pickScheme } from '../scheme.js';
 import { themesIn } from '../themes.js';
 import { roleOfProperty, roleOfToken, stateOfToken, suits, type Role } from '../roles.js';
-import { commonPrefix, measure, SCALE_LABEL, Scales, scalesOf } from '../scales.js';
+import { commonPrefix, measure, SCALE_LABEL, Scales, scalesOf, scalesOfOwn } from '../scales.js';
 import type { StyleDeclaration, Styles } from '../styles.js';
 import type { Finding, OffplumbConfig, Report, ScaleName, Severity } from '../types.js';
 
@@ -19,10 +19,11 @@ export const PRIMITIVE_COLOR = 'primitive-color';
 export const OFF_SCALE = 'off-scale';
 export const WRONG_SCALE = 'wrong-scale';
 export const UNKNOWN_TOKEN = 'unknown-token';
+export const WRONG_ROLE = 'wrong-role';
 
 // Not `mask`, which only reads a color's alpha.
 const COLOR_PROPERTY =
-  /^(?:color|background(?:-color|-image)?|border(?:-\w+)*(?:-color)?|outline(?:-color)?|fill|stroke|box-shadow|text-shadow|filter|caret-color|accent-color|text-decoration(?:-color)?|text-emphasis-color|column-rule(?:-color)?|stop-color|flood-color|scrollbar-color)$/;
+  /^(?:color|-webkit-text-fill-color|-webkit-text-stroke(?:-color)?|background(?:-color|-image)?|border(?:-\w+)*(?:-color)?|outline(?:-color)?|fill|stroke|box-shadow|text-shadow|filter|caret-color|accent-color|text-decoration(?:-color)?|text-emphasis-color|column-rule(?:-color)?|stop-color|flood-color|scrollbar-color)$/;
 
 /** Where a translucent black or white is light and shadow, not a color of its own. */
 const OVERLAY = /^(?:box-shadow|text-shadow|filter|backdrop-filter|background-image|--.*(?:shadow|gradient|overlay|highlight).*)$/i;
@@ -47,8 +48,14 @@ const BLACK_OR_WHITE = /^(?:#0{3}|#0{6}|#f{3}|#f{6}|black|white)$/i;
 /** A rule that sets this many tokens again is a theme, whatever it's called. */
 const THEME_SIZE = 6;
 
+/** The browser's own colors, which know nothing of the system's themes. */
+const SYSTEM_COLOR =
+  /^(?:AccentColor(?:Text)?|ActiveText|Button(?:Border|Face|Text)|Canvas(?:Text)?|Field(?:Text)?|GrayText|Highlight(?:Text)?|LinkText|Mark(?:Text)?|SelectedItem(?:Text)?|VisitedText|-webkit-focus-ring-color)$/i;
+
+const EASING_WORD = /^ease(?:-in)?(?:-out)?$/i;
+
 const COLOR_CALL = /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)$/i;
-const KEYWORD_PARENT = /^(?:var|url|env|attr|calc|min|max|clamp|light-dark)$/i;
+const KEYWORD_PARENT = /^(?:var|url|env|attr|calc|min|max|clamp)$/i;
 
 /** Values that mean "none" or "a hairline" rather than a step on a scale. */
 const isTrivial = (scale: ScaleName, amount: number) => {
@@ -478,14 +485,14 @@ export function checkStyles(
       ? ` With ${pair.partner.property === 'color' ? 'the text' : 'the background'} ${pair.partner.value}, its contrast in ` +
         `${pair.lost.theme} is ${pair.lost.ratio.toFixed(2)}:1.`
       : '';
-    if (!setsToken && !namesTheme && !isOwnPalette(property) && !declaration.disabled && !isElsewhere(declaration) && !(follows && property.startsWith('--')) && (COLOR_PROPERTY.test(property) || property.startsWith('--'))) {
+    if (!setsToken && !namesTheme && !isOwnPalette(property) && !declaration.disabled && !isElsewhere(declaration) && !(follows && property.startsWith('--') && !(names.has(property) && !isThemed(declaration))) && (COLOR_PROPERTY.test(property) || property.startsWith('--'))) {
       const mixes = /color-mix\(/i.test(value);
       const isWheel = /gradient\(/i.test(value) && (value.match(PURE_HUES) ?? []).length >= 4;
-      const flagRaw = (written: string) => {
+      const flagRaw = (written: string, isFallback = false) => {
         // Every hue, for picking one; and a fade to or from black or white.
         if (isWheel) return;
         if (/gradient\([^;]*\btransparent\b/i.test(value) && BLACK_OR_WHITE.test(written)) return;
-        if (!isThemeableColor(written) && !NAMED_COLORS.has(written.toLowerCase())) return;
+        if (!isThemeableColor(written) && !NAMED_COLORS.has(written.toLowerCase()) && !SYSTEM_COLOR.test(written)) return;
         const role = roleOfProperty(property);
         // With one theme there is nothing to follow, but a copy is a copy.
         const themed = themes.length > 1 ? themedFor(written, role) : tokensFor(written, role);
@@ -501,7 +508,7 @@ export function checkStyles(
         // A tint, a shadow and the shades of a picture are written by hand too, and are more often meant.
         const isShaded = (alphaOf(written) ?? 1) < 1 || /gradient\(|color-mix\(/i.test(value) || OVERLAY.test(property);
         // A component's own variable may be where its colors are kept, and a theme's own rule has seen to itself.
-        const isKept = property.startsWith('--') || follows;
+        const isKept = isFallback || property.startsWith('--') || follows || /light-dark\(/i.test(value) || SYSTEM_COLOR.test(written);
         // A brand's, a chart's or a swatch's color isn't the system's, and `.text-black` is there to be black.
         const isFixed = [property, ...declaration.within].some((name) => FIXED.test(name)) || declaration.within.some((rule) => COLOR_CLASS.test(rule));
         const any = (isExact ? copied : themed.length ? themed : tokensFor(written, role)).slice(0, 3);
@@ -519,18 +526,23 @@ export function checkStyles(
           { suggestions: any, ...(!isUnreadable && isFixed && { maybe: true }) },
         );
       };
-      const walk = (nodes: Node[]) => {
+      const walk = (nodes: Node[], isFallback = false) => {
         for (const node of nodes) {
           if (node.type === 'function') {
             if (COLOR_CALL.test(node.value)) {
               const hasReference = valueParser.stringify(node.nodes).includes('var(');
-              if (!hasReference) flagRaw(valueParser.stringify(node));
-            } else if (!KEYWORD_PARENT.test(node.value)) walk(node.nodes);
+              if (!hasReference) flagRaw(valueParser.stringify(node), isFallback);
+            } else if (node.value.toLowerCase() === 'var') {
+              // With nothing there to use, what's in its place is what's used.
+              const name = node.nodes.find((part) => part.type === 'word')?.value;
+              const comma = node.nodes.findIndex((part) => part.type === 'div');
+              if (name && comma !== -1 && !known(name)) walk(node.nodes.slice(comma + 1), true);
+            } else if (!KEYWORD_PARENT.test(node.value)) walk(node.nodes, isFallback);
           } else if (node.type === 'word') {
-            if (node.value.startsWith('#')) flagRaw(node.value);
+            if (node.value.startsWith('#')) flagRaw(node.value, isFallback);
             // A bare word in a custom property could be anything, so only a whole value counts.
-            else if (NAMED_COLORS.has(node.value.toLowerCase())) {
-              if (!property.startsWith('--') || value === node.value) flagRaw(node.value);
+            else if (NAMED_COLORS.has(node.value.toLowerCase()) || SYSTEM_COLOR.test(node.value)) {
+              if (!property.startsWith('--') || value === node.value) flagRaw(node.value, isFallback);
             }
           }
         }
@@ -612,9 +624,37 @@ export function checkStyles(
       }
     }
 
+    // --- wrong-role
+    const isFill = /^background(?:-color)?$/.test(property);
+    if ((isFill || property === 'color') && !declaration.disabled && !isElsewhere(declaration) && parsed.nodes.length === 1 && references.length === 1) {
+      const { name } = references[0]!;
+      const own = names.has(name) && moves(name) && !stateOfToken(name) ? roleOfToken(name) : undefined;
+      // A line is drawn with a background, and so is what's filled with the text's color on purpose.
+      const isLine = declaration.siblings.some(({ property: of, value: size }) => /^(?:min-|max-)?(?:height|width|block-size|inline-size)$/.test(of) && (measure(size)?.amount ?? 99) <= 4) || /(?:^|[.\s_-])(?:separator|divider|rule|line|border|track|thumb|caret|arrow|indicator|bar|dot|knob|handle)(?![a-z])/i.test(declaration.within.join(' '));
+      const other = declaration.siblings.find(({ property: of }) => (isFill ? of === 'color' : /^background(?:-color)?$/.test(of)))?.value.match(/var\(\s*(--[\w-]+)/)?.[1];
+      const isInverted = !!other && roleOfToken(other) === (isFill ? 'background' : 'text');
+      const wanted: Role = isFill ? 'background' : 'text';
+      const value = own && own !== wanted ? JSON.stringify(valuesOf(name)) : '';
+      const base0 = own && own !== wanted ? resolver.resolve(name, base).value : '';
+      const same = base0 ? tokensFor(base0, wanted).filter((token) => token !== name && roleOfToken(token) === wanted && moves(token)).sort((a, b) => Number(JSON.stringify(valuesOf(b)) === value) - Number(JSON.stringify(valuesOf(a)) === value)).slice(0, 3) : [];
+      // With no token of the right kind at that color, it may be the one there is.
+      if (same.length && !isLine && !isInverted) {
+        report(
+          WRONG_ROLE,
+          'warning',
+          `var(${name})`,
+          `${property} uses ${name}, which is a ${own} token. It's the right color today, until ${own === 'text' ? 'text' : `${own}s`} change. Did you mean ${either(same)}?`,
+          { suggestions: same, values: valuesOf(name), chain: [name] },
+          name,
+        );
+      }
+    }
+
     // --- off-scale, and wrong-scale
-    const expected = scalesOf(property).filter((scale) => scales.isScale(scale));
-    const isOnScale = scalesOf(property).length > 0 && references.some(({ name, whole }) => whole && aliasesFrom(name).some((step) => scales.of(step).length));
+    const ownScales = setsToken || names.has(property) ? [] : scalesOfOwn(property);
+    const onto = [...scalesOf(property), ...(property.startsWith('--') ? ownScales : [])];
+    const expected = onto.filter((scale) => scales.isScale(scale));
+    const isOnScale = onto.length > 0 && references.some(({ name, whole }) => whole && aliasesFrom(name).some((step) => scales.of(step).length));
     if ((expected.length || isOnScale) && !declaration.disabled && !context.some((rule) => /prefers-reduced-motion/.test(rule))) {
       for (const { name, whole } of references) {
         // Part of a sum is there for its size: half a radius is how far text clears a corner.
@@ -623,7 +663,9 @@ export function checkStyles(
         const on = unique(chain.flatMap((step) => scales.of(step)));
         if (on.length === 0) continue;
         checked = true;
-        if (on.some((scale) => scalesOf(property).includes(scale))) continue;
+        if (on.some((scale) => onto.includes(scale))) continue;
+        // What a component calls its own may be for more than its name says.
+        if (property.startsWith('--') && expected.flatMap((scale) => scales.matching(scale, resolver.resolve(name, base).value)).length === 0) continue;
         // A box-shadow is made of lengths, so a token of another scale belongs inside one.
         if (property === 'box-shadow') continue;
         const { value: resolved } = resolver.resolve(name, base);
@@ -640,13 +682,24 @@ export function checkStyles(
               ? `The ${SCALE_LABEL[expected[0]!]} token with the same value is ${either(same)}.`
               : expected.length
                 ? `Use a ${either(expected.map((scale) => SCALE_LABEL[scale]))} token.`
-                : `There are no ${either(scalesOf(property).map((scale) => SCALE_LABEL[scale]))} tokens to use.`),
+                : `There are no ${either(onto.map((scale) => SCALE_LABEL[scale]))} tokens to use.`),
           { suggestions: same, chain, ...(expected.length === 0 && { maybe: true }) },
           name,
         );
       }
 
-      for (const node of parsed.nodes) checkLiteral(node, expected);
+      for (const node of parsed.nodes) {
+        checkLiteral(node, expected);
+        if (node.type !== 'function') continue;
+        if (node.value.toLowerCase() === 'var') {
+          const name = node.nodes.find((part) => part.type === 'word')?.value;
+          const comma = node.nodes.findIndex((part) => part.type === 'div');
+          if (name && comma !== -1 && !known(name)) for (const part of node.nodes.slice(comma + 1)) checkLiteral(part, expected, true);
+        // A fluid space goes between sizes of its own. Beside a token, it's a size in place of the token.
+        } else if (/^(?:clamp|min|max)$/i.test(node.value) && (property === 'font-size' || valueParser.stringify(node.nodes).includes('var('))) {
+          for (const part of node.nodes) checkLiteral(part, expected, true);
+        }
+      }
 
       if (expected.includes('shadow') && references.length === 0 && value !== 'none') {
         const same = scales.matching('shadow', value).map((token) => token.name);
@@ -664,10 +717,16 @@ export function checkStyles(
       }
     }
 
-    function checkLiteral(node: Node, on: ScaleName[]) {
+    /** `isInside` when it's a fallback, or a limit on a size that's worked out. */
+    function checkLiteral(node: Node, on: ScaleName[], isInside = false) {
       if (node.type !== 'word' && !(node.type === 'function' && node.value === 'cubic-bezier')) return;
       const written = valueParser.stringify(node);
-      const size = measure(written, rem);
+      if (on.includes('easing') && node.type === 'word' && EASING_WORD.test(written)) {
+        report(OFF_SCALE, 'warning', written, `${property} uses ${written}, the browser's own curve. The easing tokens are ${either(scales.on('easing').slice(0, 3).map(({ name }) => name))}.`);
+        return;
+      }
+      // Words for a number.
+      const size = measure(property === 'font-weight' && /^bold$/i.test(written) ? '700' : written, rem);
       const fits = on.filter((scale) =>
         scale === 'easing' ? node.type === 'function' : size && size.kind === KIND[scale],
       );
@@ -680,7 +739,7 @@ export function checkStyles(
       checked = true;
 
       // An endless animation's pace is its own, not a step on the scale for transitions.
-      if (first === 'duration' && property.startsWith('animation') && (/\binfinite\b/.test(value) || !scales.matching(first, written).length)) return;
+      if (first === 'duration' && property.startsWith('animation') && /\binfinite\b/.test(value)) return;
       // A nudge to line something up, by however much it takes.
       if (written.startsWith('-')) return;
       const labels = either(fits.map((scale) => SCALE_LABEL[scale]));
@@ -699,7 +758,7 @@ export function checkStyles(
         if (first === 'fontSize' && !same.some((name) => scales.of(name).includes('fontSize')) && !isForIcons) return;
         report(
           OFF_SCALE,
-          'error',
+          isInside || property.startsWith('--') ? 'warning' : 'error',
           written,
           `${property} has ${written} written in, which is the value of ${either(same)}. ` +
             `It won't move when the token does. Use ${either(same)}${pick}.` +
@@ -711,10 +770,10 @@ export function checkStyles(
         );
         return;
       }
-      // A pace or a layer of its own is a choice.
+      // A curve that's drawn for one thing is a choice.
       const near = first === 'zIndex' ? undefined : scales.almost(first, written);
       if (!near || !forThis(near.name)) {
-        if (first === 'zIndex' || first === 'duration' || first === 'easing') return;
+        if (first === 'easing') return;
         const nearest = scales.nearest(first, written);
         report(
           OFF_SCALE,

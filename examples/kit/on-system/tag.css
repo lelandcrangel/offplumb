@@ -1,0 +1,32 @@
+.tag {
+  align-items: center;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--text-default);
+  display: inline-flex;
+  font-size: var(--font-size-sm);
+  gap: var(--space-1);
+  line-height: var(--line-height-tight);
+  padding: var(--space-1) var(--space-2);
+}
+
+.tag-remove {
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+  font: inherit;
+  padding: 0 var(--space-1);
+}
+
+.tag-remove:hover {
+  background: var(--surface-hover);
+  color: var(--text-default);
+}
+
+.tag-remove:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}

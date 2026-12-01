@@ -1,0 +1,44 @@
+/* Holds badges. */
+.tabs {
+  border-bottom: 1px solid var(--border-default);
+  display: flex;
+  gap: var(--space-1);
+}
+
+.tab {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  gap: var(--space-2);
+  margin-bottom: -1px;
+  padding: var(--space-3) var(--space-4);
+  transition: color var(--duration-fast) var(--easing-standard);
+}
+
+.tab:hover {
+  color: var(--text-default);
+}
+
+.tab[aria-selected='true'] {
+  border-bottom-color: var(--text-link);
+  color: var(--text-link);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+
+.tab-panel {
+  color: var(--text-default);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-normal);
+  padding: var(--space-4) 0;
+}

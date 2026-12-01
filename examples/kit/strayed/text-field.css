@@ -1,0 +1,79 @@
+.field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.field-label {
+  color: var(--text-default);
+  font-size: var(--font-size-sm);
+  font-weight: 550;
+}
+
+.field-label-required::after {
+  color: crimson;
+  content: ' *';
+}
+
+.field-input {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  caret-color: #2563eb;
+  color: var(--text-default);
+  font-family: inherit;
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-normal);
+  padding: max(10px, var(--space-2)) var(--space-3);
+  width: 100%;
+}
+
+textarea.field-input {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.field-input-code {
+  max-width: 8ch;
+}
+
+.field-input::placeholder {
+  color: rgb(from var(--text-default) r g b / 0.5);
+}
+
+.field-input:-webkit-autofill {
+  box-shadow: 0 0 0 1000px var(--white) inset;
+}
+
+.field-input:focus-visible {
+  border-color: var(--border-focus);
+  outline: 2px solid var(--border-focus);
+  outline-offset: -1px;
+}
+
+.field-input:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.field-input[aria-invalid='true'] {
+  border-color: var(--danger-border);
+}
+
+.field-help {
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+  margin: 0;
+}
+
+.field-error {
+  color: var(--text-default);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  margin: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  .field-input {
+    background: #1e293b;
+  }
+}

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The kit</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <script>
+      // ?strayed shows the other version, and ?dark the other theme.
+      const query = new URLSearchParams(location.search);
+      if (query.has('dark')) document.documentElement.dataset.theme = 'dark';
+      for (const name of ['badge', 'tag', 'button', 'text-field', 'checkbox', 'alert', 'card', 'modal', 'tabs', 'menu']) {
+        document.write(`<link rel="stylesheet" href="${query.has('strayed') ? 'strayed' : 'on-system'}/${name}.css" />`);
+      }
+    </script>
+    <style>
+      *, ::before, ::after { box-sizing: border-box; }
+      body { align-items: start; background: var(--surface-page); color: var(--text-default); display: grid; font-family: system-ui, sans-serif; gap: var(--space-8); grid-template-columns: repeat(2, minmax(0, 420px)); justify-content: center; margin: 0; padding: var(--space-8); }
+      .stage { min-height: 360px; position: relative; transform: translateZ(0); }
+      .row { align-items: center; display: flex; flex-wrap: wrap; gap: var(--space-3); }
+      @media (max-width: 760px) { body { grid-template-columns: minmax(0, 1fr); } }
+    </style>
+  </head>
+  <body>
+    <div class="row"><span class="badge">Trial</span><span class="badge badge-info">New</span><span class="badge badge-success">Paid</span><span class="badge badge-danger">Overdue</span></div>
+    <div class="row"><span class="tag">Photos <button class="tag-remove" aria-label="Remove Photos">×</button></span><span class="tag">Videos</span></div>
+    <div class="row"><button class="button">Add space</button><button class="button button-secondary">Manage files</button><button class="button button-small">Small</button><button class="button" disabled>Off</button></div>
+    <label class="field"><span class="field-label">Name</span><input class="field-input" placeholder="Holiday 2026" /><span class="field-help">Anyone with the link can see it.</span></label>
+    <div>
+      <label class="checkbox"><input class="checkbox-box" type="checkbox" checked /> Back up every night</label>
+      <label class="checkbox"><input class="checkbox-box" type="checkbox" /> Tell me when it’s done</label>
+    </div>
+    <label class="field"><span class="field-label">Email</span><input class="field-input" aria-invalid="true" value="nobody@" /><span class="field-error">That isn’t an email address.</span></label>
+    <div class="alert"><span class="badge">New</span><div><p class="alert-title">Nearly full</p><p class="alert-text">62 of 100 GB used.</p></div><button class="button button-small">Add space</button></div>
+    <div class="alert alert-danger"><span class="badge">Failed</span><div><p class="alert-title">Backup didn’t finish</p><p class="alert-text">It ran out of space.</p></div><button class="button button-small">Try again</button></div>
+    <div class="card"><div class="card-header"><h2 class="card-title">Storage</h2><span class="badge">Trial</span></div><p class="card-text">Photos, videos and backups, in one place.</p><div class="card-tags"><span class="tag">Photos</span><span class="tag">Videos</span></div><div class="card-footer"><button class="button button-secondary">Manage</button><button class="button">Add space</button></div></div>
+    <div class="stage"><div class="modal-backdrop"></div><div class="modal" style="width: 380px"><h2 class="modal-title">Share a folder</h2><button class="modal-close" aria-label="Close">×</button><label class="field"><span class="field-label">Name</span><input class="field-input" value="Holiday 2026" /></label><label class="checkbox"><input class="checkbox-box" type="checkbox" checked /> Let people add to it</label><div class="modal-actions"><button class="button button-secondary">Cancel</button><button class="button">Share</button></div></div></div>
+    <div><div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="true">Files <span class="badge">12</span></button><button class="tab" role="tab">Shared</button><button class="tab" role="tab">Trash</button></div><div class="tab-panel">Twelve files, newest first.</div></div>
+    <ul class="menu"><li class="menu-item" aria-current="true">Rename</li><li class="menu-item">Share <span class="badge badge-info">New</span></li><li class="menu-separator"></li><li class="menu-item menu-item-danger">Delete</li></ul>
+  </body>
+</html>

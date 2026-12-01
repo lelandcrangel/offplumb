@@ -1,0 +1,36 @@
+/* Holds a badge and a button. */
+.alert {
+  align-items: start;
+  background: var(--info-background);
+  border: 1px solid var(--info-border);
+  border-radius: var(--radius-md);
+  color: var(--info-text);
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: auto 1fr auto;
+  padding: var(--space-4);
+}
+
+.alert-danger {
+  background: var(--danger-background);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+
+.alert-title {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  margin: 0;
+}
+
+.alert-text {
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  margin: var(--space-1) 0 0;
+}
+
+.alert .badge {
+  background: var(--surface-raised);
+  color: var(--text-default);
+}

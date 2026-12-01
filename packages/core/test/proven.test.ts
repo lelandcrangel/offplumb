@@ -248,3 +248,33 @@ describe('a name nothing declares', () => {
     expect(found({ 'tokens.css': tokens, 'src/a.css': css, ...script })).toEqual([]);
   });
 });
+
+describe('where strays hide', () => {
+  const tokens = `${TOKENS} :root { --duration-fast: 120ms; --duration-slow: 240ms; --easing-standard: cubic-bezier(0.2, 0, 0, 1); --z-menu: 100; --z-modal: 200; --font-weight-regular: 400; --font-weight-semibold: 600;
+    --border-line: #cbd5e1; --surface-hover: #cbd5e1 } [data-theme='dark'] { --border-line: #475569; --surface-hover: #475569 }`;
+  it.each([
+    ['in place of a name nothing has', '.a { gap: var(--a-gap, 8px) }', 'warning off-scale 8px'],
+    ['as a color in place of one', '.a { color: var(--a-color, #123456) }', 'warning raw-color #123456'],
+    ["in a component's own size", '.a { --a-padding: 22px }', 'warning off-scale 22px'],
+    ["as the browser's own color", '.a { background: Canvas }', 'warning raw-color Canvas'],
+    ['as text painted over its color', '.a { -webkit-text-fill-color: #475569 }', 'error raw-color #475569'],
+    ["as a theme of the component's own", '.a { color: light-dark(#111, #eee) }', 'warning raw-color #111'],
+    ['as a curve with a name', '.a { transition: color var(--duration-fast) ease-out }', 'warning off-scale ease-out'],
+    ['as a pace no token has', '.a { animation: in 200ms }', 'warning off-scale 200ms'],
+    ['as a layer', '.a { z-index: 9999 }', 'warning off-scale 9999'],
+    ['in the limits of a fluid size', '.a { font-size: clamp(13px, 2vw, 16px) }', 'warning off-scale 13px'],
+    ['as a weight with a name', '.a { font-weight: bold }', 'warning off-scale bold'],
+    ["as the system's own curve, written another way", '.a { transition: color var(--duration-fast) cubic-bezier(.2, 0, 0, 1) }', 'error off-scale cubic-bezier(.2, 0, 0, 1)'],
+    ['as a token set again in a component', '.a { --surface: #ffffff }', 'warning raw-color #ffffff'],
+    ['beside a token, in the limits of a size', '.a { padding: max(10px, var(--space-2)) }', 'warning off-scale 10px'],
+    ["as a token that's for something else", '.a { background: var(--border-line) }', 'warning wrong-role var(--border-line)'],
+  ])('%s', (_, css, finding) => expect(found({ 'tokens.css': tokens, 'src/a.css': css })).toContain(finding));
+
+  it.each([
+    ['the fallback of a token that is there', '.a { color: var(--text, #123456) }'],
+    ['an endless animation', '.a { animation: spin 900ms linear infinite }'],
+    ['a line drawn with a background', '.a { background: var(--border-line); height: 1px } .a-separator { background: var(--border-line) }'],
+    ['colors the browser picks, when it does', '@media (forced-colors: active) { .a { border-color: Highlight } }'],
+    ['an alias of the right token', '.a { --a-padding: var(--space-2) }'],
+  ])('but not as %s', (_, css) => expect(found({ 'tokens.css': tokens, 'src/a.css': css })).toEqual([]));
+});

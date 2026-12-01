@@ -1,0 +1,37 @@
+.badge {
+  align-items: center;
+  background: var(--surface-sunken);
+  border-radius: 999px;
+  color: var(--neutral-text);
+  display: inline-flex;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 15px;
+  max-width: 24ch;
+  padding: 2px var(--space-2);
+}
+
+.badge-dot::before {
+  background: currentColor;
+  border-radius: var(--radius-full);
+  content: '';
+  flex: none;
+  height: 6px;
+  margin-inline-end: var(--space-1);
+  width: 6px;
+}
+
+.badge-info {
+  background: #dbeafe80;
+  color: var(--info-text);
+}
+
+.badge-success {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.badge-danger {
+  background: var(--danger-background);
+  color: var(--danger-text);
+}

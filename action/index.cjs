@@ -8217,6 +8217,17 @@ var PROPERTIES = [
 function scalesOf(property) {
   return PROPERTIES.find(([pattern]) => pattern.test(property))?.[1] ?? [];
 }
+var OWN = [
+  [/-(?:padding|margin|gap)(?:-(?:x|y|block|inline|top|right|bottom|left|start|end))*$/, ["space"]],
+  [/-(?:border-)?radius$/, ["radius"]],
+  [/-font-size$/, ["fontSize"]],
+  [/-font-weight$/, ["fontWeight"]],
+  [/-line-height$/, ["lineHeight"]],
+  [/-z-index$/, ["zIndex"]]
+];
+function scalesOfOwn(name) {
+  return OWN.find(([pattern]) => pattern.test(kebab2(name)))?.[1] ?? [];
+}
 function commonPrefix(names) {
   const counts = /* @__PURE__ */ new Map();
   for (const name of names) {
@@ -8251,7 +8262,7 @@ function measure(value, rem = 16) {
       return { kind: "number", amount };
   }
 }
-var plain2 = (value) => value.toLowerCase().replace(/\s+/g, " ").replace(/\s*,\s*/g, ",").trim();
+var plain2 = (value) => value.toLowerCase().replace(/\s+/g, " ").replace(/\s*,\s*/g, ",").replace(/\(\s+|\s+\)/g, (edge) => edge.trim()).replace(/(^|[^\d.])0+(?=\.\d)/g, "$1").trim();
 var Scales = class {
   configured;
   rem;
@@ -8330,7 +8341,8 @@ var PRIMITIVE_COLOR = "primitive-color";
 var OFF_SCALE = "off-scale";
 var WRONG_SCALE = "wrong-scale";
 var UNKNOWN_TOKEN = "unknown-token";
-var COLOR_PROPERTY = /^(?:color|background(?:-color|-image)?|border(?:-\w+)*(?:-color)?|outline(?:-color)?|fill|stroke|box-shadow|text-shadow|filter|caret-color|accent-color|text-decoration(?:-color)?|text-emphasis-color|column-rule(?:-color)?|stop-color|flood-color|scrollbar-color)$/;
+var WRONG_ROLE = "wrong-role";
+var COLOR_PROPERTY = /^(?:color|-webkit-text-fill-color|-webkit-text-stroke(?:-color)?|background(?:-color|-image)?|border(?:-\w+)*(?:-color)?|outline(?:-color)?|fill|stroke|box-shadow|text-shadow|filter|caret-color|accent-color|text-decoration(?:-color)?|text-emphasis-color|column-rule(?:-color)?|stop-color|flood-color|scrollbar-color)$/;
 var OVERLAY = /^(?:box-shadow|text-shadow|filter|backdrop-filter|background-image|--.*(?:shadow|gradient|overlay|highlight).*)$/i;
 var PURE_HUES = /#(?:f00|ff0|0f0|0ff|00f|f0f|ff0000|ffff00|00ff00|00ffff|0000ff|ff00ff)\b|\b(?:red|yellow|lime|cyan|aqua|blue|magenta|fuchsia)\b|rgb\(\s*(?:255|0)[\s,]+(?:255|0)[\s,]+(?:255|0)\s*\)/gi;
 var PURE = new RegExp(`^(?:${PURE_HUES.source.replaceAll("\\b", "")})$`, "i");
@@ -8339,8 +8351,10 @@ var FIXED = /(?:^|[.\s-])(?:charts?|brands?|logo|avatar|swatch|mockup|rainbow)(?
 var COLOR_CLASS = /[.-](?:black|white|gr[ea]y|dark|light)(?:-\w+)?(?![\w-])/i;
 var BLACK_OR_WHITE = /^(?:#0{3}|#0{6}|#f{3}|#f{6}|black|white)$/i;
 var THEME_SIZE = 6;
+var SYSTEM_COLOR = /^(?:AccentColor(?:Text)?|ActiveText|Button(?:Border|Face|Text)|Canvas(?:Text)?|Field(?:Text)?|GrayText|Highlight(?:Text)?|LinkText|Mark(?:Text)?|SelectedItem(?:Text)?|VisitedText|-webkit-focus-ring-color)$/i;
+var EASING_WORD = /^ease(?:-in)?(?:-out)?$/i;
 var COLOR_CALL = /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)$/i;
-var KEYWORD_PARENT = /^(?:var|url|env|attr|calc|min|max|clamp|light-dark)$/i;
+var KEYWORD_PARENT = /^(?:var|url|env|attr|calc|min|max|clamp)$/i;
 var isTrivial = (scale, amount) => {
   if (amount === 0)
     return true;
@@ -8678,15 +8692,15 @@ function checkStyles(styles, layers, config, project) {
     const follows = isElsewhere(declaration) || isThemed(declaration) || isHandled(declaration);
     const pair = themes.length > 1 && !follows ? contrasts(declaration) : void 0;
     const isUnreadable = pair?.lost ? ` With ${pair.partner.property === "color" ? "the text" : "the background"} ${pair.partner.value}, its contrast in ${pair.lost.theme} is ${pair.lost.ratio.toFixed(2)}:1.` : "";
-    if (!setsToken && !namesTheme && !isOwnPalette(property) && !declaration.disabled && !isElsewhere(declaration) && !(follows && property.startsWith("--")) && (COLOR_PROPERTY.test(property) || property.startsWith("--"))) {
+    if (!setsToken && !namesTheme && !isOwnPalette(property) && !declaration.disabled && !isElsewhere(declaration) && !(follows && property.startsWith("--") && !(names.has(property) && !isThemed(declaration))) && (COLOR_PROPERTY.test(property) || property.startsWith("--"))) {
       const mixes = /color-mix\(/i.test(value);
       const isWheel = /gradient\(/i.test(value) && (value.match(PURE_HUES) ?? []).length >= 4;
-      const flagRaw = (written) => {
+      const flagRaw = (written, isFallback = false) => {
         if (isWheel)
           return;
         if (/gradient\([^;]*\btransparent\b/i.test(value) && BLACK_OR_WHITE.test(written))
           return;
-        if (!isThemeableColor(written) && !NAMED_COLORS.has(written.toLowerCase()))
+        if (!isThemeableColor(written) && !NAMED_COLORS.has(written.toLowerCase()) && !SYSTEM_COLOR.test(written))
           return;
         const role = roleOfProperty(property);
         const themed = themes.length > 1 ? themedFor(written, role) : tokensFor(written, role);
@@ -8698,26 +8712,31 @@ function checkStyles(styles, layers, config, project) {
           return;
         const why = isUnreadable || isExact ? "" : evidence(declaration, written, role).trimEnd();
         const isShaded = (alphaOf(written) ?? 1) < 1 || /gradient\(|color-mix\(/i.test(value) || OVERLAY.test(property);
-        const isKept = property.startsWith("--") || follows;
+        const isKept = isFallback || property.startsWith("--") || follows || /light-dark\(/i.test(value) || SYSTEM_COLOR.test(written);
         const isFixed = [property, ...declaration.within].some((name) => FIXED.test(name)) || declaration.within.some((rule2) => COLOR_CLASS.test(rule2));
         const any = (isExact ? copied : themed.length ? themed : tokensFor(written, role)).slice(0, 3);
         report(RAW_COLOR, isUnreadable || !isShaded && !isKept && !isFixed ? "error" : "warning", written, `${property} has the color ${written} written in, so it can't follow the theme or a change to the palette.${isUnreadable}${why} ` + (any.length ? `The same color is ${either(any)}.` : colored(written).length ? `No ${role ? `${role} ` : ""}token that follows the theme has this color.${misfit(written, role)}` : `No token has this color.`), { suggestions: any, ...!isUnreadable && isFixed && { maybe: true } });
       };
-      const walk = (nodes) => {
+      const walk = (nodes, isFallback = false) => {
         for (const node of nodes) {
           if (node.type === "function") {
             if (COLOR_CALL.test(node.value)) {
               const hasReference = import_postcss_value_parser2.default.stringify(node.nodes).includes("var(");
               if (!hasReference)
-                flagRaw(import_postcss_value_parser2.default.stringify(node));
+                flagRaw(import_postcss_value_parser2.default.stringify(node), isFallback);
+            } else if (node.value.toLowerCase() === "var") {
+              const name = node.nodes.find((part) => part.type === "word")?.value;
+              const comma = node.nodes.findIndex((part) => part.type === "div");
+              if (name && comma !== -1 && !known(name))
+                walk(node.nodes.slice(comma + 1), true);
             } else if (!KEYWORD_PARENT.test(node.value))
-              walk(node.nodes);
+              walk(node.nodes, isFallback);
           } else if (node.type === "word") {
             if (node.value.startsWith("#"))
-              flagRaw(node.value);
-            else if (NAMED_COLORS.has(node.value.toLowerCase())) {
+              flagRaw(node.value, isFallback);
+            else if (NAMED_COLORS.has(node.value.toLowerCase()) || SYSTEM_COLOR.test(node.value)) {
               if (!property.startsWith("--") || value === node.value)
-                flagRaw(node.value);
+                flagRaw(node.value, isFallback);
             }
           }
         }
@@ -8771,8 +8790,25 @@ function checkStyles(styles, layers, config, project) {
         }
       }
     }
-    const expected = scalesOf(property).filter((scale) => scales.isScale(scale));
-    const isOnScale = scalesOf(property).length > 0 && references.some(({ name, whole }) => whole && aliasesFrom(name).some((step) => scales.of(step).length));
+    const isFill = /^background(?:-color)?$/.test(property);
+    if ((isFill || property === "color") && !declaration.disabled && !isElsewhere(declaration) && parsed.nodes.length === 1 && references.length === 1) {
+      const { name } = references[0];
+      const own2 = names.has(name) && moves(name) && !stateOfToken(name) ? roleOfToken(name) : void 0;
+      const isLine = declaration.siblings.some(({ property: of, value: size }) => /^(?:min-|max-)?(?:height|width|block-size|inline-size)$/.test(of) && (measure(size)?.amount ?? 99) <= 4) || /(?:^|[.\s_-])(?:separator|divider|rule|line|border|track|thumb|caret|arrow|indicator|bar|dot|knob|handle)(?![a-z])/i.test(declaration.within.join(" "));
+      const other = declaration.siblings.find(({ property: of }) => isFill ? of === "color" : /^background(?:-color)?$/.test(of))?.value.match(/var\(\s*(--[\w-]+)/)?.[1];
+      const isInverted = !!other && roleOfToken(other) === (isFill ? "background" : "text");
+      const wanted = isFill ? "background" : "text";
+      const value2 = own2 && own2 !== wanted ? JSON.stringify(valuesOf(name)) : "";
+      const base0 = own2 && own2 !== wanted ? resolver.resolve(name, base).value : "";
+      const same = base0 ? tokensFor(base0, wanted).filter((token) => token !== name && roleOfToken(token) === wanted && moves(token)).sort((a, b) => Number(JSON.stringify(valuesOf(b)) === value2) - Number(JSON.stringify(valuesOf(a)) === value2)).slice(0, 3) : [];
+      if (same.length && !isLine && !isInverted) {
+        report(WRONG_ROLE, "warning", `var(${name})`, `${property} uses ${name}, which is a ${own2} token. It's the right color today, until ${own2 === "text" ? "text" : `${own2}s`} change. Did you mean ${either(same)}?`, { suggestions: same, values: valuesOf(name), chain: [name] }, name);
+      }
+    }
+    const ownScales = setsToken || names.has(property) ? [] : scalesOfOwn(property);
+    const onto = [...scalesOf(property), ...property.startsWith("--") ? ownScales : []];
+    const expected = onto.filter((scale) => scales.isScale(scale));
+    const isOnScale = onto.length > 0 && references.some(({ name, whole }) => whole && aliasesFrom(name).some((step) => scales.of(step).length));
     if ((expected.length || isOnScale) && !declaration.disabled && !context.some((rule2) => /prefers-reduced-motion/.test(rule2))) {
       for (const { name, whole } of references) {
         if (!whole)
@@ -8782,7 +8818,9 @@ function checkStyles(styles, layers, config, project) {
         if (on.length === 0)
           continue;
         checked = true;
-        if (on.some((scale) => scalesOf(property).includes(scale)))
+        if (on.some((scale) => onto.includes(scale)))
+          continue;
+        if (property.startsWith("--") && expected.flatMap((scale) => scales.matching(scale, resolver.resolve(name, base).value)).length === 0)
           continue;
         if (property === "box-shadow")
           continue;
@@ -8793,13 +8831,26 @@ function checkStyles(styles, layers, config, project) {
           // With no token of the right kind to use, it may be the size of the other thing that's meant.
           same.length ? "error" : "warning",
           `var(${name})`,
-          `${property} uses ${name}, which is a ${either(on.map((scale) => SCALE_LABEL[scale]))} token` + (chain.length > 1 ? ` (${chain.join(" → ")})` : "") + `. The value may look right today, but changing that scale would change this too. ` + (same.length ? `The ${SCALE_LABEL[expected[0]]} token with the same value is ${either(same)}.` : expected.length ? `Use a ${either(expected.map((scale) => SCALE_LABEL[scale]))} token.` : `There are no ${either(scalesOf(property).map((scale) => SCALE_LABEL[scale]))} tokens to use.`),
+          `${property} uses ${name}, which is a ${either(on.map((scale) => SCALE_LABEL[scale]))} token` + (chain.length > 1 ? ` (${chain.join(" → ")})` : "") + `. The value may look right today, but changing that scale would change this too. ` + (same.length ? `The ${SCALE_LABEL[expected[0]]} token with the same value is ${either(same)}.` : expected.length ? `Use a ${either(expected.map((scale) => SCALE_LABEL[scale]))} token.` : `There are no ${either(onto.map((scale) => SCALE_LABEL[scale]))} tokens to use.`),
           { suggestions: same, chain, ...expected.length === 0 && { maybe: true } },
           name
         );
       }
-      for (const node of parsed.nodes)
+      for (const node of parsed.nodes) {
         checkLiteral(node, expected);
+        if (node.type !== "function")
+          continue;
+        if (node.value.toLowerCase() === "var") {
+          const name = node.nodes.find((part) => part.type === "word")?.value;
+          const comma = node.nodes.findIndex((part) => part.type === "div");
+          if (name && comma !== -1 && !known(name))
+            for (const part of node.nodes.slice(comma + 1))
+              checkLiteral(part, expected, true);
+        } else if (/^(?:clamp|min|max)$/i.test(node.value) && (property === "font-size" || import_postcss_value_parser2.default.stringify(node.nodes).includes("var("))) {
+          for (const part of node.nodes)
+            checkLiteral(part, expected, true);
+        }
+      }
       if (expected.includes("shadow") && references.length === 0 && value !== "none") {
         const same = scales.matching("shadow", value).map((token) => token.name);
         if (same.length) {
@@ -8809,11 +8860,15 @@ function checkStyles(styles, layers, config, project) {
         }
       }
     }
-    function checkLiteral(node, on) {
+    function checkLiteral(node, on, isInside = false) {
       if (node.type !== "word" && !(node.type === "function" && node.value === "cubic-bezier"))
         return;
       const written = import_postcss_value_parser2.default.stringify(node);
-      const size = measure(written, rem);
+      if (on.includes("easing") && node.type === "word" && EASING_WORD.test(written)) {
+        report(OFF_SCALE, "warning", written, `${property} uses ${written}, the browser's own curve. The easing tokens are ${either(scales.on("easing").slice(0, 3).map(({ name }) => name))}.`);
+        return;
+      }
+      const size = measure(property === "font-weight" && /^bold$/i.test(written) ? "700" : written, rem);
       const fits = on.filter((scale) => scale === "easing" ? node.type === "function" : size && size.kind === KIND[scale]);
       const [first] = fits;
       if (property === "font-size" && declaration.selectors.some((selector) => /^(?::root|html)$/.test(selector.trim())))
@@ -8823,7 +8878,7 @@ function checkStyles(styles, layers, config, project) {
       if (!first || size && isTrivial(first, size.amount))
         return;
       checked = true;
-      if (first === "duration" && property.startsWith("animation") && (/\binfinite\b/.test(value) || !scales.matching(first, written).length))
+      if (first === "duration" && property.startsWith("animation") && /\binfinite\b/.test(value))
         return;
       if (written.startsWith("-"))
         return;
@@ -8839,12 +8894,12 @@ function checkStyles(styles, layers, config, project) {
         const isHabit = isUsual(habit, MOSTLY) && isUsual(habitsIn.get(`${file} ${first}`) ?? NONE);
         if (first === "fontSize" && !same.some((name) => scales.of(name).includes("fontSize")) && !isForIcons)
           return;
-        report(OFF_SCALE, "error", written, `${property} has ${written} written in, which is the value of ${either(same)}. It won't move when the token does. Use ${either(same)}${pick}.` + (isHabit ? "" : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written in like this, so it's one decision to make rather than a slip.`), { suggestions: same, ...!isHabit && { cause: `${OFF_SCALE} ${first}` } });
+        report(OFF_SCALE, isInside || property.startsWith("--") ? "warning" : "error", written, `${property} has ${written} written in, which is the value of ${either(same)}. It won't move when the token does. Use ${either(same)}${pick}.` + (isHabit ? "" : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written in like this, so it's one decision to make rather than a slip.`), { suggestions: same, ...!isHabit && { cause: `${OFF_SCALE} ${first}` } });
         return;
       }
       const near = first === "zIndex" ? void 0 : scales.almost(first, written);
       if (!near || !forThis(near.name)) {
-        if (first === "zIndex" || first === "duration" || first === "easing")
+        if (first === "easing")
           return;
         const nearest = scales.nearest(first, written);
         report(OFF_SCALE, "warning", written, `${property} is ${written}, which isn't on the ${labels} scale.` + (nearest && forThis(nearest.name) ? ` The nearest is ${nearest.name} (${nearest.value}).` : ""), { suggestions: nearest && forThis(nearest.name) ? [nearest.name] : [], cause: `${OFF_SCALE} own ${first}` });

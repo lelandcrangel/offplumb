@@ -1,0 +1,70 @@
+/* Holds badges. */
+.tabs {
+  border-bottom: 1px solid var(--border-default);
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+}
+
+.tab {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  gap: var(--space-2);
+  margin-bottom: -1px;
+  min-width: 72px;
+  padding: var(--space-3) calc(var(--space-2) * 2);
+  transition:
+    color .12s cubic-bezier(.2, 0, 0, 1),
+    border-color var(--duration-fast) var(--easing-standard);
+}
+
+.tab:hover {
+  color: var(--text-default);
+}
+
+.tab[aria-selected='true'] {
+  border-bottom-color: oklch(48.8% 0.243 264.376);
+  color: var(--link-color);
+}
+
+[data-theme='dark'] .tab[aria-selected='true'] {
+  color: var(--blue-400);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+
+.tab-icon {
+  background: currentColor;
+  height: 1em;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Ccircle cx='4' cy='4' r='4' fill='%23000'/%3E%3C/svg%3E") center / contain no-repeat;
+  width: 1em;
+}
+
+.tabs .badge {
+  font-size: .625rem;
+}
+
+.tab-panel {
+  color: var(--text-default);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-normal);
+  padding: var(--space-4) 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab {
+    transition-duration: 0.01ms;
+  }
+}

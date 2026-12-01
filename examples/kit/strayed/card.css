@@ -1,0 +1,54 @@
+/* Holds tags, a badge and buttons. */
+.card {
+  --card-padding: 22px;
+  background: var(--surface-raised);
+  border: 1px solid #e2e8f0;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  color: var(--text-default);
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--card-padding);
+}
+
+.card-media {
+  aspect-ratio: 16 / 9;
+  border-radius: calc(var(--radius-lg) - 1px);
+  object-fit: cover;
+  width: 100%;
+}
+
+.card-header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.card-title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.2;
+  margin: 0 !important;
+}
+
+.card-text {
+  color: rgb(71 85 105);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  margin: 0;
+  max-width: 65ch;
+}
+
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--radius-md);
+}
+
+.card-footer {
+  border-top: 1px solid var(--border-default);
+  display: flex;
+  gap: var(--space-2);
+  justify-content: flex-end;
+  padding-top: var(--space-4);
+}

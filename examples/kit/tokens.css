@@ -1,0 +1,114 @@
+/* The palette: the same in every theme. Components don't use these. */
+:root {
+  --gray-50: #f8fafc;
+  --gray-100: #f1f5f9;
+  --gray-200: #e2e8f0;
+  --gray-300: #cbd5e1;
+  --gray-400: #94a3b8;
+  --gray-500: #64748b;
+  --gray-600: #475569;
+  --gray-700: #334155;
+  --gray-800: #1e293b;
+  --gray-900: #0f172a;
+  --blue-100: #dbeafe;
+  --blue-300: #93c5fd;
+  --blue-400: #60a5fa;
+  --blue-700: #1d4ed8;
+  --blue-800: #1e40af;
+  --blue-900: #1e3a8a;
+  --red-100: #fee2e2;
+  --red-300: #fca5a5;
+  --red-700: #b91c1c;
+  --red-900: #7f1d1d;
+  --green-100: #dcfce7;
+  --green-300: #86efac;
+  --green-700: #15803d;
+  --green-900: #14532d;
+  --white: #ffffff;
+}
+
+/* What the palette is for, which each theme decides. */
+:root {
+  --text-default: var(--gray-900);
+  --text-muted: var(--gray-600);
+  --text-link: var(--blue-700);
+  --surface-page: var(--gray-50);
+  --surface-raised: var(--white);
+  --surface-sunken: var(--gray-100);
+  --surface-hover: var(--gray-200);
+  --border-default: var(--gray-200);
+  --border-strong: var(--gray-500);
+  --border-focus: var(--blue-700);
+  --action-background: var(--blue-700);
+  --action-background-hover: var(--blue-800);
+  --action-text: var(--white);
+  --neutral-background: var(--gray-100);
+  --neutral-text: var(--gray-700);
+  --info-background: var(--blue-100);
+  --info-border: var(--blue-300);
+  --info-text: var(--blue-900);
+  --danger-background: var(--red-100);
+  --danger-border: var(--red-300);
+  --danger-text: var(--red-900);
+  --success-background: var(--green-100);
+  --success-border: var(--green-300);
+  --success-text: var(--green-900);
+}
+
+[data-theme='dark'] {
+  --text-default: var(--gray-50);
+  --text-muted: var(--gray-300);
+  --text-link: var(--blue-300);
+  --surface-page: var(--gray-900);
+  --surface-raised: var(--gray-800);
+  --surface-sunken: var(--gray-700);
+  --surface-hover: var(--gray-600);
+  --border-default: var(--gray-600);
+  --border-strong: var(--gray-400);
+  --border-focus: var(--blue-300);
+  --action-background: var(--blue-400);
+  --action-background-hover: var(--blue-300);
+  --action-text: var(--gray-900);
+  --neutral-background: var(--gray-700);
+  --neutral-text: var(--gray-100);
+  --info-background: var(--blue-900);
+  --info-border: var(--blue-700);
+  --info-text: var(--blue-100);
+  --danger-background: var(--red-900);
+  --danger-border: var(--red-700);
+  --danger-text: var(--red-100);
+  --success-background: var(--green-900);
+  --success-border: var(--green-700);
+  --success-text: var(--green-100);
+}
+
+/* Sizes and timing, which no theme changes. */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-md: 16px;
+  --font-size-lg: 20px;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --duration-fast: 120ms;
+  --duration-slow: 240ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.12);
+  --shadow-lg: 0 16px 40px rgb(15 23 42 / 0.24);
+  --z-menu: 100;
+  --z-modal: 200;
+}

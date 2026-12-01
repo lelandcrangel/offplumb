@@ -45,6 +45,12 @@
       "file": "*site.css",
       "value": "cubic-bezier(0.3, 1.8, 0.4, 1)",
       "reason": "The plumb line overshoots as it settles, and no easing token does"
+    },
+    {
+      "rule": "off-scale",
+      "file": "*site.css",
+      "value": "*rem",
+      "reason": "The name at the foot of the page is as big as the page is wide"
     }
   ]
 }

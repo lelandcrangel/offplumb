@@ -1,0 +1,26 @@
+.badge {
+  align-items: center;
+  background: var(--neutral-background);
+  border-radius: var(--radius-full);
+  color: var(--neutral-text);
+  display: inline-flex;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-tight);
+  padding: var(--space-1) var(--space-2);
+}
+
+.badge-info {
+  background: var(--info-background);
+  color: var(--info-text);
+}
+
+.badge-success {
+  background: var(--success-background);
+  color: var(--success-text);
+}
+
+.badge-danger {
+  background: var(--danger-background);
+  color: var(--danger-text);
+}

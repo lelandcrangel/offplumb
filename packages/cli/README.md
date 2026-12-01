@@ -52,6 +52,7 @@ It exits `1` when there are errors, so it can gate CI. `--json` prints the whole
 | `raw-color` | A color written in |
 | `primitive-color` | A palette color used directly |
 | `wrong-scale` | A token from the wrong scale, such as a radius used as padding |
+| `wrong-role` | A token for something else, such as a border's color used as a background |
 | `off-scale` | Spacing, radius, type, duration, easing or shadow written in |
 | `unknown-token` | A `var()` that nothing declares |
 | `theme-contrast` | Text that can be read on its background in one theme and not in another |

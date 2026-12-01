@@ -1,0 +1,52 @@
+.tag {
+  align-items: center;
+  background: var(--gray-100);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--text-default);
+  display: inline-flex;
+  font-size: clamp(13px, 1.2vw, 14px);
+  gap: var(--space-1);
+  line-height: var(--line-height-tight);
+  max-width: 18ch;
+  padding: var(--space-1) var(--space-2);
+}
+
+.tag-outline {
+  background: transparent;
+  border-color: currentColor;
+}
+
+.tag-selected {
+  background: linear-gradient(180deg, #dbeafe 0%, var(--info-background) 100%);
+  color: var(--info-text);
+}
+
+.tag-remove {
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  -webkit-text-fill-color: #475569;
+  cursor: pointer;
+  font: inherit;
+  margin-inline-end: calc(-1 * var(--space-1));
+  padding: 0 var(--space-1);
+}
+
+.tag-remove:hover {
+  background: var(--surface-hover);
+  color: var(--text-default);
+  filter: brightness(0.92);
+}
+
+.tag-remove:focus-visible {
+  outline: 2px solid light-dark(#1d4ed8, #93c5fd);
+  outline-offset: 1px;
+}
+
+@media (forced-colors: active) {
+  .tag-selected {
+    border-color: Highlight;
+  }
+}
