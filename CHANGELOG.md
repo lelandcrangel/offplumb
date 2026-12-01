@@ -2,7 +2,7 @@
 
 Until 1.0, a minor version can add rules, so it can find things the one before didn't.
 
-## Unreleased
+## 0.5.0 (2026-11-30)
 
 - **One npm package:** `offplumb`, with everything it needs inside, so installing it installs nothing else. The MCP server is in it, as `offplumb mcp`.
 - `offplumb --version`, and a config that isn't there says how to write one.
