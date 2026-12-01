@@ -52,10 +52,11 @@ export async function openTheme(browser, system, config, theme) {
 
 /**
  * What each color comes to, as sRGB channels, or null where it's no color at all. A color is
- * written as the page would: `var(--x)`, or a literal.
+ * written as the page would: `var(--x)`, or a literal. `property` is where it's used, since some
+ * of Chrome's own colors are colors only in an outline.
  */
-export function colors(page, written) {
-  return page.evaluate((list) => {
+export function colors(page, written, property = 'color') {
+  return page.evaluate(([list, property]) => {
     const under = (document.getElementById('host')?.shadowRoot ?? document).getElementById('under');
     const probe = (document.getElementById('host')?.shadowRoot ?? document).getElementById('probe');
     // What's left when a value doesn't work out, which no one would choose.
@@ -63,17 +64,20 @@ export function colors(page, written) {
     under.style.color = nothing;
     const read = (value) => {
       probe.style.color = '';
-      probe.style.setProperty('color', value);
-      const seen = getComputedStyle(probe).color;
+      probe.style.outlineColor = '';
+      probe.style.setProperty(property, value);
+      // With no color of its own, an outline has the text's.
+      const seen = getComputedStyle(probe).getPropertyValue(property);
       return seen === nothing ? null : seen;
     };
     return list.map((value) => {
-      if (read(value) === null) return null;
-      const text = read(`color(from ${value} srgb r g b / alpha)`);
+      const seen = read(value);
+      if (seen === null) return null;
+      const text = read(`color(from ${value} srgb r g b / alpha)`) ?? read(`color(from ${seen} srgb r g b / alpha)`);
       const parts = text?.match(/^color\(srgb ([^)]*)\)$/)?.[1].split(/[\s/]+/).map((part) => (part === 'none' ? 0 : parseFloat(part)));
       return parts ? [parts[0], parts[1], parts[2], parts[3] ?? 1] : null;
     });
-  }, written);
+  }, [written, property]);
 }
 
 /** Whether a declaration does anything: a value that doesn't work out is the same as `unset`. */

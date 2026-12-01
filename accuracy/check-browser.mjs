@@ -145,7 +145,7 @@ for (const system of systems) {
     } else if (rule === 'primitive-color') {
       tally('primitive stays put', system, `${where} ${token}`, staysPut(token), () => shown(token));
     } else if (rule === 'raw-color') {
-      const [literal] = await colors(page, [finding.value]);
+      const [literal] = await colors(page, [finding.value], finding.property.startsWith('outline') ? 'outline-color' : 'color');
       tally('raw color is a color', system, `${where} ${finding.value}`, literal !== null, () => finding.value);
       for (const other of suggestions) {
         tally('token has the raw color', system, `${where} ${finding.value} ${other}`, same(literal, inTheme(base.name, other)), () =>

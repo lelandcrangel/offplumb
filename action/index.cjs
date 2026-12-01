@@ -8351,7 +8351,8 @@ var FIXED = /(?:^|[.\s-])(?:charts?|brands?|logo|avatar|swatch|mockup|rainbow)(?
 var COLOR_CLASS = /[.-](?:black|white|gr[ea]y|dark|light)(?:-\w+)?(?![\w-])/i;
 var BLACK_OR_WHITE = /^(?:#0{3}|#0{6}|#f{3}|#f{6}|black|white)$/i;
 var THEME_SIZE = 6;
-var SYSTEM_COLOR = /^(?:AccentColor(?:Text)?|ActiveText|Button(?:Border|Face|Text)|Canvas(?:Text)?|Field(?:Text)?|GrayText|Highlight(?:Text)?|LinkText|Mark(?:Text)?|SelectedItem(?:Text)?|VisitedText|-webkit-focus-ring-color)$/i;
+var SYSTEM_COLOR = /^(?:AccentColor(?:Text)?|ActiveText|Button(?:Border|Face|Text)|Canvas(?:Text)?|Field(?:Text)?|GrayText|Highlight(?:Text)?|LinkText|Mark(?:Text)?|SelectedItem(?:Text)?|VisitedText)$/i;
+var isSystemColor = (written, property) => SYSTEM_COLOR.test(written) || /^outline/.test(property) && /^-webkit-focus-ring-color$/i.test(written);
 var EASING_WORD = /^ease(?:-in)?(?:-out)?$/i;
 var COLOR_CALL = /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)$/i;
 var KEYWORD_PARENT = /^(?:var|url|env|attr|calc|min|max|clamp)$/i;
@@ -8700,7 +8701,7 @@ function checkStyles(styles, layers, config, project) {
           return;
         if (/gradient\([^;]*\btransparent\b/i.test(value) && BLACK_OR_WHITE.test(written))
           return;
-        if (!isThemeableColor(written) && !NAMED_COLORS.has(written.toLowerCase()) && !SYSTEM_COLOR.test(written))
+        if (!isThemeableColor(written) && !NAMED_COLORS.has(written.toLowerCase()) && !isSystemColor(written, property))
           return;
         const role = roleOfProperty(property);
         const themed = themes.length > 1 ? themedFor(written, role) : tokensFor(written, role);
@@ -8712,7 +8713,7 @@ function checkStyles(styles, layers, config, project) {
           return;
         const why = isUnreadable || isExact ? "" : evidence(declaration, written, role).trimEnd();
         const isShaded = (alphaOf(written) ?? 1) < 1 || /gradient\(|color-mix\(/i.test(value) || OVERLAY.test(property);
-        const isKept = isFallback || property.startsWith("--") || follows || /light-dark\(/i.test(value) || SYSTEM_COLOR.test(written);
+        const isKept = isFallback || property.startsWith("--") || follows || /light-dark\(/i.test(value) || isSystemColor(written, property);
         const isFixed = [property, ...declaration.within].some((name) => FIXED.test(name)) || declaration.within.some((rule2) => COLOR_CLASS.test(rule2));
         const any = (isExact ? copied : themed.length ? themed : tokensFor(written, role)).slice(0, 3);
         report(RAW_COLOR, isUnreadable || !isShaded && !isKept && !isFixed ? "error" : "warning", written, `${property} has the color ${written} written in, so it can't follow the theme or a change to the palette.${isUnreadable}${why} ` + (any.length ? `The same color is ${either(any)}.` : colored(written).length ? `No ${role ? `${role} ` : ""}token that follows the theme has this color.${misfit(written, role)}` : `No token has this color.`), { suggestions: any, ...!isUnreadable && isFixed && { maybe: true } });
@@ -8734,7 +8735,7 @@ function checkStyles(styles, layers, config, project) {
           } else if (node.type === "word") {
             if (node.value.startsWith("#"))
               flagRaw(node.value, isFallback);
-            else if (NAMED_COLORS.has(node.value.toLowerCase()) || SYSTEM_COLOR.test(node.value)) {
+            else if (NAMED_COLORS.has(node.value.toLowerCase()) || isSystemColor(node.value, property)) {
               if (!property.startsWith("--") || value === node.value)
                 flagRaw(node.value, isFallback);
             }

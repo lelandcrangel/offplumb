@@ -50,7 +50,11 @@ const THEME_SIZE = 6;
 
 /** The browser's own colors, which know nothing of the system's themes. */
 const SYSTEM_COLOR =
-  /^(?:AccentColor(?:Text)?|ActiveText|Button(?:Border|Face|Text)|Canvas(?:Text)?|Field(?:Text)?|GrayText|Highlight(?:Text)?|LinkText|Mark(?:Text)?|SelectedItem(?:Text)?|VisitedText|-webkit-focus-ring-color)$/i;
+  /^(?:AccentColor(?:Text)?|ActiveText|Button(?:Border|Face|Text)|Canvas(?:Text)?|Field(?:Text)?|GrayText|Highlight(?:Text)?|LinkText|Mark(?:Text)?|SelectedItem(?:Text)?|VisitedText)$/i;
+
+/** Chrome's ring, which is a color only in an outline. */
+const isSystemColor = (written: string, property: string) =>
+  SYSTEM_COLOR.test(written) || (/^outline/.test(property) && /^-webkit-focus-ring-color$/i.test(written));
 
 const EASING_WORD = /^ease(?:-in)?(?:-out)?$/i;
 
@@ -492,7 +496,7 @@ export function checkStyles(
         // Every hue, for picking one; and a fade to or from black or white.
         if (isWheel) return;
         if (/gradient\([^;]*\btransparent\b/i.test(value) && BLACK_OR_WHITE.test(written)) return;
-        if (!isThemeableColor(written) && !NAMED_COLORS.has(written.toLowerCase()) && !SYSTEM_COLOR.test(written)) return;
+        if (!isThemeableColor(written) && !NAMED_COLORS.has(written.toLowerCase()) && !isSystemColor(written, property)) return;
         const role = roleOfProperty(property);
         // With one theme there is nothing to follow, but a copy is a copy.
         const themed = themes.length > 1 ? themedFor(written, role) : tokensFor(written, role);
@@ -508,7 +512,7 @@ export function checkStyles(
         // A tint, a shadow and the shades of a picture are written by hand too, and are more often meant.
         const isShaded = (alphaOf(written) ?? 1) < 1 || /gradient\(|color-mix\(/i.test(value) || OVERLAY.test(property);
         // A component's own variable may be where its colors are kept, and a theme's own rule has seen to itself.
-        const isKept = isFallback || property.startsWith('--') || follows || /light-dark\(/i.test(value) || SYSTEM_COLOR.test(written);
+        const isKept = isFallback || property.startsWith('--') || follows || /light-dark\(/i.test(value) || isSystemColor(written, property);
         // A brand's, a chart's or a swatch's color isn't the system's, and `.text-black` is there to be black.
         const isFixed = [property, ...declaration.within].some((name) => FIXED.test(name)) || declaration.within.some((rule) => COLOR_CLASS.test(rule));
         const any = (isExact ? copied : themed.length ? themed : tokensFor(written, role)).slice(0, 3);
@@ -541,7 +545,7 @@ export function checkStyles(
           } else if (node.type === 'word') {
             if (node.value.startsWith('#')) flagRaw(node.value, isFallback);
             // A bare word in a custom property could be anything, so only a whole value counts.
-            else if (NAMED_COLORS.has(node.value.toLowerCase()) || SYSTEM_COLOR.test(node.value)) {
+            else if (NAMED_COLORS.has(node.value.toLowerCase()) || isSystemColor(node.value, property)) {
               if (!property.startsWith('--') || value === node.value) flagRaw(node.value, isFallback);
             }
           }

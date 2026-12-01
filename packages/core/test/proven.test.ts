@@ -257,6 +257,7 @@ describe('where strays hide', () => {
     ['as a color in place of one', '.a { color: var(--a-color, #123456) }', 'warning raw-color #123456'],
     ["in a component's own size", '.a { --a-padding: 22px }', 'warning off-scale 22px'],
     ["as the browser's own color", '.a { background: Canvas }', 'warning raw-color Canvas'],
+    ['as the ring that is only a color in an outline', '.a { outline: 5px auto -webkit-focus-ring-color }', 'warning raw-color -webkit-focus-ring-color'],
     ['as text painted over its color', '.a { -webkit-text-fill-color: #475569 }', 'error raw-color #475569'],
     ["as a theme of the component's own", '.a { color: light-dark(#111, #eee) }', 'warning raw-color #111'],
     ['as a curve with a name', '.a { transition: color var(--duration-fast) ease-out }', 'warning off-scale ease-out'],
