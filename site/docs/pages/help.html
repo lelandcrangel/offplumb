@@ -33,8 +33,9 @@
   <div><dt>CSS file not found</dt><dd>Paths are relative to the config file. If it’s a build output, build first, or list the source.</dd></div>
   <div><dt>… isn’t a commit or branch here</dt><dd>Fetch it first: <code>git fetch origin main</code>. In the Action, set <code>fetch-depth: 2</code>.</dd></div>
   <div><dt>… is not a token in the files listed</dt><dd>A token JSON file refers to one in a file that isn’t under <code>tokens</code>. Add that file.</dd></div>
-  <div><dt>offplumb: command not found</dt><dd>Run <code>npm install -g ./packages/cli</code> again from the clone, and keep the clone where it is. The command runs from there.</dd></div>
 </dl>
+
+<p>If the terminal says <code>offplumb</code> isn’t found: run <code>npm install -g ./packages/cli</code> again from the clone, and keep the clone where it is. The command runs from there.</p>
 
 <h2 id="limits">What it can’t know</h2>
 <ul>
