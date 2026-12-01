@@ -87,11 +87,16 @@ node packages/cli/dist/index.js check --config path/to/offplumb.config.json
 - `tokenPrefix` — the prefix your build puts on token names.
 - `themes` — the first is the base; the rest override it. A theme is dark if its name says so; otherwise set `"scheme": "dark"`.
   - `selector` — where the CSS declares the theme, as it's written there. A list, if it's in more than one place: `[":root", ".light"]`.
+  - `media` — the media query that declares it: `(prefers-color-scheme: dark)`.
+  - `css` — CSS files that are only for this theme, where themes are separate files.
+  - Tokens written with `light-dark()` need none of these: `{ "name": "dark" }` takes the dark side.
   - `valueAt` — where each token keeps this theme's value, as a key or a path of keys.
   - `tokens` — token files that hold this theme's values.
 - `include` — properties the theme rule checks. Default: every alias (any property whose value uses `var()`).
 - `styles` — component styles to check, as files or directories. Tests, stories, `dist` and `node_modules` are skipped. A file can be under `css` too, as when one stylesheet has everything: its tokens are left alone, and the rest of it is checked. Custom properties in a rule that sets nothing else count as tokens.
 - `scales` — the names of the tokens on a scale, where the usual ones don't fit: `{ "space": ["--gutter-*"] }`. Tokens that all start with one prefix (`--wa-space-s`) are found without it. The scales are `space`, `radius`, `fontSize`, `iconSize`, `fontWeight`, `lineHeight`, `duration`, `easing`, `shadow` and `zIndex`.
+- `reads` — other code that sets custom properties, such as another package's. It's read for their names and not checked.
+- `palette` — names or patterns of palette colors that aren't named as `--gray-100` or `--black` are. A component should use a token named for a purpose instead.
 - `rem` — how many pixels a rem is. Default: 16.
 - `pairs` — which background a foreground sits on, where the names don't show it. Replaces the names' answer for the foregrounds it matches.
 - `allow` — intentional exceptions, by `name` (a token), `rule`, `file`, `value`, or any of them together. Each needs a `reason`, so it explains itself in review.

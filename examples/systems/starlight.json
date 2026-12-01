@@ -1,0 +1,18 @@
+{
+  "css": [
+    "../../../systems/starlight/packages/starlight/src/style/props.css"
+  ],
+  "themes": [
+    {
+      "name": "dark",
+      "selector": ":root"
+    },
+    {
+      "name": "light",
+      "selector": ":root[data-theme='light']"
+    }
+  ],
+  "styles": [
+    "../../../systems/starlight/packages/starlight/src"
+  ]
+}

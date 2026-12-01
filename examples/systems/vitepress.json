@@ -1,0 +1,18 @@
+{
+  "css": [
+    "../../../systems/vitepress/src/client/theme-default/styles/vars.css"
+  ],
+  "themes": [
+    {
+      "name": "light",
+      "selector": ":root"
+    },
+    {
+      "name": "dark",
+      "selector": ".dark"
+    }
+  ],
+  "styles": [
+    "../../../systems/vitepress/src/client/theme-default"
+  ]
+}

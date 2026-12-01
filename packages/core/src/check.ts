@@ -2,13 +2,14 @@ import { dirname, resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { coveredBy, invisibleTo, onlyChanged, readDiff, type Before } from './diff.js';
 import { disk, type FileView } from './files.js';
-import { declaredIn, loadThemeLayers, normalize, selectorsOf, withImports, type ThemeLayers } from './css-vars.js';
+import { declaredIn, loadThemeLayers, normalize, ROOT, selectorsOf, withImports, type ThemeLayers } from './css-vars.js';
 import { checkStyles } from './rules/styles.js';
 import { checkThemeCollapse } from './rules/theme-collapse.js';
 import { checkThemeStatic } from './rules/theme-static.js';
 import { readStyles, readStyleText, type StyleDeclaration, type Styles } from './styles.js';
 import { loadTokenLayers } from './tokens.js';
-import type { OffplumbConfig, Report } from './types.js';
+import { hasLightDark, isDark, pickScheme } from './scheme.js';
+import type { OffplumbConfig, Report, ThemeConfig } from './types.js';
 
 export interface CheckOptions {
   /** Report only what changed since this commit or branch. */
@@ -34,7 +35,7 @@ export function check(config: OffplumbConfig, options: CheckOptions = {}): Repor
   }
   const changed = onlyChanged(report, diff, layers, before);
   const sources = [
-    ...(config.css ?? []),
+    ...cssOf(config),
     ...(config.tokens ?? []),
     ...config.themes.flatMap((theme) => theme.tokens ?? []),
     ...(config.styles ?? []),
@@ -70,15 +71,13 @@ function runRules(config: OffplumbConfig, layers: ThemeLayers, before?: { view: 
   };
 }
 
-const ROOT = /^(?::root|:host|html|body|\*|::backdrop)$/;
-
 /**
  * Leaves out the tokens themselves, which are where raw values belong. The rest of a
  * file that defines tokens is styles like any other, and so is a custom property in a
  * rule that styles something.
  */
 function withoutTokens(declarations: StyleDeclaration[], config: OffplumbConfig): StyleDeclaration[] {
-  const defining = withImports(config.css ?? []);
+  const defining = withImports(cssOf(config));
   const themes = new Set(config.themes.flatMap(selectorsOf));
   const isToken = ({ property, file, selectors, onlyCustom }: StyleDeclaration) =>
     property.startsWith('--') &&
@@ -91,7 +90,10 @@ function withoutTokens(declarations: StyleDeclaration[], config: OffplumbConfig)
 function projectStyles(config: OffplumbConfig, before?: { view: FileView; removed: Set<string> }): Styles {
   const paths = config.styles ?? [];
   const styles = readStyles(paths);
-  const css = [...(config.css ?? []), ...paths.filter((path) => path.endsWith('.css'))];
+  const other = readStyles(config.reads ?? []);
+  for (const name of other.declared) styles.declared.add(name);
+  for (const prefix of other.prefixes) styles.prefixes.add(prefix);
+  const css = [...cssOf(config), ...paths.filter((path) => path.endsWith('.css'))];
   for (const name of declaredIn(css, before?.view)) styles.declared.add(name);
   for (const name of before?.removed ?? []) styles.declared.add(name);
   return styles;
@@ -114,19 +116,51 @@ export function checkCode(config: OffplumbConfig, file: string, code: string): R
   };
 }
 
+/** The CSS that declares tokens, for every theme or for one. */
+const cssOf = (config: OffplumbConfig) => [
+  ...(config.css ?? []),
+  ...config.themes.flatMap((theme) => theme.css ?? []),
+];
+
+/** Gives each theme its side of every `light-dark()`, as a browser would for its color scheme. */
+function splitLightDark(layers: ThemeLayers, themes: ThemeConfig[]) {
+  if (new Set(themes.map(isDark)).size < 2) return;
+  const base = layers.get(themes[0]!.name)!;
+  const written = [...base];
+  for (const theme of themes) {
+    const layer = layers.get(theme.name)!;
+    for (const [name, declaration] of written) if (!layer.has(name) && hasLightDark(declaration.value)) layer.set(name, declaration);
+  }
+  for (const theme of themes) {
+    const layer = layers.get(theme.name)!;
+    for (const [name, declaration] of layer) {
+      if (hasLightDark(declaration.value)) {
+        layer.set(name, { ...declaration, value: pickScheme(declaration.value, isDark(theme)) });
+      }
+    }
+  }
+}
+
 /** Every custom property, by theme, from the token files and then the CSS over them. */
 export function loadLayers(config: OffplumbConfig, view: FileView = disk): ThemeLayers {
   const layers = config.tokens?.length || config.themes.some((theme) => theme.tokens?.length)
     ? loadTokenLayers(config.tokens ?? [], config.themes, config.tokenPrefix, view)
     : new Map(config.themes.map((theme) => [theme.name, new Map()]));
-  for (const [theme, declarations] of loadThemeLayers(config.css ?? [], config.themes, view)) {
-    for (const [name, declaration] of declarations) layers.get(theme)!.set(name, declaration);
+  const add = (found: ThemeLayers) => {
+    for (const [theme, declarations] of found) {
+      for (const [name, declaration] of declarations) layers.get(theme)!.set(name, declaration);
+    }
+  };
+  add(loadThemeLayers(config.css ?? [], config.themes, view));
+  for (const theme of config.themes) {
+    if (theme.css?.length) add(loadThemeLayers(theme.css, [theme], view));
   }
+  splitLightDark(layers, config.themes);
   // A theme nothing declares would make every alias look static, so it's a mistake in the config.
   for (const theme of config.themes) {
     if (layers.get(theme.name)!.size === 0) {
       throw new Error(
-        `The "${theme.name}" theme declares nothing. Check its selector, valueAt or tokens in the config.`,
+        `The "${theme.name}" theme declares nothing. Check its selector, media, css, valueAt or tokens in the config.`,
       );
     }
   }
@@ -137,12 +171,12 @@ export function loadLayers(config: OffplumbConfig, view: FileView = disk): Theme
 export function loadConfig(path: string): OffplumbConfig {
   const absolute = resolve(path);
   const raw = JSON.parse(readFileSync(absolute, 'utf8')) as OffplumbConfig;
-  for (const key of ['css', 'tokens', 'styles'] as const) {
+  for (const key of ['css', 'tokens', 'styles', 'reads'] as const) {
     if (raw[key] !== undefined && !Array.isArray(raw[key])) {
       throw new Error(`${path}: "${key}" must be a list of files.`);
     }
   }
-  if (!raw.css?.length && !raw.tokens?.length && !raw.themes?.some?.((theme) => theme.tokens?.length)) {
+  if (!raw.css?.length && !raw.tokens?.length && !raw.themes?.some?.((theme) => theme.tokens?.length || theme.css?.length)) {
     throw new Error(`${path}: list at least one file under "css" or "tokens".`);
   }
   if (!Array.isArray(raw.themes) || raw.themes.length === 0) {
@@ -170,8 +204,9 @@ export function loadConfig(path: string): OffplumbConfig {
     css: files(raw.css),
     tokens: files(raw.tokens),
     styles: files(raw.styles),
+    reads: files(raw.reads),
     root: dirname(absolute),
-    themes: raw.themes.map((theme) => ({ ...theme, tokens: files(theme.tokens) })),
+    themes: raw.themes.map((theme) => ({ ...theme, css: files(theme.css), tokens: files(theme.tokens) })),
   };
 }
 

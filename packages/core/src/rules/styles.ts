@@ -2,11 +2,13 @@ import { relative, sep } from 'node:path';
 import valueParser, { type Node } from 'postcss-value-parser';
 import { isAllowed } from '../allow.js';
 import { colorKey, isShade, isThemeableColor } from '../color.js';
-import type { ThemeLayers } from '../css-vars.js';
+import { normalize, ROOT, selectorsOf, type ThemeLayers } from '../css-vars.js';
 import { NAMED_COLORS } from '../named-colors.js';
+import { findHues, isPaletteColor } from '../palette.js';
+import { kebab } from '../match.js';
 import { ThemeResolver } from '../resolve.js';
 import { roleOfProperty, roleOfToken, stateOfToken, suits, type Role } from '../roles.js';
-import { measure, SCALE_LABEL, Scales, scalesOf } from '../scales.js';
+import { commonPrefix, measure, SCALE_LABEL, Scales, scalesOf } from '../scales.js';
 import type { StyleDeclaration, Styles } from '../styles.js';
 import type { Finding, OffplumbConfig, Report, ScaleName, Severity } from '../types.js';
 
@@ -22,6 +24,10 @@ const COLOR_PROPERTY =
 
 /** Where a translucent black or white is light and shadow, not a color of its own. */
 const OVERLAY = /^(?:box-shadow|text-shadow|filter|backdrop-filter|background-image|--.*(?:shadow|gradient|overlay|highlight).*)$/i;
+
+/** The six hues a color wheel goes through, however they're written. */
+const PURE_HUES =
+  /#(?:f00|ff0|0f0|0ff|00f|f0f|ff0000|ffff00|00ff00|00ffff|0000ff|ff00ff)\b|\b(?:red|yellow|lime|cyan|aqua|blue|magenta|fuchsia)\b|rgb\(\s*(?:255|0)[\s,]+(?:255|0)[\s,]+(?:255|0)\s*\)/gi;
 
 const COLOR_CALL = /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)$/i;
 const KEYWORD_PARENT = /^(?:var|url|env|attr|calc|min|max|clamp|light-dark)$/i;
@@ -73,7 +79,9 @@ export function checkStyles(
       const own = layers.get(theme)?.get(name);
       return own && own !== layers.get(base)?.get(name);
     });
+  const hues = findHues(names);
   const isPrimitive = (name: string) =>
+    isPaletteColor(name, hues, config.palette) &&
     !isSetAgain(name) &&
     !!resolver.declaration(name, base) && !resolver.declaration(name, base)!.value.includes('var(');
 
@@ -104,6 +112,20 @@ export function checkStyles(
     return why && ` ${name} has the same value today, but it's ${why}.`;
   };
 
+  // A component that says what it is in a theme follows the theme by itself.
+  const themed = [
+    ...new Set(config.themes.flatMap(selectorsOf).map((selector) => selector.replace(/^(?::root|html)(?=.)/, ''))),
+  ].filter((selector) => !ROOT.test(selector));
+  const isThemed = ({ context, within }: StyleDeclaration) =>
+    context.some((rule) => /prefers-color-scheme|^mixin (?:where-)?(?:light|dark)\b/.test(rule)) ||
+    within.some((rule) => themed.some((selector) => normalize(rule).includes(selector)));
+  const placeOf = ({ file, property, within }: StyleDeclaration) => {
+    const bare = within.map((rule) => themed.reduce((left, selector) => left.replaceAll(selector, ''), normalize(rule)));
+    return [file, property, ...bare.map((rule) => rule.replace(/&/g, '').trim()).filter(Boolean)].join(' | ');
+  };
+  const handled = new Set(styles.declarations.filter(isThemed).map(placeOf));
+
+  const tokenPrefix = commonPrefix([...names]);
   const prefixes = [...styles.prefixes];
   const known = (name: string) =>
     names.has(name) || styles.declared.has(name) || prefixes.some((prefix) => name.startsWith(prefix));
@@ -165,29 +187,32 @@ export function checkStyles(
     };
 
     /** Every `var()` in the value, with its fallback if it has one. */
-    const references: { name: string; hasFallback: boolean; switches: boolean }[] = [];
-    const collect = (nodes: Node[], switches: boolean) => {
+    const references: { name: string; hasFallback: boolean; switches: boolean; whole: boolean }[] = [];
+    const collect = (nodes: Node[], switches: boolean, whole: boolean) => {
       for (const node of nodes) {
         if (node.type !== 'function') continue;
         if (node.value.toLowerCase() !== 'var') {
-          collect(node.nodes, switches || node.value.toLowerCase() === 'light-dark');
+          collect(node.nodes, switches || node.value.toLowerCase() === 'light-dark', false);
           continue;
         }
         const name = node.nodes.find((part) => part.type === 'word')?.value;
         const comma = node.nodes.findIndex((part) => part.type === 'div');
-        if (name) references.push({ name, hasFallback: comma !== -1, switches });
+        if (name) references.push({ name, hasFallback: comma !== -1, switches, whole });
         // The fallback of a token that's there is never used.
-        if (comma !== -1 && !(name && names.has(name))) collect(node.nodes.slice(comma + 1), switches);
+        if (comma !== -1 && !(name && names.has(name))) collect(node.nodes.slice(comma + 1), switches, whole);
       }
     };
-    collect(parsed.nodes, false);
+    collect(parsed.nodes, false, true);
 
     // --- unknown-token
-    for (const { name, hasFallback } of references) {
+    for (const { name, hasFallback, whole } of references) {
       if (known(name)) {
         checked = true;
       } else if (!hasFallback) {
         const near = closest(name, names);
+        // Handing on a setting that isn't there is the same as not handing it on.
+        const handsOn = property.startsWith('--') && parsed.nodes.length === 1 && whole;
+        if (handsOn && !near && !(tokenPrefix && name.startsWith(tokenPrefix))) continue;
         report(
           UNKNOWN_TOKEN,
           'error',
@@ -201,8 +226,16 @@ export function checkStyles(
     }
 
     // --- raw-color, and primitive-color
-    if (COLOR_PROPERTY.test(property) || property.startsWith('--')) {
+    // Setting a token again for a page or a theme is theming, not styling.
+    const setsToken =
+      names.has(property) &&
+      declaration.selectors.some((selector) => ROOT.test(selector) || themed.includes(normalize(selector)));
+    if (!setsToken && (COLOR_PROPERTY.test(property) || property.startsWith('--'))) {
+      const isWheel = /gradient\(/i.test(value) && (value.match(PURE_HUES) ?? []).length >= 4;
       const flagRaw = (written: string) => {
+        // Every hue, for picking one; and a fade to or from black or white.
+        if (isWheel) return;
+        if (/gradient\([^;]*\btransparent\b/i.test(value) && /^(?:#0{3,6}|#f{3,6}|black|white)$/i.test(written)) return;
         if (!isThemeableColor(written) && !NAMED_COLORS.has(written.toLowerCase())) return;
         const role = roleOfProperty(property);
         const themed = themedFor(written, role);
@@ -239,7 +272,7 @@ export function checkStyles(
       };
       walk(parsed.nodes);
 
-      if (themes.length > 1) {
+      if (themes.length > 1 && !isThemed(declaration) && !handled.has(placeOf(declaration))) {
         const overlays = OVERLAY.test(property) || /gradient\(/.test(value);
         for (const { name, switches } of references) {
           // `light-dark()` takes one color for each theme.
@@ -249,6 +282,9 @@ export function checkStyles(
           const color = resolver.resolve(name, base).value;
           if (!isThemeableColor(color) || (overlays && isShade(color))) continue;
           const role = roleOfProperty(property);
+          // White on a colored fill is white in any theme.
+          const isText = role === 'text' || /^(?:fill|stroke)$|^--.*-color$/.test(kebab(property)) && !role;
+          if (isText && colorKey(color) === colorKey('#ffffff')) continue;
           const themed = themedFor(color, role).filter((token) => token !== name).slice(0, 3);
           report(
             PRIMITIVE_COLOR,
@@ -266,7 +302,9 @@ export function checkStyles(
     // --- off-scale, and wrong-scale
     const expected = scalesOf(property).filter((scale) => scales.on(scale).length > 0);
     if (expected.length && !context.some((rule) => /prefers-reduced-motion/.test(rule))) {
-      for (const { name } of references) {
+      for (const { name, whole } of references) {
+        // Part of a sum is there for its size: half a radius is how far text clears a corner.
+        if (!whole) continue;
         const chain = aliasesFrom(name);
         const on = unique(chain.flatMap((step) => scales.of(step)));
         if (on.length === 0) continue;

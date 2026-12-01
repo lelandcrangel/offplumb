@@ -1,0 +1,26 @@
+{
+  "css": [
+    "../../../systems/rhds-tokens-built/css/color-palette.css",
+    "../../../systems/rhds-tokens-built/css/global.css",
+    "../../../systems/rhds-tokens-built/css/shared.css",
+    "../../../systems/rhds-tokens-built/css/default-theme.css"
+  ],
+  "themes": [
+    {
+      "name": "light",
+      "selector": [
+        ":root",
+        ":host"
+      ]
+    },
+    {
+      "name": "dark"
+    }
+  ],
+  "styles": [
+    "../../../systems/rhds/elements"
+  ],
+  "reads": [
+    "../../../systems/rhds/lib"
+  ]
+}

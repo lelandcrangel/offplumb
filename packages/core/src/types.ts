@@ -8,6 +8,10 @@ export interface ThemeConfig {
    * `["$extensions", "mode", "dark"]`.
    */
   valueAt?: string | string[];
+  /** The media query `css` declares it in, e.g. `(prefers-color-scheme: dark)`. */
+  media?: string;
+  /** CSS files that are only for this theme. */
+  css?: string[];
   /** Token files that hold this theme's values. */
   tokens?: string[];
   /** Whether its pages are light or dark. Default: dark if the name says so, else light. */
@@ -65,6 +69,10 @@ export interface OffplumbConfig {
    * Defaults to every alias, meaning every property whose value references another.
    */
   include?: string[];
+  /** Other code that sets custom properties, read for their names and not checked. */
+  reads?: string[];
+  /** Names or patterns of palette colors that aren't named as `--gray-100` or `--black` are. */
+  palette?: string[];
   allow?: AllowEntry[];
   /**
    * Component styles to check, as files or directories: CSS, css`` templates, JSX

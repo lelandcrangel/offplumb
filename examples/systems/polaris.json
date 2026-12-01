@@ -1,0 +1,18 @@
+{
+  "css": [
+    "../../../systems/polaris-tokens-built/dist/css/styles.css"
+  ],
+  "themes": [
+    {
+      "name": "light",
+      "selector": ":root"
+    },
+    {
+      "name": "dark",
+      "selector": ".p-theme-dark-experimental"
+    }
+  ],
+  "styles": [
+    "../../../systems/polaris/polaris-react/src/components"
+  ]
+}

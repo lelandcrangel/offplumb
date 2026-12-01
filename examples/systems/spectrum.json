@@ -1,0 +1,25 @@
+{
+  "css": [
+    "../../../systems/spectrum-tokens-built/dist/css/global-vars.css",
+    "../../../systems/spectrum-tokens-built/dist/css/medium-vars.css",
+    "../../../systems/spectrum-tokens-built/dist/css/light-vars.css",
+    "../../../systems/spectrum-tokens-built/dist/css/dark-vars.css"
+  ],
+  "themes": [
+    {
+      "name": "light",
+      "selector": [
+        ".spectrum",
+        ".spectrum--medium",
+        ".spectrum--light"
+      ]
+    },
+    {
+      "name": "dark",
+      "selector": ".spectrum--dark"
+    }
+  ],
+  "styles": [
+    "../../../systems/spectrum-css/components"
+  ]
+}

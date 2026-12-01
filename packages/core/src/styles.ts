@@ -13,6 +13,8 @@ export interface StyleDeclaration {
   context: string[];
   /** The selectors of the rule it's in. */
   selectors: string[];
+  /** The rules it's in, the outermost first, as written. */
+  within: string[];
   /** The rule only sets custom properties. */
   onlyCustom: boolean;
 }
@@ -33,7 +35,7 @@ const SKIPPED_DIRECTORIES = new Set(['node_modules', 'dist', 'build', 'coverage'
 
 const isStyleFile = (name: string) => {
   const extension = extname(name);
-  if (/\.(?:spec|test|stories)\.|\.d\.ts$/.test(name)) return false;
+  if (/\.(?:spec|test|stories|story)\.|\.d\.ts$/.test(name)) return false;
   return extension === '.css' || SCRIPT.has(extension) || MARKUP.has(extension);
 };
 
@@ -150,12 +152,13 @@ function readText(file: string, text: string, styles: Styles) {
     root.walkDecls((declaration) => {
       if (declaration.prop.startsWith('--')) styles.declared.add(declaration.prop);
       const context: string[] = [];
+      const within: string[] = [];
       let parent: Container | Document | undefined = declaration.parent;
       while (parent && parent.type !== 'root') {
         if (parent.type === 'atrule') {
           const { name, params } = parent as AtRule;
           context.push(`${name} ${params}`.trim());
-        }
+        } else if (parent.type === 'rule') within.unshift((parent as Rule).selector);
         parent = parent.parent as Container | Document | undefined;
       }
       const rule = declaration.parent?.type === 'rule' ? (declaration.parent as Rule) : undefined;
@@ -167,9 +170,17 @@ function readText(file: string, text: string, styles: Styles) {
         endLine: firstLine + (inline ? 1 : (declaration.source?.end?.line ?? 1)),
         context,
         selectors: rule?.selectors ?? [],
+        within,
         onlyCustom: !!declaration.parent?.every((node) => node.type !== 'decl' || node.prop.startsWith('--')),
       });
     });
+  };
+
+  /** Names set in a style written as text, as in `--depth: ${depth}`. */
+  const declareInStrings = (code: string) => {
+    for (const match of code.matchAll(/[`'"][^`'"\n]*?[`'"]/g)) {
+      for (const [, name] of match[0].matchAll(/(?<![\w-])(--[\w-]+)\s*:/g)) styles.declared.add(name!);
+    }
   };
 
   const extension = extname(file);
@@ -184,11 +195,12 @@ function readText(file: string, text: string, styles: Styles) {
     for (const match of code.matchAll(/`(--[\w-]*-)\$\{|(['"])(--[\w-]*-)\2\s*\+/g)) {
       styles.prefixes.add(match[1] ?? match[3]!);
     }
+    declareInStrings(code);
     for (const { css, offset } of cssTemplates(code)) readCss(css, offset);
     for (const { property, value, offset } of jsxStyles(code)) {
       if (property.startsWith('--')) styles.declared.add(property);
       const line = lineAt(offset);
-      styles.declarations.push({ property, value, file, line, endLine: line, context: [], selectors: [], onlyCustom: false });
+      styles.declarations.push({ property, value, file, line, endLine: line, context: [], selectors: [], within: [], onlyCustom: false });
     }
   } else {
     const markup = text.replace(/<!--[\s\S]*?-->/g, blank);
@@ -206,6 +218,14 @@ function readText(file: string, text: string, styles: Styles) {
       readCss(match[2]!, match.index + match[0].indexOf(match[1]!) + 1, true);
     }
     for (const match of markup.matchAll(/(['"`])(--[\w-]+)\1/g)) styles.declared.add(match[2]!);
+    declareInStrings(markup);
+    // Astro's `define:vars={{ 'size': … }}`, and Svelte's `style:--size={…}` and `--size={…}`.
+    for (const match of markup.matchAll(/define:vars=\{\{([\s\S]*?)\}\}/g)) {
+      for (const [, quoted, plain] of match[1]!.matchAll(/(?:^|,)\s*(?:['"]([\w-]+)['"]|(\w+))\s*(?=[:,]|$)/g)) {
+        styles.declared.add(`--${quoted ?? plain}`);
+      }
+    }
+    for (const [, name] of markup.matchAll(/\s(?:style:)?(--[\w-]+)=/g)) styles.declared.add(name!);
   }
 }
 

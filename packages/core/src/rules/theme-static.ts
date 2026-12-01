@@ -1,21 +1,20 @@
 import { isAllowed } from '../allow.js';
 import { contrast, isThemeableColor, luminance } from '../color.js';
 import type { ThemeLayers } from '../css-vars.js';
-import { matchesAny } from '../match.js';
+import { kebab, matchesAny } from '../match.js';
+import { findHues, STEP } from '../palette.js';
 import { findPairs } from '../pairs.js';
 import { roleOfToken, stateOfToken, suits } from '../roles.js';
 import { ThemeResolver } from '../resolve.js';
-import type { OffplumbConfig, Finding, Report, ThemeConfig } from '../types.js';
+import { isDark } from '../scheme.js';
+import type { OffplumbConfig, Finding, Report } from '../types.js';
 
 export const THEME_STATIC = 'theme-static-color';
 
 /** Below this, a pair is too close in lightness to say which way around it is. */
 const READABLE = 3;
-
-const isDark = (theme: ThemeConfig) =>
-  theme.scheme ? theme.scheme === 'dark' : /dark/i.test(theme.name);
-
-const STEP = /-(\d{1,4}a?)$/;
+/** The contrast text needs. */
+const LEGIBLE = 4.5;
 
 /**
  * True for an alias that is a palette itself rather than a use of one: a step under another
@@ -69,17 +68,14 @@ export function checkThemeStatic(
   const names = new Set<string>();
   for (const layer of layers.values()) for (const name of layer.keys()) names.add(name);
 
-  const steps = new Map<string, number>();
-  for (const name of names) {
-    if (STEP.test(name)) steps.set(name.replace(STEP, ''), (steps.get(name.replace(STEP, '')) ?? 0) + 1);
-  }
-  /** The names that come in numbered steps: `--blue`, with `--blue-50` to `--blue-900`. */
-  const hues = new Set([...steps].filter(([, count]) => count >= 3).map(([hue]) => hue));
+  const hues = findHues(names);
 
   const isCandidate = (name: string) => {
     const declaration = resolver.declaration(name, base.name);
     if (!declaration) return false;
     if (config.include?.length) return matchesAny(name, config.include);
+    // One named for a theme, or for staying the same, says what it's for.
+    if (/-(?:light|dark|static)(?:-|$)/.test(kebab(name))) return false;
     return declaration.value.includes('var(') && !isPaletteStep(name, declaration.value, hues);
   };
 
@@ -157,7 +153,24 @@ export function checkThemeStatic(
       partners.every(isStaticColor) &&
       backgrounds.every((background) => isInverted(name, background)) &&
       foregrounds.every((foreground) => isInverted(foreground, name));
-    return { consistent, pairedWith: partners.filter(isStaticColor) };
+    // Text that stays put on a background that moves is right if it can be read on all of them.
+    const moving = foregrounds.length === 0 ? backgrounds.filter((background) => !isStaticColor(background)) : [];
+    const ratios = moving.flatMap((background) =>
+      themeNames.map((theme) => {
+        const front = luminance(valuesOf(name)[theme]!);
+        const back = luminance(valuesOf(background)[theme]!);
+        const ratio = front === undefined || back === undefined ? undefined : contrast(front, back);
+        return { background, theme, ratio };
+      }),
+    );
+    const readable =
+      moving.length > 0 &&
+      moving.length === backgrounds.length &&
+      ratios.every(({ ratio }) => ratio !== undefined && ratio >= LEGIBLE);
+    const lost = ratios
+      .filter(({ ratio }) => ratio !== undefined && ratio < LEGIBLE)
+      .sort((a, b) => a.ratio! - b.ratio!)[0];
+    return { consistent, readable, lost, pairedWith: partners.filter(isStaticColor) };
   };
 
   // Theme-aware properties outside the checked set, keyed by base value: the tokens
@@ -199,7 +212,11 @@ export function checkThemeStatic(
       continue;
     }
 
-    const { consistent: isConsistent, pairedWith } = pairing(name);
+    const { consistent: isConsistent, readable, lost, pairedWith } = pairing(name);
+    if (readable) {
+      consistent++;
+      continue;
+    }
     const isRestated = !isConsistent && restatedSteps.length > 0;
     if (isConsistent) consistent++;
     else if (isRestated) restated++;
@@ -235,6 +252,7 @@ export function checkThemeStatic(
           `is, add ${setAgain} to "allow" with a reason; if not, give it its own value there.`
         : `${name} is ${baseValue} in every theme. Its chain (${chain.join(' → ')}) never ` +
           `reaches a token that ${otherNames} overrides, so it can't follow the theme.` +
+          (lost ? ` On ${lost.background} its contrast in ${lost.theme} is ${lost.ratio!.toFixed(2)}:1.` : '') +
           (suggestions.length ? ` Did you mean ${suggestions.join(' or ')}?` : '') +
           (pairedWith.length
             ? ` ${pairedWith.join(', ')} is static with it, so move them together.`

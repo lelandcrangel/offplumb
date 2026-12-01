@@ -57,7 +57,7 @@ export interface Measure {
 }
 
 /** The `--wa-` that most of the names start with, or nothing. */
-function commonPrefix(names: string[]): string {
+export function commonPrefix(names: string[]): string {
   const counts = new Map<string, number>();
   for (const name of names) {
     const first = name.match(/^--[a-z\d]+-/i)?.[0];

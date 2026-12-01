@@ -222,7 +222,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
           ...(config.styles ?? []),
           ...(config.css ?? []),
           ...(config.tokens ?? []),
-          ...config.themes.flatMap((theme) => theme.tokens ?? []),
+          ...config.themes.flatMap((theme) => [...(theme.css ?? []), ...(theme.tokens ?? [])]),
         ];
         const outside = wanted.filter(
           (path) => !sources.some((source) => inside(path, source) || inside(source, path)),

@@ -9,6 +9,7 @@ export function isThemeableColor(value: string): boolean {
   const trimmed = value.trim();
   if (THEME_NEUTRAL.has(trimmed.toLowerCase())) return false;
   if (/^light-dark\(/i.test(trimmed)) return false; // switches with color-scheme on its own
+  if (/\(\s*from\s+(?:currentcolor|var\()/i.test(trimmed)) return false; // worked out from another color
   if (alphaOf(trimmed) === 0) return false; // nothing to see, whatever color it is
   return HEX.test(trimmed) || (COLOR_FUNCTION.test(trimmed) && isOneCall(trimmed));
 }

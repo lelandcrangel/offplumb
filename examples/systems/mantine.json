@@ -1,0 +1,28 @@
+{
+  "css": [
+    "../../../systems/mantine/packages/@mantine/core/src/core/MantineProvider/default-css-variables.css"
+  ],
+  "themes": [
+    {
+      "name": "light",
+      "selector": [
+        ":root",
+        ":root[data-mantine-color-scheme='light']"
+      ]
+    },
+    {
+      "name": "dark",
+      "selector": ":root[data-mantine-color-scheme='dark']"
+    }
+  ],
+  "styles": [
+    "../../../systems/mantine/packages/@mantine/core/src",
+    "../../../systems/mantine/packages/@mantine/dates/src",
+    "../../../systems/mantine/packages/@mantine/charts/src",
+    "../../../systems/mantine/packages/@mantine/notifications/src",
+    "../../../systems/mantine/packages/@mantine/spotlight/src",
+    "../../../systems/mantine/packages/@mantine/dropzone/src",
+    "../../../systems/mantine/packages/@mantine/carousel/src",
+    "../../../systems/mantine/packages/@mantine/tiptap/src"
+  ]
+}

@@ -2,6 +2,18 @@
 
 Until 1.0, a minor version can add rules, so it can find things the one before didn't.
 
+## Unreleased
+
+Tried on eight more: Mantine, Spectrum, Polaris, Vaadin, Red Hat, UI5, Starlight and VitePress.
+
+- **Themes:** can be the two sides of `light-dark()`, files of their own (`css` on a theme), or a media query (`media`).
+- **Components that follow the theme by themselves,** with a mixin, a theme's selector or `prefers-color-scheme`, aren't told to.
+- **`primitive-color`** is only about palette colors. A token named for a use, such as `--border-focus`, isn't one because its value is written out. `palette` in the config names any that don't look like it.
+- **Text that stays put on a background that moves** is fine if it can be read on it in every theme. If it can't, the message says where and by how much.
+- **Unknown tokens:** names set by Astro's `define:vars`, Svelte's `style:--x`, or a style written as text are found, and `reads` in the config looks through other code for more. A setting that's only handed on isn't reported unless it looks like one of the system's tokens.
+- **Not drift:** every hue in a color wheel, a fade to or from black or white, a color worked out from another, a token set again for print, a token of another scale inside a `calc()`, and tokens named for one theme or for staying the same.
+- `*.story.tsx` files are skipped.
+
 ## 0.3.0 (2026-11-30)
 
 Tried on Primer, Web Awesome, Radix Themes and Salt, which are named and laid out differently. It found real mistakes in all four, and these in itself:

@@ -1,0 +1,29 @@
+{
+  "themes": [
+    {
+      "name": "light",
+      "selector": [
+        ":root",
+        ":host"
+      ],
+      "css": [
+        "../../../systems/sap-theming-built/content/Base/baseLib/sap_horizon/css_variables.css",
+        "../../../systems/ui5/packages/main/src/themes/sap_horizon/parameters-bundle.css"
+      ]
+    },
+    {
+      "name": "dark",
+      "selector": [
+        ":root",
+        ":host"
+      ],
+      "css": [
+        "../../../systems/sap-theming-built/content/Base/baseLib/sap_horizon_dark/css_variables.css",
+        "../../../systems/ui5/packages/main/src/themes/sap_horizon_dark/parameters-bundle.css"
+      ]
+    }
+  ],
+  "styles": [
+    "../../../systems/ui5/packages/main/src"
+  ]
+}
