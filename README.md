@@ -2,6 +2,8 @@
 
 Catch design-system drift before it ships, whether a person or an AI agent wrote the code.
 
+Try it in your browser at [offplumb.com](https://offplumb.com).
+
 Token linters catch a hex color where a token belongs. Offplumb catches the drift they can't see: code where every value is a token and the UI is still wrong.
 
 ## The first rule: `theme-static-color`
