@@ -56,17 +56,32 @@ const LAYOUT = `
   .page { box-sizing: border-box; color: var(--color-semantic-text-default); display: grid;
     font-family: 'Geist Variable', Geist, system-ui, sans-serif; gap: var(--space-4); text-align: start; }
   .row { align-items: center; display: flex; gap: var(--space-2); justify-content: space-between; }
-  .heading { margin: 0; }
+  .heading, .used, ul { margin: 0; }
+  .used { color: var(--color-semantic-text-muted); font-size: var(--font-size-sm); margin-top: var(--space-2); }
+  .used strong { color: var(--color-semantic-text-default); font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-semibold); line-height: var(--font-line-height-tight); }
   .track { height: 8px; overflow: hidden; }
   .fill { height: 8px; width: 62%; }
+  ul { font-size: var(--font-size-sm); list-style: none; margin-top: var(--space-3); padding: 0; }
+  li { border-bottom: 1px solid var(--color-semantic-border-default); padding-block: var(--space-2); }
+  li span { color: var(--color-semantic-text-muted); }
+  .actions { margin-top: var(--space-4); }
+  .actions > :first-child { margin-inline-start: calc(-1 * var(--space-3)); }
 `;
 
-const CARD = `<div class="page">
+const CARD = `<div class="page" inert>
   <div class="meter">
     <div class="row"><p class="heading">Storage</p><pf-badge>Trial</pf-badge></div>
+    <p class="used"><strong>62 GB</strong> of 100 GB used</p>
     <div class="track"><div class="fill"></div></div>
+    <ul>
+      <li class="row">Photos<span>31 GB</span></li>
+      <li class="row">Videos<span>22 GB</span></li>
+      <li class="row">Backups<span>9 GB</span></li>
+    </ul>
+    <div class="row actions"><pf-button variant="ghost" size="sm">Manage files</pf-button><pf-button size="sm">Add space</pf-button></div>
   </div>
-  <pf-inline-cta tone="success" icon="circle-check">Backup finished<span slot="description">62 of 100 GB used.</span></pf-inline-cta>
+  <pf-inline-cta tone="success" icon="circle-check">Backup finished<span slot="description">Everything is saved.</span></pf-inline-cta>
 </div>`;
 
 const layout = new CSSStyleSheet();

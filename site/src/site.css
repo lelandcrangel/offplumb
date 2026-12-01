@@ -270,8 +270,8 @@ h1,
 
 .preview {
   filter: drop-shadow(0 18px 24px var(--brand-shadow));
-  width: min(20rem, 100%);
-  zoom: 1.4;
+  width: min(23rem, 100%);
+  zoom: 1.2;
 }
 
 .show {

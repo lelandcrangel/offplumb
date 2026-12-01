@@ -1,6 +1,6 @@
 /** What the demo starts from, with nothing wrong with it. */
 const THEME = `:root {
-  /* The storage card */
+  /* The storage screen */
   --pf-meter-bg: var(--color-semantic-background-raised);
   --pf-meter-track-bg: var(--color-semantic-status-neutral-background);
 
@@ -62,8 +62,8 @@ export const SAMPLES: Sample[] = [
     id: 'card',
     label: 'Stuck color',
     story:
-      'The card’s background is a token, so a linter passes it. But that token is white in every theme. In dark the title turns white too, and it’s gone.',
-    fixed: 'Now it’s a token that the dark theme changes. The card turns dark, and the title can be read.',
+      'This screen’s background is a token, so a linter passes it. But that token is white in every theme. In dark the text turns white too, and most of it is gone.',
+    fixed: 'Now it’s a token that the dark theme changes. The screen turns dark, and all of it can be read.',
     theme: swap(THEME, [
       '--pf-meter-bg: var(--color-semantic-background-raised)',
       '--pf-meter-bg: var(--color-base-white)',
@@ -86,8 +86,8 @@ export const SAMPLES: Sample[] = [
     id: 'track',
     label: 'Lost track',
     story:
-      'The empty part of the bar has a color that looks right in light. In dark it’s exactly the card’s color, so it can’t be seen.',
-    fixed: 'Now the bar has a color that differs from the card’s in both themes.',
+      'The empty part of the bar has a color that looks right in light. In dark it’s exactly the background’s color, so it can’t be seen.',
+    fixed: 'Now the bar has a color that differs from the background in both themes.',
     theme: swap(THEME, [
       '--pf-meter-track-bg: var(--color-semantic-status-neutral-background)',
       '--pf-meter-track-bg: var(--color-semantic-background-disabled)',
