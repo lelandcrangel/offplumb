@@ -1,0 +1,13 @@
+/* The site's own tokens, on top of PitchforkUI's. */
+:root {
+  --font-family-sans: 'Geist Variable', Geist, Inter, system-ui, sans-serif;
+  --site-shade: var(--color-semantic-background-subtle);
+  --site-plumb: var(--color-semantic-status-warning-foreground);
+  --site-duration-swing: 900ms;
+  --site-hero-size: clamp(2.5rem, 1.5rem + 4.4vw, 4.75rem);
+}
+
+/* PitchforkUI's subtle background is brighter than a card in dark, which is too much for a whole band. */
+[data-theme='dark'] {
+  --site-shade: var(--color-semantic-background-raised);
+}

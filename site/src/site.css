@@ -1,0 +1,617 @@
+/* Layout only. What things look like comes from PitchforkUI. */
+@import '@fontsource-variable/geist/wght.css';
+@import '@fontsource-variable/geist-mono/wght.css';
+@import '@pitchfork-ui/tokens/theme.css';
+@import './tokens.css';
+
+/* Until an element is defined its children would show unstyled, and then jump. */
+@media (scripting: enabled) {
+  :not(:defined) {
+    visibility: hidden;
+  }
+}
+
+@media (scripting: none) {
+  .demo,
+  #theme {
+    display: none;
+  }
+
+  pf-code-snippet::after {
+    content: attr(code);
+    display: block;
+    font-family: 'Geist Mono Variable', var(--pf-code-font-family);
+    white-space: pre-wrap;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--space-5);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  font-size: var(--font-size-md);
+  line-height: var(--font-line-height-normal);
+}
+
+.wrap {
+  margin-inline: auto;
+  max-width: 74rem;
+  padding-inline: var(--space-4);
+}
+
+a:not([class]) {
+  color: var(--color-semantic-text-link);
+}
+
+:focus-visible {
+  outline: var(--pf-focus-outline);
+  outline-offset: 2px;
+}
+
+main:focus-visible {
+  outline: none;
+}
+
+.skip {
+  background: var(--color-semantic-background-raised);
+  left: 1rem;
+  padding: var(--space-2) var(--space-4);
+  position: absolute;
+  top: -5rem;
+  z-index: 1;
+}
+
+.skip:focus {
+  top: 1rem;
+}
+
+code,
+pre {
+  font-family: 'Geist Mono Variable', var(--pf-code-font-family);
+  font-size: 0.9em;
+}
+
+code {
+  overflow-wrap: anywhere;
+}
+
+/* Header */
+
+.top {
+  padding-block: var(--space-4);
+}
+
+pf-header-navigation::part(nav) {
+  padding-inline: 0;
+}
+
+pf-header-navigation::part(brand) {
+  display: flex;
+}
+
+.mark {
+  align-items: center;
+  color: var(--color-semantic-text-default);
+  display: inline-flex;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  gap: var(--space-2);
+  text-decoration: none;
+}
+
+.bob {
+  color: var(--site-plumb);
+  height: 1.75rem;
+  width: 0.875rem;
+}
+
+/* Hero */
+
+.hero {
+  padding-block: var(--space-12) var(--space-10);
+}
+
+h1 {
+  font-size: var(--site-hero-size);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  margin: 0;
+  text-wrap: balance;
+}
+
+.lead {
+  color: var(--color-semantic-text-muted);
+  font-size: var(--font-size-xl);
+  line-height: var(--font-line-height-normal);
+  margin: var(--space-6) 0 0;
+  max-width: 58ch;
+  text-wrap: pretty;
+}
+
+.calls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-8);
+}
+
+/* Demo */
+
+.demo {
+  background: var(--color-semantic-background-default);
+  border: 1px solid var(--color-semantic-border-default);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.picker {
+  border-bottom: 1px solid var(--color-semantic-border-default);
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+
+#samples {
+  justify-self: start;
+}
+
+.picker p {
+  margin: 0;
+  max-width: 80ch;
+  min-height: 3em;
+  text-wrap: pretty;
+}
+
+.bench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stage {
+  background: var(--site-shade);
+  display: grid;
+  gap: var(--space-8);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: var(--space-5);
+  position: relative;
+}
+
+.stage figure {
+  margin: 0;
+}
+
+.stage figcaption {
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-2);
+}
+
+/* The line hangs between the two themes, and leans while something is wrong. */
+.plumb {
+  bottom: var(--space-5);
+  color: var(--site-plumb);
+  left: 50%;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%) rotate(var(--lean, 0deg));
+  transform-origin: 50% 0;
+  transition: transform var(--site-duration-swing) cubic-bezier(0.3, 1.8, 0.4, 1);
+  width: 1rem;
+}
+
+.plumb::before {
+  background: currentcolor;
+  bottom: 1.75rem;
+  content: '';
+  left: calc(50% - 0.5px);
+  position: absolute;
+  top: 0;
+  width: 1px;
+}
+
+.plumb .bob {
+  bottom: 0;
+  left: 0.0625rem;
+  position: absolute;
+}
+
+.found {
+  border-top: 1px solid var(--color-semantic-border-default);
+  padding: var(--space-5);
+}
+
+.verdict {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  margin: 0;
+}
+
+.verdict[data-state='error'] {
+  color: var(--color-semantic-status-danger-foreground);
+}
+
+.verdict[data-state='clean'] {
+  color: var(--color-semantic-status-success-foreground);
+}
+
+.found ul {
+  display: grid;
+  gap: var(--space-5);
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+}
+
+/* A token's name stays in one piece until it's wider than its column. */
+.found li p code,
+.facts code {
+  display: inline-block;
+}
+
+.found li p {
+  font-size: var(--font-size-sm);
+  margin: var(--space-2) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.finding-head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+.finding-head code {
+  color: var(--color-semantic-text-muted);
+}
+
+.place {
+  background: none;
+  border: 0;
+  color: var(--color-semantic-text-link);
+  cursor: pointer;
+  font-family: 'Geist Mono Variable', var(--pf-code-font-family);
+  font-size: var(--font-size-sm);
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.editors {
+  border-top: 1px solid var(--color-semantic-border-default);
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--space-5);
+}
+
+.editors pf-textarea::part(textarea) {
+  font-family: 'Geist Mono Variable', var(--pf-code-font-family);
+  font-size: var(--font-size-sm);
+  white-space: pre;
+}
+
+@media (min-width: 58rem) {
+  .bench {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+
+  .found {
+    border-left: 1px solid var(--color-semantic-border-default);
+    border-top: 0;
+  }
+
+  .editors {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Sections */
+
+section {
+  padding-block: var(--space-16);
+}
+
+section > .wrap > pf-section-header {
+  margin-bottom: var(--space-8);
+}
+
+pf-section-header::part(heading) {
+  font-size: var(--font-size-4xl);
+  letter-spacing: -0.025em;
+  line-height: var(--font-line-height-tight);
+  text-wrap: balance;
+}
+
+pf-section-header [slot='description'] {
+  font-size: var(--font-size-lg);
+  max-width: 60ch;
+}
+
+.shade {
+  background: var(--site-shade);
+}
+
+.paths {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+}
+
+.path h3 {
+  font-size: var(--font-size-lg);
+  margin: 0;
+}
+
+.path ol {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+}
+
+.path li + li::before {
+  color: var(--color-semantic-text-muted);
+  content: '→' / '';
+  margin-inline-end: var(--space-3);
+}
+
+.path dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+}
+
+.path dl div {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.path dt {
+  color: var(--color-semantic-text-muted);
+}
+
+.path dd {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.path p {
+  margin: var(--space-4) 0 0;
+}
+
+.swatch {
+  border: 1px solid var(--color-semantic-border-strong);
+  border-radius: var(--radius-sm);
+  display: inline-block;
+  height: 1.375rem;
+  width: 1.375rem;
+}
+
+/* The swatches show what a token comes to in a theme, whichever theme the page is in. */
+.gray-100 {
+  background: var(--color-gray-100);
+}
+
+.gray-700 {
+  background: var(--color-gray-700);
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-8) var(--space-10);
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  margin: 0;
+}
+
+.facts dt {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.facts dd {
+  color: var(--color-semantic-text-muted);
+  margin: var(--space-2) 0 0;
+}
+
+.rules {
+  display: grid;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rules > li {
+  border-top: 1px solid var(--color-semantic-border-default);
+  display: grid;
+  gap: var(--space-4) var(--space-10);
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: var(--space-6);
+}
+
+.rules h3 {
+  font-size: var(--font-size-lg);
+  margin: 0;
+}
+
+.rules p {
+  color: var(--color-semantic-text-muted);
+  margin: var(--space-2) 0 0;
+  max-width: 48ch;
+}
+
+.swap {
+  align-self: center;
+  background: var(--color-semantic-background-default);
+  border: 1px solid var(--color-semantic-border-default);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  line-height: var(--font-line-height-normal);
+  margin: 0;
+  overflow-wrap: anywhere;
+  padding: var(--space-3) var(--space-4);
+  white-space: pre-wrap;
+}
+
+.swap del,
+.swap ins {
+  display: block;
+  text-decoration: none;
+}
+
+.swap del {
+  color: var(--color-semantic-status-danger-foreground);
+}
+
+.swap ins {
+  color: var(--color-semantic-status-success-foreground);
+}
+
+.swap del::before {
+  content: '− ';
+}
+
+.swap ins::before {
+  content: '+ ';
+}
+
+@media (min-width: 52rem) {
+  .rules > li {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+}
+
+.shots {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+}
+
+.shots figure {
+  margin: 0;
+}
+
+.shots img {
+  border: 1px solid var(--color-semantic-border-default);
+  border-radius: var(--radius-lg);
+  display: block;
+  height: auto;
+  width: 100%;
+}
+
+.shots figcaption {
+  margin-top: var(--space-3);
+}
+
+.prose {
+  max-width: 64ch;
+}
+
+.prose p {
+  margin: var(--space-6) 0 0;
+}
+
+.panel {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: minmax(0, 1fr);
+  padding-top: var(--space-5);
+}
+
+/* Long lines wrap, because the snippet's own scrolling can't be done from a keyboard. */
+pf-code-snippet::part(pre) {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.panel p {
+  margin: 0;
+  max-width: 64ch;
+}
+
+.foot {
+  border-top: 1px solid var(--color-semantic-border-default);
+  color: var(--color-semantic-text-muted);
+  font-size: var(--font-size-sm);
+  padding-block: var(--space-6) var(--space-10);
+}
+
+.foot .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  justify-content: space-between;
+}
+
+.foot p {
+  margin: 0;
+}
+
+.foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
+@media (max-width: 36rem) {
+  .stage {
+    gap: var(--space-5);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stage .plumb {
+    display: none;
+  }
+
+  pf-nav-item {
+    --pf-nav-item-padding: 0 var(--space-1);
+  }
+
+  pf-header-navigation::part(nav) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  pf-header-navigation::part(list) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: space-between;
+  }
+
+  #samples {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-self: stretch;
+  }
+
+  #samples > pf-button-group-item::part(button) {
+    border: 0;
+    border-radius: var(--radius-sm);
+    width: 100%;
+  }
+
+  section {
+    padding-block: var(--space-12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .plumb {
+    transition: none;
+  }
+}

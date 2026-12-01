@@ -32,6 +32,11 @@ jobs:
       - if: matrix.node == 24
         name: Check the bundled action is current
         run: git diff --exit-code -- action
+      - if: matrix.node == 24
+        name: Build the site, and check it with Offplumb
+        run: |
+          npm run build:site
+          npm run check:site
 
   action:
     runs-on: ubuntu-latest

@@ -6,12 +6,15 @@
     "packages/core",
     "packages/cli",
     "packages/mcp-server",
-    "packages/action"
+    "packages/action",
+    "site"
   ],
   "scripts": {
     "build": "npm run build -w @offplumb/core && npm run build -w offplumb && npm run build -w @offplumb/mcp-server && npm run build -w @offplumb/action",
     "test": "npm run build && vitest run",
-    "check:pitchfork": "node packages/cli/dist/index.js check --config examples/pitchfork-ui/offplumb.config.json"
+    "check:pitchfork": "node packages/cli/dist/index.js check --config examples/pitchfork-ui/offplumb.config.json",
+    "build:site": "npm run build -w @offplumb/site",
+    "check:site": "node packages/cli/dist/index.js check --config site/offplumb.config.json"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

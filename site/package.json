@@ -1,0 +1,17 @@
+{
+  "name": "@offplumb/site",
+  "private": true,
+  "version": "0.1.0",
+  "description": "offplumb.com: what Offplumb does, with the real rules running in the page.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p . && node build.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/geist": "^5.2.0",
+    "@fontsource-variable/geist-mono": "^5.2.0",
+    "@pitchfork-ui/elements": "^0.4.1",
+    "@pitchfork-ui/tokens": "^0.7.1"
+  }
+}

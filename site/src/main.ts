@@ -1,0 +1,219 @@
+import { defineCustomElement as defineAccordionItem } from '@pitchfork-ui/elements/components/pf-accordion-item.js';
+import { defineCustomElement as defineAccordion } from '@pitchfork-ui/elements/components/pf-accordion.js';
+import { defineCustomElement as defineBadge } from '@pitchfork-ui/elements/components/pf-badge.js';
+import { defineCustomElement as defineButtonGroupItem } from '@pitchfork-ui/elements/components/pf-button-group-item.js';
+import { defineCustomElement as defineButtonGroup } from '@pitchfork-ui/elements/components/pf-button-group.js';
+import { defineCustomElement as defineButton } from '@pitchfork-ui/elements/components/pf-button.js';
+import { defineCustomElement as defineCardContent } from '@pitchfork-ui/elements/components/pf-card-content.js';
+import { defineCustomElement as defineCardHeader } from '@pitchfork-ui/elements/components/pf-card-header.js';
+import { defineCustomElement as defineCard } from '@pitchfork-ui/elements/components/pf-card.js';
+import { defineCustomElement as defineCodeSnippet } from '@pitchfork-ui/elements/components/pf-code-snippet.js';
+import { defineCustomElement as defineHeaderNavigation } from '@pitchfork-ui/elements/components/pf-header-navigation.js';
+import { defineCustomElement as defineInlineCta } from '@pitchfork-ui/elements/components/pf-inline-cta.js';
+import { defineCustomElement as defineNavItem } from '@pitchfork-ui/elements/components/pf-nav-item.js';
+import { defineCustomElement as defineSectionHeader } from '@pitchfork-ui/elements/components/pf-section-header.js';
+import { defineCustomElement as defineSwitch } from '@pitchfork-ui/elements/components/pf-switch.js';
+import { defineCustomElement as defineTabPanel } from '@pitchfork-ui/elements/components/pf-tab-panel.js';
+import { defineCustomElement as defineTab } from '@pitchfork-ui/elements/components/pf-tab.js';
+import { defineCustomElement as defineTabs } from '@pitchfork-ui/elements/components/pf-tabs.js';
+import { defineCustomElement as defineTextarea } from '@pitchfork-ui/elements/components/pf-textarea.js';
+import darkCss from '@pitchfork-ui/tokens/dist/css/dark-semantic.css';
+import themeCss from '@pitchfork-ui/tokens/dist/css/theme.css';
+import variablesCss from '@pitchfork-ui/tokens/dist/css/variables.css';
+import type { Finding } from '../../packages/core/src/types.js';
+import { run, THEME } from './engine.js';
+import { SAMPLES, type Sample } from './samples.js';
+
+for (const define of [
+  defineAccordion,
+  defineAccordionItem,
+  defineBadge,
+  defineButton,
+  defineButtonGroup,
+  defineButtonGroupItem,
+  defineCard,
+  defineCardContent,
+  defineCardHeader,
+  defineCodeSnippet,
+  defineHeaderNavigation,
+  defineInlineCta,
+  defineNavItem,
+  defineSectionHeader,
+  defineSwitch,
+  defineTab,
+  defineTabPanel,
+  defineTabs,
+  defineTextarea,
+]) {
+  define();
+}
+
+const find = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
+
+// --- The page's own theme
+
+const themeSwitch = find<HTMLElement & { checked: boolean }>('#theme');
+const show = (dark: boolean) => {
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  themeSwitch.checked = dark;
+};
+const system = matchMedia('(prefers-color-scheme: dark)');
+show(system.matches);
+system.addEventListener('change', () => show(system.matches));
+themeSwitch.addEventListener('pfChange', () => show(themeSwitch.checked));
+
+// --- The demo
+
+type Textarea = HTMLElement & { value: string };
+const themeEditor = find<Textarea>('#theme-css');
+const componentEditor = find<Textarea>('#meter-css');
+const verdict = find<HTMLElement>('#verdict');
+const list = find<HTMLElement>('#findings');
+const story = find<HTMLElement>('#story');
+const stage = find<HTMLElement>('#stage');
+
+const systemCss = [variablesCss, darkCss, themeCss.replace(/@import[^;]+;/g, '')].join('\n');
+
+/** The previews' arrangement, which isn't in the editors, so what is there stays short. */
+const LAYOUT = `
+  :host { display: block; }
+  .page { background: var(--color-semantic-background-default); border-radius: var(--radius-sm); box-sizing: border-box;
+    color: var(--color-semantic-text-default); display: grid; font-family: var(--font-family-sans); gap: var(--space-4);
+    padding: var(--space-4); }
+  .row { align-items: center; display: flex; gap: var(--space-2); justify-content: space-between; }
+  .heading { margin: 0; }
+  .track { height: 8px; overflow: hidden; }
+  .fill { height: 8px; width: 62%; }
+`;
+
+const CARD = `<div class="page">
+  <div class="meter">
+    <div class="row"><p class="heading">Storage</p><pf-badge>Trial</pf-badge></div>
+    <div class="track"><div class="fill"></div></div>
+  </div>
+  <pf-inline-cta tone="success" icon="circle-check">Backup finished<span slot="description">62 of 100 GB used.</span></pf-inline-cta>
+</div>`;
+
+const layout = new CSSStyleSheet();
+layout.replaceSync(LAYOUT);
+
+/** The same text the rules read, aimed at a preview rather than the page. */
+const scoped = (css: string) =>
+  css.replace(/\[data-theme=(['"])dark\1\]/g, ":host([data-theme='dark'])").replace(/:root\b/g, ':host');
+
+const base = new CSSStyleSheet();
+base.replaceSync(scoped(systemCss).replace(/(^|\n)body \{[^}]*\}/g, ''));
+
+const sheets = [...document.querySelectorAll<HTMLElement>('.preview')].map((host) => {
+  const root = host.attachShadow({ mode: 'open' });
+  const sheet = new CSSStyleSheet();
+  root.innerHTML = CARD;
+  root.adoptedStyleSheets = [base, layout, sheet];
+  return sheet;
+});
+
+const inner = (editor: Textarea) => editor.shadowRoot?.querySelector('textarea') ?? undefined;
+
+/** Puts the cursor on a finding's line. */
+function select(editor: Textarea, line: number) {
+  const box = inner(editor);
+  if (!box) return;
+  const lines = box.value.split('\n');
+  const start = lines.slice(0, line - 1).reduce((total, text) => total + text.length + 1, 0);
+  const text = lines[line - 1] ?? '';
+  box.focus();
+  box.setSelectionRange(start + text.length - text.trimStart().length, start + text.length);
+  const height = parseFloat(getComputedStyle(box).lineHeight);
+  box.scrollTop = Math.max(0, (line - 1) * height - box.clientHeight / 2);
+}
+
+function entry(finding: Finding): HTMLLIElement {
+  const inTheme = finding.file === THEME;
+  const element = document.createElement('li');
+  const head = document.createElement('div');
+  head.className = 'finding-head';
+  const badge = document.createElement('pf-badge');
+  badge.setAttribute('variant', finding.severity === 'error' ? 'danger' : 'warning');
+  badge.textContent = finding.severity === 'error' ? 'Error' : 'Warning';
+  const place = document.createElement('button');
+  place.type = 'button';
+  place.className = 'place';
+  place.textContent = `${inTheme ? 'theme.css' : 'meter.css'}:${finding.line}`;
+  place.addEventListener('click', () => select(inTheme ? themeEditor : componentEditor, finding.line));
+  const rule = document.createElement('code');
+  rule.textContent = finding.rule;
+  head.append(badge, place, rule);
+  const message = document.createElement('p');
+  for (const part of finding.message.split(/(--[\w-]*\w)/)) {
+    if (!part.startsWith('--')) {
+      message.append(part);
+      continue;
+    }
+    const token = document.createElement('code');
+    token.textContent = part;
+    message.append(token);
+  }
+  element.append(head, message);
+  return element;
+}
+
+const count = (total: number, noun: string) => `${total} ${noun}${total === 1 ? '' : 's'}`;
+
+function update() {
+  const { findings, problem } = run(systemCss, themeEditor.value, componentEditor.value);
+  for (const sheet of sheets) sheet.replaceSync(`${scoped(themeEditor.value)}\n${componentEditor.value}`);
+
+  if (problem) {
+    verdict.textContent = 'This CSS can’t be read yet';
+    verdict.dataset.state = 'waiting';
+    const note = document.createElement('li');
+    const text = document.createElement('p');
+    text.textContent = problem;
+    note.append(text);
+    list.replaceChildren(note);
+    return;
+  }
+  const errors = findings.filter((finding) => finding.severity === 'error').length;
+  const warnings = findings.length - errors;
+  list.replaceChildren(...findings.map(entry));
+  verdict.textContent = findings.length
+    ? [errors && count(errors, 'error'), warnings && count(warnings, 'warning')].filter(Boolean).join(' and ')
+    : 'Plumb. Nothing to fix';
+  verdict.dataset.state = errors ? 'error' : warnings ? 'waiting' : 'clean';
+  stage.style.setProperty('--lean', `${Math.min(errors * 2.5 + warnings, 8)}deg`);
+}
+
+let waiting: number | undefined;
+for (const editor of [themeEditor, componentEditor]) {
+  editor.addEventListener('pfInput', () => {
+    clearTimeout(waiting);
+    waiting = window.setTimeout(update, 180);
+  });
+}
+
+function load(sample: Sample) {
+  themeEditor.value = sample.theme;
+  componentEditor.value = sample.component;
+  story.textContent = sample.story;
+  for (const editor of [themeEditor, componentEditor]) {
+    const box = inner(editor);
+    if (box) box.scrollTop = 0;
+  }
+  update();
+}
+
+const samples = find<HTMLElement & { value: string }>('#samples');
+for (const sample of SAMPLES) {
+  const item = document.createElement('pf-button-group-item');
+  item.setAttribute('value', sample.id);
+  item.textContent = sample.label;
+  samples.append(item);
+}
+samples.value = SAMPLES[0]!.id;
+samples.addEventListener('pfSelectionChange', () => {
+  load(SAMPLES.find((sample) => sample.id === samples.value) ?? SAMPLES[0]!);
+});
+
+void Promise.all([customElements.whenDefined('pf-textarea'), customElements.whenDefined('pf-button-group')]).then(() =>
+  load(SAMPLES[0]!),
+);

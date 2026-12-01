@@ -1,0 +1,44 @@
+{
+  "css": [
+    "../node_modules/@pitchfork-ui/tokens/dist/css/variables.css",
+    "../node_modules/@pitchfork-ui/tokens/dist/css/dark-semantic.css",
+    "../node_modules/@pitchfork-ui/tokens/dist/css/theme.css",
+    "src/tokens.css"
+  ],
+  "themes": [
+    {
+      "name": "light",
+      "selector": ":root"
+    },
+    {
+      "name": "dark",
+      "selector": "[data-theme='dark']"
+    }
+  ],
+  "include": [
+    "--site-*"
+  ],
+  "styles": [
+    "src"
+  ],
+  "allow": [
+    {
+      "rule": "primitive-color",
+      "file": "*site.css",
+      "value": "var(--color-gray-*)",
+      "reason": "The swatches show what a token comes to in one theme, whichever theme the page is in"
+    },
+    {
+      "rule": "off-scale",
+      "file": "*site.css",
+      "value": "1.02",
+      "reason": "The headline is far past the type scale, where the tight line height is too loose"
+    },
+    {
+      "rule": "off-scale",
+      "file": "*site.css",
+      "value": "cubic-bezier(0.3, 1.8, 0.4, 1)",
+      "reason": "The plumb line overshoots as it settles, and no easing token does"
+    }
+  ]
+}
