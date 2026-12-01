@@ -38,7 +38,7 @@ The 8 have 5 causes between them. What can't be seen in the first theme is mostl
 
 The same reader looked at fourteen of the pages first, and listed nine things at high or medium confidence. Two of them were among the findings. The others were logos in pictures, an icon faint in both themes, a link just over the line, and three lost only in the light theme. It also missed one that was found.
 
-Then an app that's kept in good shape, on sample data: its six pages in light and dark in eleven palettes, and 47 menus, dialogs and sections opened first in one of them. It had one cause to report, a tag that stays a light pill in dark, which was right and is in 13 places at once on those pages. It was a kind the check didn't look for until then: a person saw it in the pictures first, and the check was taught it there, so this says it makes few false alarms and not how much it finds. One false alarm, about rows scrolled out of sight, was fixed. Empty checkboxes, faint in both themes, aren't its business.
+Then an app that's kept in good shape, on sample data: its six pages in light and dark in eleven palettes, and 56 menus, dialogs and sections opened first in one of them. It had one cause to report, a tag that stays a light pill in dark, which was right and is in 13 places at once on those pages. It was a kind the check didn't look for until then: a person saw it in the pictures first, and the check was taught it there, so this says it makes few false alarms and not how much it finds. One false alarm, about rows scrolled out of sight, was fixed. Empty checkboxes, faint in both themes, aren't its business.
 
 ## What it can't do
 
