@@ -2,7 +2,7 @@
 
 Until 1.0, a minor version can add rules, so it can find things the one before didn't.
 
-## Unreleased
+## 0.6.0 (2026-12-01)
 
 Fewer findings, and more of them right. It was tried on 408 labeled findings from 25 design systems and then, with the rules left alone, on apps built with them. [accuracy](accuracy) has the numbers.
 
@@ -25,6 +25,7 @@ Fewer findings, and more of them right. It was tried on 408 labeled findings fro
 - **Color names** are colors, and `#000` isn't `#000001`.
 - **Names** handed to a mixin, and those a script puts together, are known.
 - **Fixed:** a color a theme's own rule sets is known to be handled when that rule starts with `:root` or `html`, or is in the token files.
+- **Docs:** [offplumb.com/docs](https://offplumb.com/docs/), with a mistake and its fix for every rule, and a config for each way of keeping themes.
 
 ## 0.5.0 (2026-11-30)
 

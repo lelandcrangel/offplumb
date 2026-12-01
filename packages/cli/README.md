@@ -34,7 +34,7 @@ Say where your tokens and components are, in `offplumb.config.json`:
 }
 ```
 
-Themes can also be a media query, `light-dark()`, files of their own, or design-token JSON. See [every option](https://github.com/lelandcrangel/offplumb#usage).
+Themes can also be a media query, `light-dark()`, files of their own, or design-token JSON. See [your themes](https://offplumb.com/docs/themes/) and [every option](https://offplumb.com/docs/config/).
 
 ```sh
 npx offplumb check                      # everything

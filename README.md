@@ -2,7 +2,7 @@
 
 Catch design-system drift before it ships, whether a person or an AI agent wrote the code.
 
-Try it in your browser at [offplumb.com](https://offplumb.com).
+Try it in your browser at [offplumb.com](https://offplumb.com), and read [the docs](https://offplumb.com/docs/).
 
 Token linters catch a hex color where a token belongs. Offplumb catches the drift they can't see: code where every value is a token and the UI is still wrong.
 
@@ -65,12 +65,12 @@ They stay quiet about colors that work in any theme: tints, white on a fill, bot
 
 ## Usage
 
-Offplumb isn't on npm yet, so run it from a clone of this repo:
+Offplumb isn't on npm yet, so install it from a clone of this repo, and keep the clone. [Start](https://offplumb.com/docs/) goes through it step by step.
 
 ```sh
 npm ci
 npm run build
-node packages/cli/dist/index.js check --config path/to/offplumb.config.json
+npm install -g ./packages/cli
 ```
 
 ```json
@@ -96,7 +96,7 @@ node packages/cli/dist/index.js check --config path/to/offplumb.config.json
 - `tokenPrefix` — the prefix your build puts on token names.
 - `themes` — the first is the base; the rest override it. A theme is dark if its name says so; otherwise set `"scheme": "dark"`.
   - `selector` — where the CSS declares the theme, however it's quoted, with or without `:root`. A list, if it's in more than one place: `[":root", ".light"]`.
-  - `media` — the media query that declares it: `(prefers-color-scheme: dark)`.
+  - `media` — the media query that declares it: `(prefers-color-scheme: dark)`. It goes for every selector in that theme.
   - `css` — CSS files that are only for this theme, where themes are separate files.
   - Tokens written with `light-dark()` need none of these: `{ "name": "dark" }` takes the dark side.
   - `valueAt` — where each token keeps this theme's value, as a key or a path of keys.
@@ -204,7 +204,7 @@ jobs:
       - uses: lelandcrangel/offplumb@v0
 ```
 
-It checks what the pull request adds, marks the lines, writes a summary, and fails on errors. It needs no token and no install. `@v0` follows the latest 0.x release, which can add rules. Use `@v0.5.0`, or a commit, to stay put. The [changelog](CHANGELOG.md) says what's in each.
+It checks what the pull request adds, marks the lines, writes a summary, and fails on errors. It needs no token and no install. `@v0` follows the latest 0.x release, which can add rules. Use `@v0.6.0`, or a commit, to stay put. The [changelog](CHANGELOG.md) says what's in each.
 
 | Input | Default | |
 | --- | --- | --- |

@@ -17,7 +17,7 @@ Options:
   --version        Print the version
   --help           Show this message
 
-How to write a config: https://github.com/lelandcrangel/offplumb#usage
+How to write a config: https://offplumb.com/docs/
 `;
 
 declare const OFFPLUMB_VERSION: string;
@@ -127,7 +127,7 @@ async function main(argv: string[]): Promise<number | undefined> {
     console.error(
       `Config not found: ${configPath || '(missing value)'}\n\n` +
         'It says where your tokens are and how your themes are told apart. To write one:\n' +
-        'https://github.com/lelandcrangel/offplumb#usage',
+        'https://offplumb.com/docs/',
     );
     return 2;
   }
