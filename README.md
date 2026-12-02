@@ -68,13 +68,13 @@ They stay quiet about `transparent` and `currentColor`, print styles, and the pl
 
 ## Usage
 
-Offplumb isn't on npm yet, so install it from a clone of this repo, and keep the clone. [Start](https://offplumb.com/docs/) goes through it step by step.
+Install it from npm. It needs Node 20 or later. [Start](https://offplumb.com/docs/) goes through it step by step.
 
 ```sh
-npm ci
-npm run build
-npm install -g ./packages/cli
+npm install -g offplumb
 ```
+
+Or run it once without installing: `npx offplumb check`.
 
 ```json
 {
@@ -161,10 +161,10 @@ Names follow Style Dictionary's `name/kebab`: `color.action.primaryHover` is `--
 
 ## For coding agents
 
-`@offplumb/mcp-server` is an MCP server, so an agent can check its own work while it writes. From a clone, after `npm ci && npm run build`:
+`offplumb mcp` is an MCP server, so an agent can check its own work while it writes:
 
 ```sh
-claude mcp add offplumb -- node /path/to/offplumb/packages/mcp-server/dist/bin.js
+claude mcp add offplumb -- npx -y offplumb mcp
 ```
 
 Or in any client's MCP config:
@@ -173,8 +173,8 @@ Or in any client's MCP config:
 {
   "mcpServers": {
     "offplumb": {
-      "command": "node",
-      "args": ["/path/to/offplumb/packages/mcp-server/dist/bin.js"]
+      "command": "npx",
+      "args": ["-y", "offplumb", "mcp"]
     }
   }
 }

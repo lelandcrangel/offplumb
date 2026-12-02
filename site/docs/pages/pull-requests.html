@@ -54,8 +54,6 @@ jobs:
 <h2 id="other">Other CI</h2>
 <p>Anything that runs Node 20 can run the command. It exits with <code>1</code> when there’s an error.</p>
 <pre data-title="Any CI">git fetch origin main
-git clone --depth 1 https://github.com/lelandcrangel/offplumb ../offplumb
-(cd ../offplumb && npm ci && npm run build)
-npm install -g ../offplumb/packages/cli
-offplumb check --diff origin/main</pre>
+npx -y offplumb@0 check --diff origin/main</pre>
+<p><code>offplumb@0</code> is the latest 0.x, like <code>@v0</code>. Use <code>offplumb@0.8.0</code> to stay put.</p>
 <p>It needs the history back to where the branch started. A shallow clone stops it with a message that says so.</p>

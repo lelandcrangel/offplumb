@@ -6,6 +6,8 @@ Until 1.0, a minor version can add rules, so it can find things the one before d
 
 A kit to score against, and more of the places strays hide. Expect more warnings than 0.7.0 on the same code.
 
+- **On npm:** `npm install -g offplumb`, or `npx offplumb check`. The MCP server is `npx -y offplumb mcp`.
+
 - **The site's Try it has the kit's ten components,** strayed or on the system, and says how many of each one's planted strays it finds.
 - **A kit:** [ten common components](examples/kit), on the system and strayed, with 68 strays listed by someone who hadn't seen the rules. Offplumb caught 38 of them at first and 54 now.
 - **`wrong-role`:** a border's or text's color used as a background, or the other way around, where a token of the right kind has that color.

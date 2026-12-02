@@ -39,7 +39,7 @@ Run it with real agents, not only a client: give the same task to some with it a
 
 ## Releasing
 
-Same version in every `package.json` and in the MCP server, an entry in `CHANGELOG.md`, `npm test`, push, wait for CI. Then tag `vX.Y.Z`, which never moves, and move `v0` to it, which is what the README tells people to use. Publishing to npm is Leland's to do, from the tag: `npm publish -w offplumb`. A new rule is a minor version, since it can fail a check that passed.
+Same version in every `package.json` and in the MCP server, an entry in `CHANGELOG.md`, `npm test`, push, wait for CI. Then tag `vX.Y.Z`, which never moves, and move `v0` to it, which is what the README tells people to use. The pinned versions in the README and `site/docs/pages/pull-requests.html` (`@v0.X.Y`, `offplumb@0.X.Y`) move with each release. npm publishes from a clean clone of the tag, in `packages/cli`: `npm publish` asks for Leland's approval in the browser, so it runs in a terminal tab he can see, and the version shows up a few minutes later (a `0.0.0-stage` placeholder first). A new rule is a minor version, since it can fail a check that passed.
 
 ## Roadmap
 

@@ -3,17 +3,17 @@
 <p>It’s an MCP server. It only reads: it never changes your files, and it uses no network.</p>
 
 <h2 id="claude-code">Claude Code</h2>
-<p><a href="/docs/#install">Install Offplumb</a>, then run this in your project.</p>
-<pre data-title="Terminal">claude mcp add offplumb -- offplumb mcp</pre>
+<p>Run this in your project. <code>npx</code> fetches Offplumb the first time, so there’s nothing else to install.</p>
+<pre data-title="Terminal">claude mcp add offplumb -- npx -y offplumb mcp</pre>
 
 <h2 id="others">Cursor, VS Code and others</h2>
 <p>Any client that takes an MCP config. Some call the outer key something else, so check its docs for that.</p>
 <pre data-title="MCP config">{
   "mcpServers": {
-    "offplumb": { "command": "offplumb", "args": ["mcp"] }
+    "offplumb": { "command": "npx", "args": ["-y", "offplumb", "mcp"] }
   }
 }</pre>
-<p>If the client says it can’t find <code>offplumb</code>, give it the whole path, which <code>which offplumb</code> prints (<code>where offplumb</code> on Windows).</p>
+<p>If the client says it can’t find <code>npx</code>, give it the whole path, which <code>which npx</code> prints (<code>where npx</code> on Windows).</p>
 <p>It looks for <code>offplumb.config.json</code> in the directory it starts in, and then above it. If yours is somewhere else, add <code>"--config", "path/to/offplumb.config.json"</code> to <code>args</code>.</p>
 
 <h2 id="tools">What the agent gets</h2>

@@ -4,13 +4,9 @@
 <p>It’s for a project whose colors and sizes are CSS variables, or DTCG or Style Dictionary JSON. You’ll need to be at home in a terminal. If you only design, send this page to whoever writes the code.</p>
 
 <h2 id="install">1. Install it</h2>
-<p>You need <a href="https://nodejs.org">Node</a> 20 or later, and git. Offplumb isn’t on npm yet, so it installs from a clone.</p>
-<pre data-title="Terminal">git clone https://github.com/lelandcrangel/offplumb
-cd offplumb
-npm ci
-npm run build
-npm install -g ./packages/cli</pre>
-<p>Keep the clone, since the command runs from it. To update, run <code>git pull</code>, <code>npm ci</code> and <code>npm run build</code> there.</p>
+<p>You need <a href="https://nodejs.org">Node</a> 20 or later.</p>
+<pre data-title="Terminal">npm install -g offplumb</pre>
+<p>To update, run <code>npm install -g offplumb@latest</code>. To try it without installing, put <code>npx</code> in front of each command on these pages: <code>npx offplumb check</code>.</p>
 <p>Check that it worked. This prints a version number.</p>
 <pre data-title="Terminal">offplumb --version</pre>
 <p class="aside">If you only want it on pull requests, skip this. The <a href="/docs/pull-requests/">GitHub Action</a> installs nothing. You still need the config in step 2.</p>
