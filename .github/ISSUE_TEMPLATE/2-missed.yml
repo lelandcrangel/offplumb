@@ -1,0 +1,52 @@
+name: It missed something
+description: Code that strays from your design system and wasn't flagged.
+title: "Missed: "
+labels: ["missed"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks. Every miss becomes a test. Issues are public, so paste only code you can share. A few lines are enough.
+  - type: textarea
+    id: code
+    attributes:
+      label: The code
+      description: The line that strays, and a few around it.
+      render: css
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What's wrong with it
+      description: For example, the color is written by hand, the size has a token, or the token is meant for something else.
+    validations:
+      required: true
+  - type: textarea
+    id: tokens
+    attributes:
+      label: What it should use
+      description: Optional. The token it should have used, with its value in each theme.
+      render: css
+  - type: textarea
+    id: config
+    attributes:
+      label: Your config
+      description: Optional. Your `offplumb.config.json`, if it might matter.
+      render: json
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: What `offplumb --version` prints, or the Action's `@v…`.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where you ran it
+      options:
+        - Command line
+        - GitHub Action
+        - MCP server, with an agent
+        - The demo on offplumb.com

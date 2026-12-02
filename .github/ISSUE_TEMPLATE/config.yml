@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Docs
+    url: https://offplumb.com/docs/
+    about: Installing it, the config, the rules, and reading the results.
+  - name: When something's off
+    url: https://offplumb.com/docs/help/
+    about: The usual errors and what fixes them.

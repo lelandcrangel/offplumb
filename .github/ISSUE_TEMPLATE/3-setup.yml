@@ -1,0 +1,41 @@
+name: Setup or the docs were confusing
+description: Installing it, writing the config, or reading the results didn't go the way the docs said.
+title: "Setup: "
+labels: ["setup"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks. If it confused you, it will confuse the next person. Issues are public, so leave out anything private.
+  - type: textarea
+    id: trying
+    attributes:
+      label: What you were trying to do
+      description: For example, point it at Style Dictionary tokens, set up a dark theme, or run it in CI.
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: The command you ran and what it printed, or the part of the docs that didn't make sense.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Your config
+      description: Optional. Your `offplumb.config.json`.
+      render: json
+  - type: input
+    id: page
+    attributes:
+      label: Docs page
+      description: Optional. The page you were following.
+      placeholder: https://offplumb.com/docs/themes/
+  - type: input
+    id: version
+    attributes:
+      label: Version, Node and system
+      description: For example, offplumb 0.8.0, Node 22, macOS.

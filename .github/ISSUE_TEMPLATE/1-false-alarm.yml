@@ -1,0 +1,58 @@
+name: It flagged something that's fine
+description: A finding that isn't a problem in your code.
+title: "False alarm: "
+labels: ["false alarm"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks. These reports are how the rules get better. Issues are public, so paste only code you can share. A few lines are enough.
+  - type: textarea
+    id: finding
+    attributes:
+      label: The finding
+      description: As Offplumb printed it, from the first line to the message.
+      placeholder: |
+        ✖ border: white  [raw-color]
+          src/components/checkbox.css:40
+          border has the color white written in, so it can't follow the theme or a change to the palette. The same color is --white.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: The code
+      description: The line it points to, and a few around it.
+      render: css
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it's fine
+      description: For example, it's a brand color that never changes, a one-off for a chart, or the token it names is for something else.
+    validations:
+      required: true
+  - type: textarea
+    id: tokens
+    attributes:
+      label: The tokens involved
+      description: Optional. The tokens the finding names, or the one you'd expect it to be happy with, with their values.
+      render: css
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: What `offplumb --version` prints, or the Action's `@v…`.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where you ran it
+      options:
+        - Command line
+        - GitHub Action
+        - MCP server, with an agent
+        - The demo on offplumb.com
