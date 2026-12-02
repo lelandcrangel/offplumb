@@ -114,6 +114,16 @@ function preview(host: HTMLElement) {
 const SCREEN_SHEETS = () => [base, layout];
 const [systemShow, heroShow] = [...document.querySelectorAll<HTMLElement>('.half .preview')].map(preview);
 systemShow!(SCREEN, SCREEN_SHEETS(), `${scoped(THEME_CSS)}\n${COMPONENT}`);
+
+// The two screens at the top are in the page's theme, so the switch changes the first screen, and a dark page
+// shows what strays: what's on the system goes dark with it, and what's written by hand doesn't.
+const heroPreviews = [...document.querySelectorAll<HTMLElement>('.half .preview')];
+const followPage = () => {
+  const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  for (const host of heroPreviews) host.dataset.preview = theme;
+};
+followPage();
+new MutationObserver(followPage).observe(document.documentElement, { attributeFilter: ['data-theme'] });
 const benchShows = [...document.querySelectorAll<HTMLElement>('.bench .preview')].map(preview);
 
 const inner = (editor: Textarea) => editor.shadowRoot?.querySelector('textarea') ?? undefined;
