@@ -1,5 +1,5 @@
 name: Offplumb
-description: Catch design-system drift in a pull request, whether a person or an AI agent wrote it.
+description: Finds where a pull request strays from your design system, whether a person or an AI agent wrote it.
 author: Leland Rangel
 branding:
   icon: crosshair

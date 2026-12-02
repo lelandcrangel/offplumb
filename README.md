@@ -1,6 +1,6 @@
 # Offplumb
 
-Catch design-system drift before it ships, whether a person or an AI agent wrote the code.
+You built a system. Code strays from it. Offplumb finds where, whether a person or an AI agent wrote the code.
 
 Try it in your browser at [offplumb.com](https://offplumb.com), and read [the docs](https://offplumb.com/docs/).
 

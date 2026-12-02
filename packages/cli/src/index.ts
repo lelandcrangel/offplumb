@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { relative } from 'node:path';
 import { check, healthScore, loadConfig, type Finding, type Report } from '@offplumb/core';
 
-const HELP = `offplumb — catch design-system drift before it ships
+const HELP = `offplumb — You built a system. Code strays from it. This finds where.
 
 Usage:
   offplumb check [--config <file>] [--diff <base>] [--strict] [--json]

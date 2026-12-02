@@ -1,6 +1,6 @@
 # Offplumb
 
-Catch design-system drift before it ships, whether a person or an AI agent wrote the code.
+You built a system. Code strays from it. Offplumb finds where, whether a person or an AI agent wrote the code.
 
 Offplumb finds where code strays from a design system: colors and sizes written by hand, tokens that don't exist, and tokens used for the wrong thing. White and black count, and so does `12px` where a token has that value. Try it in your browser at [offplumb.com](https://offplumb.com).
 

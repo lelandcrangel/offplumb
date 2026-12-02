@@ -1,7 +1,7 @@
 {
   "name": "offplumb",
   "version": "0.8.0",
-  "description": "Catch design-system drift before it ships, whether a person or an AI agent wrote the code.",
+  "description": "You built a system. Code strays from it. Offplumb finds where, whether a person or an AI agent wrote the code.",
   "keywords": [
     "design-system",
     "design-tokens",
