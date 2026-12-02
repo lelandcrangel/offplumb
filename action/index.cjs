@@ -8348,6 +8348,7 @@ var PURE_HUES = /#(?:f00|ff0|0f0|0ff|00f|f0f|ff0000|ffff00|00ff00|00ffff|0000ff|
 var PURE = new RegExp(`^(?:${PURE_HUES.source.replaceAll("\\b", "")})$`, "i");
 var PLAIN = new Set(["#000000", "#ffffff"].map(colorKey));
 var FIXED = /(?:^|[.\s-])(?:charts?|brands?|logo|avatar|swatch|mockup|rainbow)(?![a-z])/i;
+var SYNTAX = /\.(?:token|hljs(?:-[\w-]+)?|shiki|prism|line-numbers(?:-rows)?)(?![\w-])|\[class\*=["']?language-/i;
 var COLOR_CLASS = /[.-](?:black|white|gr[ea]y|dark|light)(?:-\w+)?(?![\w-])/i;
 var BLACK_OR_WHITE = /^(?:#0{3}|#0{6}|#f{3}|#f{6}|black|white)$/i;
 var THEME_SIZE = 6;
@@ -8479,7 +8480,8 @@ function checkStyles(styles, layers, config, project) {
     if (isHandled({ ...declaration, property: partner.property }))
       return void 0;
     const ratios = themes.map((theme) => {
-      const [a, b] = [declaration.value, partner.value].map((value) => luminance(resolver.resolveValue(value, theme).value));
+      const dark = isDark(config.themes.find(({ name }) => name === theme));
+      const [a, b] = [declaration.value, partner.value].map((value) => luminance(resolver.resolveValue(pickScheme(value, dark), theme).value));
       return { theme, ratio: a === void 0 || b === void 0 ? NaN : contrast(a, b) };
     });
     if (ratios.some(({ ratio }) => Number.isNaN(ratio)))
@@ -8491,7 +8493,11 @@ function checkStyles(styles, layers, config, project) {
     const [lost] = [...ratios].sort((x, y) => x.ratio - y.ratio);
     const best = Math.max(...ratios.map(({ ratio }) => ratio));
     const isLost = lost.theme !== base && lost.ratio < READABLE && best >= LEGIBLE;
-    return { partner, stays, lost: isLost ? lost : void 0 };
+    const isOnOwn = declaration.property === "color" && config.themes.every((theme) => {
+      const light = luminance(resolver.resolveValue(pickScheme(partner.value, isDark(theme)), theme.name).value);
+      return light !== void 0 && (isDark(theme) ? light > DEEP : light < PALE);
+    });
+    return { partner, stays, isOnOwn, lost: isLost ? lost : void 0 };
   };
   const usedIn = /* @__PURE__ */ new Map();
   const countIn = /* @__PURE__ */ new Map();
@@ -8714,7 +8720,12 @@ function checkStyles(styles, layers, config, project) {
         const why = isUnreadable || isExact ? "" : evidence(declaration, written, role).trimEnd();
         const isShaded = (alphaOf(written) ?? 1) < 1 || /gradient\(|color-mix\(/i.test(value) || OVERLAY.test(property);
         const isKept = isFallback || property.startsWith("--") || follows || /light-dark\(/i.test(value) || isSystemColor(written, property);
-        const isFixed = [property, ...declaration.within].some((name) => FIXED.test(name)) || declaration.within.some((rule2) => COLOR_CLASS.test(rule2));
+        const isFixed = [property, ...declaration.within].some((name) => FIXED.test(name)) || declaration.within.some((rule2) => COLOR_CLASS.test(rule2) || SYNTAX.test(rule2));
+        if (pair?.isOnOwn && !isUnreadable) {
+          const still = tokensFor(written, role).filter((name) => !moves(name)).slice(0, 3);
+          report(RAW_COLOR, still.length && !isShaded && !isKept && !isFixed ? "error" : "warning", written, `${property} has the color ${written} written in, on ${pair.partner.value}, which is a surface of its own in every theme, so it's right that it doesn't follow the theme. ` + (still.length ? `It won't change with the palette, though. ${either(still)} has the same color and stays the same in every theme.` : `No token that stays the same in every theme has this color.`), { suggestions: still, ...isFixed && { maybe: true } });
+          return;
+        }
         const any = (isExact ? copied : themed.length ? themed : tokensFor(written, role)).slice(0, 3);
         report(RAW_COLOR, isUnreadable || !isShaded && !isKept && !isFixed ? "error" : "warning", written, `${property} has the color ${written} written in, so it can't follow the theme or a change to the palette.${isUnreadable}${why} ` + (any.length ? `The same color is ${either(any)}.` : colored(written).length ? `No ${role ? `${role} ` : ""}token that follows the theme has this color.${misfit(written, role)}` : `No token has this color.`), { suggestions: any, ...!isUnreadable && isFixed && { maybe: true } });
       };
@@ -8806,6 +8817,7 @@ function checkStyles(styles, layers, config, project) {
         report(WRONG_ROLE, "warning", `var(${name})`, `${property} uses ${name}, which is a ${own2} token. It's the right color today, until ${own2 === "text" ? "text" : `${own2}s`} change. Did you mean ${either(same)}?`, { suggestions: same, values: valuesOf(name), chain: [name] }, name);
       }
     }
+    let ownSize;
     const ownScales = setsToken || names.has(property) ? [] : scalesOfOwn(property);
     const onto = [...scalesOf(property), ...property.startsWith("--") ? ownScales : []];
     const expected = onto.filter((scale) => scales.isScale(scale));
@@ -8837,6 +8849,13 @@ function checkStyles(styles, layers, config, project) {
           name
         );
       }
+      ownSize = parsed.nodes.find((node) => {
+        if (node.type !== "word" || node.value.startsWith("-"))
+          return false;
+        const size = measure(node.value, rem);
+        const scale = expected.find((each) => size && KIND[each] === "length" && size.kind === "length");
+        return !!scale && !isTrivial(scale, size.amount) && scales.matching(scale, node.value).length === 0;
+      })?.value;
       for (const node of parsed.nodes) {
         checkLiteral(node, expected);
         if (node.type !== "function")
@@ -8895,7 +8914,8 @@ function checkStyles(styles, layers, config, project) {
         const isHabit = isUsual(habit, MOSTLY) && isUsual(habitsIn.get(`${file} ${first}`) ?? NONE);
         if (first === "fontSize" && !same.some((name) => scales.of(name).includes("fontSize")) && !isForIcons)
           return;
-        report(OFF_SCALE, isInside || property.startsWith("--") ? "warning" : "error", written, `${property} has ${written} written in, which is the value of ${either(same)}. It won't move when the token does. Use ${either(same)}${pick}.` + (isHabit ? "" : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written in like this, so it's one decision to make rather than a slip.`), { suggestions: same, ...!isHabit && { cause: `${OFF_SCALE} ${first}` } });
+        const isPaired = !isInside && !!ownSize && ownSize !== written;
+        report(OFF_SCALE, isInside || isPaired || property.startsWith("--") ? "warning" : "error", written, `${property} has ${written} written in, which is the value of ${either(same)}. It won't move when the token does. Use ${either(same)}${pick}.` + (isPaired ? ` It's beside ${ownSize}, which no token has, so the two may have been chosen together.` : "") + (isHabit ? "" : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written in like this, so it's one decision to make rather than a slip.`), { suggestions: same, ...!isHabit && { cause: `${OFF_SCALE} ${first}` } });
         return;
       }
       const near = first === "zIndex" ? void 0 : scales.almost(first, written);

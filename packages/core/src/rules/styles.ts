@@ -40,6 +40,9 @@ const PLAIN = new Set(['#000000', '#ffffff'].map(colorKey));
 /** Colors that stand for something, whatever the theme. */
 const FIXED = /(?:^|[.\s-])(?:charts?|brands?|logo|avatar|swatch|mockup|rainbow)(?![a-z])/i;
 
+/** A syntax highlighter's theme (Prism, highlight.js, Shiki), which is a palette of its own. */
+const SYNTAX = /\.(?:token|hljs(?:-[\w-]+)?|shiki|prism|line-numbers(?:-rows)?)(?![\w-])|\[class\*=["']?language-/i;
+
 /** A class that's there to be a color: `.text-gray-dark`, `.has-background-white-ter`. */
 const COLOR_CLASS = /[.-](?:black|white|gr[ea]y|dark|light)(?:-\w+)?(?![\w-])/i;
 
@@ -236,7 +239,8 @@ export function checkStyles(
     // A theme's own rule may have set the partner there.
     if (isHandled({ ...declaration, property: partner.property })) return undefined;
     const ratios = themes.map((theme) => {
-      const [a, b] = [declaration.value, partner.value].map((value) => luminance(resolver.resolveValue(value, theme).value));
+      const dark = isDark(config.themes.find(({ name }) => name === theme)!);
+      const [a, b] = [declaration.value, partner.value].map((value) => luminance(resolver.resolveValue(pickScheme(value, dark), theme).value));
       return { theme, ratio: a === undefined || b === undefined ? NaN : contrast(a, b) };
     });
     if (ratios.some(({ ratio }) => Number.isNaN(ratio))) return undefined;
@@ -249,7 +253,15 @@ export function checkStyles(
     const best = Math.max(...ratios.map(({ ratio }) => ratio));
     // What can't be read in the theme it was made in is set some other way by the time it's seen.
     const isLost = lost!.theme !== base && lost!.ratio < READABLE && best >= LEGIBLE;
-    return { partner, stays, lost: isLost ? lost : undefined };
+    // Text on a background that's like the page in no theme, such as white on a red pill, is on a surface
+    // of its own, and a token that follows the page would be wrong there.
+    const isOnOwn =
+      declaration.property === 'color' &&
+      config.themes.every((theme) => {
+        const light = luminance(resolver.resolveValue(pickScheme(partner.value, isDark(theme)), theme.name).value);
+        return light !== undefined && (isDark(theme) ? light > DEEP : light < PALE);
+      });
+    return { partner, stays, isOnOwn, lost: isLost ? lost : undefined };
   };
 
   /** The tokens each file uses. */
@@ -514,7 +526,25 @@ export function checkStyles(
         // A component's own variable may be where its colors are kept, and a theme's own rule has seen to itself.
         const isKept = isFallback || property.startsWith('--') || follows || /light-dark\(/i.test(value) || isSystemColor(written, property);
         // A brand's, a chart's or a swatch's color isn't the system's, and `.text-black` is there to be black.
-        const isFixed = [property, ...declaration.within].some((name) => FIXED.test(name)) || declaration.within.some((rule) => COLOR_CLASS.test(rule));
+        const isFixed =
+          [property, ...declaration.within].some((name) => FIXED.test(name)) ||
+          declaration.within.some((rule) => COLOR_CLASS.test(rule) || SYNTAX.test(rule));
+        if (pair?.isOnOwn && !isUnreadable) {
+          // On a surface of its own, the token to use is one that stays put too.
+          const still = tokensFor(written, role).filter((name) => !moves(name)).slice(0, 3);
+          report(
+            RAW_COLOR,
+            still.length && !isShaded && !isKept && !isFixed ? 'error' : 'warning',
+            written,
+            `${property} has the color ${written} written in, on ${pair.partner.value}, which is a surface of its own ` +
+              `in every theme, so it's right that it doesn't follow the theme. ` +
+              (still.length
+                ? `It won't change with the palette, though. ${either(still)} has the same color and stays the same in every theme.`
+                : `No token that stays the same in every theme has this color.`),
+            { suggestions: still, ...(isFixed && { maybe: true }) },
+          );
+          return;
+        }
         const any = (isExact ? copied : themed.length ? themed : tokensFor(written, role)).slice(0, 3);
         report(
           RAW_COLOR,
@@ -655,6 +685,8 @@ export function checkStyles(
     }
 
     // --- off-scale, and wrong-scale
+    /** A size in this value that no token has. */
+    let ownSize: string | undefined;
     const ownScales = setsToken || names.has(property) ? [] : scalesOfOwn(property);
     const onto = [...scalesOf(property), ...(property.startsWith('--') ? ownScales : [])];
     const expected = onto.filter((scale) => scales.isScale(scale));
@@ -692,6 +724,13 @@ export function checkStyles(
         );
       }
 
+      // In `padding: 6px 12px`, a 12px that's on the scale beside a 6px that isn't was likely tuned with it.
+      ownSize = parsed.nodes.find((node) => {
+        if (node.type !== 'word' || node.value.startsWith('-')) return false;
+        const size = measure(node.value, rem);
+        const scale = expected.find((each) => size && KIND[each] === 'length' && size.kind === 'length');
+        return !!scale && !isTrivial(scale, size!.amount) && scales.matching(scale, node.value).length === 0;
+      })?.value;
       for (const node of parsed.nodes) {
         checkLiteral(node, expected);
         if (node.type !== 'function') continue;
@@ -760,12 +799,14 @@ export function checkStyles(
         const isHabit = isUsual(habit, MOSTLY) && isUsual(habitsIn.get(`${file} ${first}`) ?? NONE);
         // An icon's size is for icons.
         if (first === 'fontSize' && !same.some((name) => scales.of(name).includes('fontSize')) && !isForIcons) return;
+        const isPaired = !isInside && !!ownSize && ownSize !== written;
         report(
           OFF_SCALE,
-          isInside || property.startsWith('--') ? 'warning' : 'error',
+          isInside || isPaired || property.startsWith('--') ? 'warning' : 'error',
           written,
           `${property} has ${written} written in, which is the value of ${either(same)}. ` +
             `It won't move when the token does. Use ${either(same)}${pick}.` +
+            (isPaired ? ` It's beside ${ownSize}, which no token has, so the two may have been chosen together.` : '') +
             (isHabit
               ? ''
               : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written ` +

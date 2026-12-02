@@ -279,3 +279,42 @@ describe('where strays hide', () => {
     ['an alias of the right token', '.a { --a-padding: var(--space-2) }'],
   ])('but not as %s', (_, css) => expect(found({ 'tokens.css': tokens, 'src/a.css': css })).toEqual([]));
 });
+
+// From five apps the rules hadn't seen (tldraw, qBittorrent, Docmost, VueUse's docs, Biome's site),
+// judged by readers who didn't see the severities.
+describe('what readers judged wrong on unseen apps', () => {
+  const messages = (css: string) => {
+    const root = mkdtempSync(join(tmpdir(), 'offplumb-'));
+    mkdirSync(join(root, 'src'));
+    writeFileSync(join(root, 'tokens.css'), TOKENS);
+    writeFileSync(join(root, 'src/a.css'), css);
+    const themes = [{ name: 'light', selector: ':root' }, { name: 'dark', selector: "[data-theme='dark']" }];
+    return check({ css: [join(root, 'tokens.css')], styles: [join(root, 'src')], root, themes }, { strict: true }).findings;
+  };
+
+  it("leaves a syntax highlighter's palette to it", () => {
+    expect(inStyles('.token.keyword { color: #c678dd } pre[class*="language-"] { color: #abb2bf } .hljs-string { color: #98c379 }')).toEqual([
+      'warning raw-color #c678dd',
+      'warning raw-color #abb2bf',
+      'warning raw-color #98c379',
+    ]);
+    expect(inStyles('.keyword { color: #c678dd }')).toEqual(['error raw-color #c678dd']);
+  });
+
+  it('points text on a surface of its own at a token that stays put', () => {
+    const [white] = messages('.a { color: white; background: var(--blue-600) }');
+    expect([white!.severity, white!.suggestions]).toEqual(['error', ['--white']]);
+    expect(white!.message).toContain("so it's right that it doesn't follow the theme");
+    // Red in each theme is still a surface of its own.
+    expect(messages('.a { color: white; background: light-dark(#e56458, #ff6b6b) }')[0]!.suggestions).toEqual(['--white']);
+    // With no such token there's nothing to stray to.
+    expect(inStyles('.a { color: #fefefe; background: var(--blue-600) }')).toEqual(['warning raw-color #fefefe']);
+    // On the page, it should follow the theme.
+    expect(messages('.a { color: #1e293b; background: var(--surface) }')[0]!.message).toContain("can't follow the theme");
+  });
+
+  it('takes a size beside one no token has as chosen with it', () => {
+    expect(inStyles('.a { padding: 6px 16px }')).toEqual(['warning off-scale 6px', 'warning off-scale 16px']);
+    expect(inStyles('.a { padding: 8px 16px }')).toEqual(['error off-scale 8px', 'error off-scale 16px']);
+  });
+});

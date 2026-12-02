@@ -61,6 +61,26 @@ The key said 74% before the first of these and 83% before the last, so it was fa
 - In the last, all five missing tokens were right and nine of ten sizes were not, so sizes aren't errors any more. Counting only what is an error now, those two sets of apps have 7 right of 8.
 - Only about one in six raw and palette colors was a real problem, so a whole project's aren't reported without `--strict`.
 
+### Since straying became the question
+
+The rules for 0.8.0 were checked the same way on five projects they hadn't seen: tldraw, qBittorrent's web UI, Docmost (on Mantine), VueUse's docs (on VitePress) and Biome's site (on Starlight). Up to eight errors and three warnings were drawn for each rule in each, one for each cause and value, and a reader for each project judged them against the source, asking whether its maintainers would want it fixed. The readers didn't see which were errors.
+
+| Labels | Errors | Warnings |
+| --- | --- | --- |
+| `bug` | 8 | 3 |
+| `drift` | 19 | 3 |
+| `taste` | 11 | 20 |
+| `false` | 17 | 15 |
+| Right | 27 of 55 | 6 of 41 |
+
+Four of the false errors were the config's: tldraw's light theme is `.tl-theme__light` as well as `.tl-container`, and the config named only the second. Most of the taste is a color written by hand that no token has, which is an error on purpose. What came of the rest:
+
+- A syntax highlighter's theme (`.token`, `.hljs`, `.shiki`, `[class*="language-"]`) is a palette of its own, like a chart's. On Biome's site it was 13 of 41 errors.
+- Text on a surface that isn't like the page in any theme, such as white on a red pill, was told it can't follow the theme and pointed at the page's own token, which would turn dark in dark. Now it's pointed at a token that stays put, such as `--mantine-color-white`, and is a warning where there isn't one.
+- In `padding: 6px 12px`, the 12px was an error for being `--mantine-spacing-sm` when the pair was tuned by hand. A size beside one no token has is a warning now. That was 54 of Docmost's 398 size errors.
+
+Left alone: rules no one renders, a color under `opacity: 0`, a `noscript` file, colors on a video, and names that the system's own components set, which only the browser can tell. Whether the changes made the errors right more often needs projects the rules haven't seen again.
+
 The same reader then read 30 of the apps' style files for problems and found 12, none of which Offplumb had reported. Most are colors that only go wrong once their values are compared: a hover that turns pale in dark, a fallback in a `var()`, an `-rgb` twin that no longer matches. What it says is mostly right; what it doesn't say is a lot.
 
 ## What it misses
