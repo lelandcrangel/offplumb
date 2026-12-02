@@ -1,14 +1,15 @@
 // The same rules the command line runs, over text instead of files.
 import { loadThemeLayers } from '../../packages/core/src/css-vars.js';
+import { checkThemeContrast } from '../../packages/core/src/rules/contrast.js';
+import { checkInvalidColors } from '../../packages/core/src/rules/invalid-color.js';
 import { checkStyles } from '../../packages/core/src/rules/styles.js';
 import { readStyleText } from '../../packages/core/src/styles.js';
 import type { Finding, OffplumbConfig } from '../../packages/core/src/types.js';
 import { THEME_CSS } from './samples.js';
 
-/** PitchforkUI's own stylesheet, which the page doesn't show or check. */
-const SYSTEM = '/pitchfork.css';
+/** The design system's stylesheet, which the page doesn't show or check. */
+const SYSTEM = '/system.css';
 const THEME = '/theme.css';
-const COMPONENT = '/screen.css';
 
 const config: OffplumbConfig = {
   css: [SYSTEM, THEME],
@@ -25,11 +26,11 @@ export interface Result {
   problem?: string;
 }
 
-/** Checks the file a visitor can edit against the design system it builds on. */
-export function run(system: string, component: string): Result {
+/** Checks the file a visitor can edit against the design system it builds on, and what the page sets in it. */
+export function run(system: string, component: string, name = 'screen.css', theme = THEME_CSS): Result {
   const text = new Map([
     [SYSTEM, system],
-    [THEME, THEME_CSS],
+    [THEME, theme],
   ]);
   const view = {
     exists: (path: string) => text.has(path),
@@ -38,11 +39,18 @@ export function run(system: string, component: string): Result {
   };
   try {
     const layers = loadThemeLayers(config.css!, config.themes, view);
-    const styles = readStyleText(COMPONENT, component);
+    const styles = readStyleText(`/${name}`, component);
     const [unread] = styles.unreadable;
-    if (unread) return { findings: [], problem: `screen.css, line ${unread.line}: ${unread.reason}` };
+    if (unread) return { findings: [], problem: `${name}, line ${unread.line}: ${unread.reason}` };
     const order = { error: 0, warning: 1 };
-    const { findings } = checkStyles(styles, layers, config);
+    // As the command says it without --strict.
+    const own = checkStyles(styles, layers, config).findings;
+    // Text that can't be read, where a rule about one of its colors hasn't said so, as the command does.
+    const said = own.filter(({ message }) => message.includes('its contrast in'));
+    const contrast = checkThemeContrast(styles, layers, config).filter(
+      ({ pairedWith }) => !said.some((one) => pairedWith.includes(one.value ?? '') && pairedWith.some((other) => one.message.includes(` ${other},`))),
+    );
+    const findings = [...own, ...contrast, ...checkInvalidColors(styles, layers, config)].filter(({ maybe }) => !maybe);
     findings.sort((a, b) => order[a.severity] - order[b.severity] || a.line - b.line);
     return { findings };
   } catch (error) {

@@ -11,7 +11,8 @@ import themeCss from '@pitchfork-ui/tokens/dist/css/theme.css';
 import variablesCss from '@pitchfork-ui/tokens/dist/css/variables.css';
 import type { Finding } from '../../packages/core/src/types.js';
 import { run } from './engine.js';
-import { COMPONENT, SAMPLES, THEME_CSS, type Sample } from './samples.js';
+import { caught, KIT, KIT_LAYOUT, KIT_TOKENS, type Part } from './kit.js';
+import { COMPONENT, SAMPLES, THEME_CSS } from './samples.js';
 import { setUpTheme } from './theme-switch.js';
 
 for (const define of [
@@ -45,6 +46,7 @@ const claimSaid = find<HTMLElement>('#claim-said');
 const toggle = find<HTMLElement>('#toggle');
 const strays = find<HTMLElement>('#strays');
 const stage = find<HTMLElement>('#stage');
+const planted = find<HTMLElement>('#planted');
 
 const systemCss = [variablesCss, darkCss, themeCss.replace(/@import[^;]+;/g, '')].join('\n');
 
@@ -85,6 +87,8 @@ const SCREEN = `<div class="page" inert>
 
 const layout = new CSSStyleSheet();
 layout.replaceSync(LAYOUT);
+const kitLayout = new CSSStyleSheet();
+kitLayout.replaceSync(KIT_LAYOUT);
 
 /** The same text the rules read, aimed at a preview rather than the page. */
 const scoped = (css: string) =>
@@ -92,16 +96,25 @@ const scoped = (css: string) =>
 
 const base = new CSSStyleSheet();
 base.replaceSync(scoped(systemCss).replace(/(^|\n)body \{[^}]*\}/g, ''));
+const kitBase = new CSSStyleSheet();
+kitBase.replaceSync(scoped(KIT_TOKENS));
 
-const sheets = [...document.querySelectorAll<HTMLElement>('.preview')].map((host) => {
+/** A preview: its markup, and the sheet that's whatever is being shown. */
+function preview(host: HTMLElement) {
   const root = host.attachShadow({ mode: 'open' });
   const sheet = new CSSStyleSheet();
-  root.innerHTML = SCREEN;
-  root.adoptedStyleSheets = [base, layout, sheet];
-  // The first shows what it's meant to be, whatever is in the editor.
-  if (host.hasAttribute('data-system')) sheet.replaceSync(`${scoped(THEME_CSS)}\n${COMPONENT}`);
-  return host.hasAttribute('data-system') ? [] : [sheet];
-}).flat();
+  const show = (markup: string, sheets: CSSStyleSheet[], css: string) => {
+    root.innerHTML = markup;
+    sheet.replaceSync(css);
+    root.adoptedStyleSheets = [...sheets, sheet];
+  };
+  return show;
+}
+
+const SCREEN_SHEETS = () => [base, layout];
+const [systemShow, heroShow] = [...document.querySelectorAll<HTMLElement>('.half .preview')].map(preview);
+systemShow!(SCREEN, SCREEN_SHEETS(), `${scoped(THEME_CSS)}\n${COMPONENT}`);
+const benchShows = [...document.querySelectorAll<HTMLElement>('.bench .preview')].map(preview);
 
 const inner = (editor: Textarea) => editor.shadowRoot?.querySelector('textarea') ?? undefined;
 
@@ -128,7 +141,7 @@ function entry(finding: Finding): HTMLLIElement {
   const place = document.createElement('button');
   place.type = 'button';
   place.className = 'place';
-  place.textContent = `screen.css:${finding.line}`;
+  place.textContent = `${finding.file.slice(1)}:${finding.line}`;
   place.addEventListener('click', () => select(finding.line));
   const rule = document.createElement('code');
   rule.textContent = finding.rule;
@@ -171,14 +184,63 @@ function mark(findings: Finding[]) {
 }
 
 const count = (total: number, noun: string) => `${total} ${noun}${total === 1 ? '' : 's'}`;
+const said_ = (errors: number, warnings: number) =>
+  errors + warnings ? [errors && count(errors, 'error'), warnings && count(warnings, 'warning')].filter(Boolean).join(' and ') : 'Plumb';
+
+// --- The top of the page: the storage screen, strayed or not
+
+let heroFixed = false;
+function showHero() {
+  const code = heroFixed ? COMPONENT : SAMPLES[0]!.component;
+  heroShow!(SCREEN, SCREEN_SHEETS(), `${scoped(THEME_CSS)}\n${code}`);
+  const { findings } = run(systemCss, code);
+  const errors = findings.filter((finding) => finding.severity === 'error').length;
+  // Everything in the code that isn't the system's, in the order it's written.
+  const values = [...findings].sort((a, b) => a.line - b.line).map(({ value, property }) => value ?? property);
+  strays.replaceChildren(
+    ...[...new Set(values)].map((value) => {
+      const item = document.createElement('li');
+      const text = document.createElement('code');
+      text.textContent = value;
+      item.append(text);
+      return item;
+    }),
+  );
+  story.textContent = (heroFixed ? SAMPLES[1]! : SAMPLES[0]!).story;
+  stage.style.setProperty('--lean', `${errors ? 4 : 0}deg`);
+  claim.replaceChildren(errors ? 'Code strays ' : 'Code sticks ', document.createElement('br'), errors ? 'from it.' : 'to it.');
+  stage.dataset.state = errors ? 'broken' : 'fixed';
+  toggle.textContent = errors ? 'Show it fixed' : 'Show it strayed';
+  claimSaid.textContent = errors ? ' Code strays from it.' : ' Code sticks to it.';
+}
+showHero();
+toggle.addEventListener('click', () => {
+  heroFixed = !heroFixed;
+  showHero();
+});
+
+// --- Try it: the screen, or one of the kit's ten components
+
+const SCREEN_PART = { id: 'screen', label: 'Storage screen', file: 'screen.css', strayed: SAMPLES[0]!.component, clean: COMPONENT };
+type Choice = typeof SCREEN_PART | Part;
+const CHOICES: Choice[] = [SCREEN_PART, ...KIT];
+let chosen: Choice = SCREEN_PART;
+let original = '';
 
 function update() {
-  const { findings, problem } = run(systemCss, editor.value);
-  for (const sheet of sheets) sheet.replaceSync(`${scoped(THEME_CSS)}\n${editor.value}`);
+  const isKit = chosen !== SCREEN_PART;
+  const part = chosen as Part;
+  const holds = isKit ? part.holds.map((id) => KIT.find((each) => each.id === id)!.clean).join('\n') : '';
+  const { findings, problem } = isKit ? run(KIT_TOKENS, editor.value, chosen.file, '') : run(systemCss, editor.value);
+  for (const show of benchShows) {
+    if (isKit) show(`<div class="page" inert>${part.markup}</div>`, [kitBase, kitLayout], `${holds}\n${editor.value}`);
+    else show(SCREEN, SCREEN_SHEETS(), `${scoped(THEME_CSS)}\n${editor.value}`);
+  }
 
   if (problem) {
     verdict.textContent = 'This CSS can’t be read yet';
     verdict.dataset.state = 'waiting';
+    planted.hidden = true;
     const note = document.createElement('li');
     const text = document.createElement('p');
     text.textContent = problem;
@@ -190,26 +252,13 @@ function update() {
   const warnings = findings.length - errors;
   mark(findings);
   list.replaceChildren(...findings.map(entry));
-  // Everything in the code that isn't the system's, in the order it's written.
-  const values = [...findings].sort((a, b) => a.line - b.line).map(({ value, property }) => value ?? property);
-  strays.replaceChildren(
-    ...[...new Set(values)].map((value) => {
-      const item = document.createElement('li');
-      const code = document.createElement('code');
-      code.textContent = value;
-      item.append(code);
-      return item;
-    }),
-  );
-  verdict.textContent = findings.length
-    ? [errors && count(errors, 'error'), warnings && count(warnings, 'warning')].filter(Boolean).join(' and ')
-    : 'Plumb';
+  verdict.textContent = said_(errors, warnings);
   verdict.dataset.state = errors ? 'error' : warnings ? 'waiting' : 'clean';
-  stage.style.setProperty('--lean', `${errors ? 3 + Math.min(errors - 1, 1) : 0}deg`);
-  claim.replaceChildren(errors ? 'Code strays ' : 'Code sticks ', document.createElement('br'), errors ? 'from it.' : 'to it.');
-  stage.dataset.state = errors ? 'broken' : 'fixed';
-  toggle.textContent = errors ? 'Show it fixed' : 'Show it strayed';
-  claimSaid.textContent = errors ? ' Code strays from it.' : ' Code sticks to it.';
+  // What it found of what was planted, while the code is as it was.
+  planted.hidden = !isKit || editor.value !== part.strayed;
+  if (!planted.hidden) {
+    planted.textContent = `${count(part.planted.length, 'stray')} were planted here by someone who hadn’t seen the rules. It finds ${caught(part, findings)} of them.`;
+  }
 }
 
 let waiting: number | undefined;
@@ -218,36 +267,29 @@ editor.addEventListener('pfInput', () => {
   waiting = window.setTimeout(update, 180);
 });
 
-function load(sample: Sample) {
-  editor.value = sample.component;
-  story.textContent = sample.story;
+const version = find<HTMLElement & { value: string }>('#version');
+function load() {
+  original = version.value === 'clean' ? chosen.clean : chosen.strayed;
+  editor.value = original;
+  editor.setAttribute('label', chosen.file);
   const box = inner(editor);
   if (box) box.scrollTop = 0;
   update();
 }
 
 const samples = find<HTMLElement & { value: string }>('#samples');
-for (const sample of SAMPLES) {
+for (const choice of CHOICES) {
   const item = document.createElement('pf-button-group-item');
-  item.setAttribute('value', sample.id);
-  item.textContent = sample.label;
+  item.setAttribute('value', choice.id);
+  item.textContent = choice.label;
   samples.append(item);
 }
-samples.value = SAMPLES[0]!.id;
+samples.value = SCREEN_PART.id;
 samples.addEventListener('pfSelectionChange', () => {
-  load(SAMPLES.find((sample) => sample.id === samples.value) ?? SAMPLES[0]!);
+  chosen = CHOICES.find((choice) => choice.id === samples.value) ?? SCREEN_PART;
+  load();
 });
+version.value = 'strayed';
+version.addEventListener('pfSelectionChange', load);
 
-// Fixes what's there, and puts back whichever mistake it was.
-const FIXED = SAMPLES.find((sample) => sample.id === 'fixed')!;
-let broken = SAMPLES[0]!;
-toggle.addEventListener('click', () => {
-  const next = stage.dataset.state === 'fixed' ? broken : FIXED;
-  if (next === FIXED) broken = SAMPLES.find((sample) => sample.id === samples.value && sample !== FIXED) ?? broken;
-  samples.value = next.id;
-  load(next);
-});
-
-void Promise.all([customElements.whenDefined('pf-textarea'), customElements.whenDefined('pf-button-group')]).then(() =>
-  load(SAMPLES[0]!),
-);
+void Promise.all([customElements.whenDefined('pf-textarea'), customElements.whenDefined('pf-button-group')]).then(load);

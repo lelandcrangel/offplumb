@@ -149,24 +149,32 @@
 
       <section id="try" class="wrap try">
         <h2>Try it</h2>
-        <p class="lead">Pick a way to stray, or edit the code yourself. These are the real rules, running on this page.</p>
+        <p class="lead">Pick something to check, or edit the code yourself. These are the real rules, running on this page. The ten components were strayed by someone who hadn’t seen them, and each one says how much was found.</p>
       <div class="bench" role="group" aria-label="Try Offplumb">
         <div class="picker">
-          <span id="pick">Stray</span>
+          <span id="pick">Check</span>
           <pf-button-group id="samples" aria-labelledby="pick"></pf-button-group>
+        </div>
+        <div class="picker">
+          <span id="which">Version</span>
+          <pf-button-group id="version" aria-labelledby="which">
+            <pf-button-group-item value="strayed">Strayed</pf-button-group-item>
+            <pf-button-group-item value="clean">On the system</pf-button-group-item>
+          </pf-button-group>
         </div>
         <div class="cards">
           <figure>
-            <div class="preview" data-preview="light" role="img" aria-label="The screen in the light theme"></div>
+            <div class="preview" data-preview="light" role="img" aria-label="What is checked, in the light theme"></div>
             <figcaption>Light</figcaption>
           </figure>
           <figure class="dim">
-            <div class="preview" data-preview="dark" role="img" aria-label="The screen in the dark theme"></div>
+            <div class="preview" data-preview="dark" role="img" aria-label="What is checked, in the dark theme"></div>
             <figcaption>Dark</figcaption>
           </figure>
         </div>
         <div class="found">
           <p class="verdict" id="verdict" role="status"></p>
+          <p class="planted" id="planted" hidden></p>
           <ul id="findings"></ul>
         </div>
         <div class="editors">

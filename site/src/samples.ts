@@ -88,30 +88,6 @@ export const SAMPLES: Sample[] = [
     component: swap(...COLORS, ...SIZES, ...INVENTED, ...MIXED_UP),
   },
   {
-    id: 'colors',
-    label: 'Colors by hand',
-    story: 'White, black, two grays and a blue, all picked by hand. The system can’t change any of them.',
-    component: swap(...COLORS),
-  },
-  {
-    id: 'sizes',
-    label: 'Sizes by hand',
-    story: '12px and 18px are tokens already. 5px and 22px aren’t sizes the system has.',
-    component: swap(...SIZES),
-  },
-  {
-    id: 'invented',
-    label: 'Invented token',
-    story: 'The name sounds right, as AI agents write them, and nothing has it. The bar gets no color at all.',
-    component: swap(...INVENTED),
-  },
-  {
-    id: 'wrong',
-    label: 'Wrong token',
-    story: 'A spacing token used for a corner. It looks right until someone changes the spacing.',
-    component: swap(['border-radius: var(--radius-md)', 'border-radius: var(--space-2)']),
-  },
-  {
     id: 'fixed',
     label: 'On the system',
     story: 'Every color and size comes from the system, so it changes when the system does.',
