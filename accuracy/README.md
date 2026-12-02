@@ -81,6 +81,21 @@ Four of the false errors were the config's: tldraw's light theme is `.tl-theme__
 
 Left alone: rules no one renders, a color under `opacity: 0`, a `noscript` file, colors on a video, and names that the system's own components set, which only the browser can tell. Whether the changes made the errors right more often needs projects the rules haven't seen again.
 
+Then five more, with the rules left as they were after those changes: The Lounge, Ghost's Casper theme, Prettier's site (on Docusaurus), Radix's site (on Radix Themes) and Vite's docs (on VitePress), drawn and judged the same way with up to twelve errors for each rule. 7 of 46 errors were right. Two parts of that were the configs': Prettier's playground and Radix's Primitives demos are apps of their own that don't load the system, and 12 of the errors were there.
+
+Put together with the round before, and leaving out what the configs got wrong, it comes down to one kind of finding:
+
+| Errors in both rounds | Right |
+| --- | --- |
+| A size written in where a token has it (`off-scale`) | 17 of 19 |
+| A name nothing declares (`unknown-token`) | 8 of 9 |
+| A color written in that a token has (`raw-color`) | 3 of 8 |
+| A color written in that no token has (`raw-color`) | 5 of 47 |
+
+The readers called most of the last row taste: a one-off color nothing in the system is for. The rest were false: a palette that has to be what it is (the 99 colors IRC sends, a nick's color, the dots of a macOS window), text on a section that's dark in every theme with its background set on a parent, a theme of the project's own in a file of its own, and a vendored stylesheet. That a color written by hand is an error was a choice, made on 2026-12-01. These rounds say what it costs.
+
+Fixed after it: `bold` is 700, so it matches a token of 700 instead of being called off the scale.
+
 The same reader then read 30 of the apps' style files for problems and found 12, none of which Offplumb had reported. Most are colors that only go wrong once their values are compared: a hover that turns pale in dark, a fallback in a `var()`, an `-rgb` twin that no longer matches. What it says is mostly right; what it doesn't say is a lot.
 
 ## What it misses

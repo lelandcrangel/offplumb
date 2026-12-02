@@ -8888,7 +8888,8 @@ function checkStyles(styles, layers, config, project) {
         report(OFF_SCALE, "warning", written, `${property} uses ${written}, the browser's own curve. The easing tokens are ${either(scales.on("easing").slice(0, 3).map(({ name }) => name))}.`);
         return;
       }
-      const size = measure(property === "font-weight" && /^bold$/i.test(written) ? "700" : written, rem);
+      const amount = property === "font-weight" && /^bold$/i.test(written) ? "700" : written;
+      const size = measure(amount, rem);
       const fits = on.filter((scale) => scale === "easing" ? node.type === "function" : size && size.kind === KIND[scale]);
       const [first] = fits;
       if (property === "font-size" && declaration.selectors.some((selector) => /^(?::root|html)$/.test(selector.trim())))
@@ -8907,7 +8908,7 @@ function checkStyles(styles, layers, config, project) {
         const [heading] = kebab2(name).match(/(?<=-)h[1-6]$/) ?? [];
         return !heading || declaration.within.some((rule2) => new RegExp(`\\b${heading}\\b`).test(rule2));
       };
-      const same = fits.flatMap((scale) => scales.matching(scale, written).map((token) => token.name)).filter(forThis);
+      const same = fits.flatMap((scale) => scales.matching(scale, amount).map((token) => token.name)).filter(forThis);
       if (same.length) {
         const pick = new Set(same.flatMap((name) => scales.of(name))).size > 1 ? ", whichever this is" : "";
         const habit = habits.get(first);
@@ -8918,11 +8919,11 @@ function checkStyles(styles, layers, config, project) {
         report(OFF_SCALE, isInside || isPaired || property.startsWith("--") ? "warning" : "error", written, `${property} has ${written} written in, which is the value of ${either(same)}. It won't move when the token does. Use ${either(same)}${pick}.` + (isPaired ? ` It's beside ${ownSize}, which no token has, so the two may have been chosen together.` : "") + (isHabit ? "" : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written in like this, so it's one decision to make rather than a slip.`), { suggestions: same, ...!isHabit && { cause: `${OFF_SCALE} ${first}` } });
         return;
       }
-      const near = first === "zIndex" ? void 0 : scales.almost(first, written);
+      const near = first === "zIndex" ? void 0 : scales.almost(first, amount);
       if (!near || !forThis(near.name)) {
         if (first === "easing")
           return;
-        const nearest = scales.nearest(first, written);
+        const nearest = scales.nearest(first, amount);
         report(OFF_SCALE, "warning", written, `${property} is ${written}, which isn't on the ${labels} scale.` + (nearest && forThis(nearest.name) ? ` The nearest is ${nearest.name} (${nearest.value}).` : ""), { suggestions: nearest && forThis(nearest.name) ? [nearest.name] : [], cause: `${OFF_SCALE} own ${first}` });
         return;
       }

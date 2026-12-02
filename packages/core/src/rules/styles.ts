@@ -769,7 +769,9 @@ export function checkStyles(
         return;
       }
       // Words for a number.
-      const size = measure(property === 'font-weight' && /^bold$/i.test(written) ? '700' : written, rem);
+      // `bold` is 700, to the browser and to the scale.
+      const amount = property === 'font-weight' && /^bold$/i.test(written) ? '700' : written;
+      const size = measure(amount, rem);
       const fits = on.filter((scale) =>
         scale === 'easing' ? node.type === 'function' : size && size.kind === KIND[scale],
       );
@@ -791,7 +793,7 @@ export function checkStyles(
         const [heading] = kebab(name).match(/(?<=-)h[1-6]$/) ?? [];
         return !heading || declaration.within.some((rule) => new RegExp(`\\b${heading}\\b`).test(rule));
       };
-      const same = fits.flatMap((scale) => scales.matching(scale, written).map((token) => token.name)).filter(forThis);
+      const same = fits.flatMap((scale) => scales.matching(scale, amount).map((token) => token.name)).filter(forThis);
       if (same.length) {
         // With tokens from two scales at one value, which is right depends on what this is.
         const pick = new Set(same.flatMap((name) => scales.of(name))).size > 1 ? ', whichever this is' : '';
@@ -816,10 +818,10 @@ export function checkStyles(
         return;
       }
       // A curve that's drawn for one thing is a choice.
-      const near = first === 'zIndex' ? undefined : scales.almost(first, written);
+      const near = first === 'zIndex' ? undefined : scales.almost(first, amount);
       if (!near || !forThis(near.name)) {
         if (first === 'easing') return;
-        const nearest = scales.nearest(first, written);
+        const nearest = scales.nearest(first, amount);
         report(
           OFF_SCALE,
           'warning',

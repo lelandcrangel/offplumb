@@ -313,6 +313,11 @@ describe('what readers judged wrong on unseen apps', () => {
     expect(messages('.a { color: #1e293b; background: var(--surface) }')[0]!.message).toContain("can't follow the theme");
   });
 
+  it('reads bold as 700', () => {
+    const tokens = TOKENS.replace(':root {', ':root { --font-weight-regular: 400; --font-weight-bold: 700; ');
+    expect(found({ 'tokens.css': tokens, 'src/a.css': '.a { font-weight: bold }' })).toEqual(['error off-scale bold']);
+  });
+
   it('takes a size beside one no token has as chosen with it', () => {
     expect(inStyles('.a { padding: 6px 16px }')).toEqual(['warning off-scale 6px', 'warning off-scale 16px']);
     expect(inStyles('.a { padding: 8px 16px }')).toEqual(['error off-scale 8px', 'error off-scale 16px']);
