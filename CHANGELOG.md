@@ -2,6 +2,14 @@
 
 Until 1.0, a minor version can add rules, so it can find things the one before didn't.
 
+## Unreleased
+
+Fewer false alarms, from five apps it hadn't seen ([accuracy](accuracy/README.md#since-straying-became-the-question)).
+
+- **A syntax highlighter's colors** (Prism, highlight.js, Shiki) are its own palette, so they aren't errors.
+- **Text on a surface of its own,** such as white on a red pill, is pointed at a token that stays the same in every theme, not at the page's. Where none has its color, it's a warning.
+- **A size beside one no token has,** as in `padding: 6px 12px`, is a warning: the two were likely chosen together.
+
 ## 0.8.0 (2026-12-02)
 
 A kit to score against, and more of the places strays hide. Expect more warnings than 0.7.0 on the same code.
