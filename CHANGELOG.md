@@ -6,6 +6,15 @@ Until 1.0, a minor version can add rules, so it can find things the one before d
 
 - **A pale gray border or outline on a page that turns dark is an error,** whether written in or from the palette. It stays a pale line on the dark page. Readers judged every one drawn from the first three rounds a bug, and one of two in the fresh round after ([accuracy](accuracy/README.md#082-and-the-pale-line-rule-on-ten-more)). White isn't, since a white border is usually meant to stand out.
 
+From the rounds on projects it hadn't seen, a value that matched a token for some other job was wrong almost every time, so a match is an error only where the token is for that job ([accuracy](accuracy/README.md#value-matches-for-the-same-job-on-twenty-more)):
+
+- **A z-index is a warning,** even where a token has it. A layer's token is named for its layer, and 100 is anyone's: matched to a dropdown's or a modal's, it was wrong 3 times in 3.
+- **A scroll offset** (`scroll-margin`, `scroll-padding`) **is a warning,** even where a spacing token has it. It isn't the space between things.
+- **A color that only a token for a thing of its own has,** such as a callout's, the footer's or a button's, **is a warning.** Tailwind's palette, written into a demo, is often Infima's callout colors by chance: copies of such tokens were right 0 times in 6, of a token for any use 4 times in 7.
+- **A number another token multiplies by a length isn't a line height.** Infima's `--ifm-leading-desktop` is spacing. That leaves Infima one line height, so line heights aren't checked on a Docusaurus site.
+
+On twenty projects none of the rounds had seen, errors were right 21 times in 25. The same projects under the rules before had 22 right of 30.
+
 ## 0.8.2 (2026-12-03)
 
 - **`offplumb init`** writes the config for a Docusaurus, VitePress or Starlight site, or for a project's Mantine apps. It reads the framework's config for the stylesheets and the theme selectors, and the tokens from the installed version. On ten of the apps it was tried on, it found what a config written by hand did, and left out an app that doesn't use the system.

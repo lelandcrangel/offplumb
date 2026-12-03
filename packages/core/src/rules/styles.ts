@@ -529,7 +529,7 @@ export function checkStyles(
         const themed = themes.length > 1 ? themedFor(written, role) : tokensFor(written, role);
         // Two grays may be the same by chance, and so may a plain red. Two other colors for one use hardly.
         // A token for a thing of its own, such as a callout or the footer, has its color by chance: on projects it
-        // hadn't seen, a copy of one was right 0 times in 9, and of a token for any use 5 times in 6 (accuracy/README.md).
+        // hadn't seen, a copy of one was right 0 times in 6, and of a token for any use 4 times in 7 (accuracy/README.md).
         const copied = themed.filter((name) => role && roleOfToken(name) === role && !isForAThing(name, systemWords));
         const isExact = copied.length > 0 && !isNeutral(written) && !PURE.test(written);
         // A color this particular is hardly a token's by chance, whatever the token is called.

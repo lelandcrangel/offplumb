@@ -142,6 +142,28 @@ Warnings were right 10 times in 63. The re-count had promised 41 of 50; this is 
 
 What it says about the method: a re-count of judged findings isn't evidence, however it's done. Only a fresh round is.
 
+#### Value matches for the same job, on twenty more
+
+So a match by value became an error only where the token is for the same job: a `z-index`, a scroll offset and a color that only a token for a thing of its own has (a callout's, the footer's, a button's) are warnings, and a number another token multiplies by a length, like Infima's `--ifm-leading-desktop`, isn't a line height. The key didn't move (88% of 41), nor did the kit (54 of 68).
+
+Then the rules were left alone and tried on projects none of the rounds had seen, with configs from `offplumb init`: React Navigation, Lexical, Relay, Bluesky's docs, Kysely, Airbyte, Electron, Capacitor and Strapi (on Docusaurus), Rolldown, Slidev, UnoCSS, Vue I18n and Vite PWA (on VitePress), Style Dictionary, Luau, Vencord and AstroNvim (on Starlight), and TrguiNG and UEFI-Editor (on Mantine). Twenty projects had 37 errors between them; three had no findings at all. They were drawn and judged as before.
+
+| Errors | Right |
+| --- | --- |
+| A name nothing declares (`unknown-token`) | 13 of 14, and 1 unclear |
+| A size written in where a token has it | 6 of 7 |
+| A color written in (`raw-color`) | 2 of 2 |
+| Contrast in a theme (`theme-contrast`) | 0 of 2 |
+| All | 21 of 25 |
+
+Warnings were right 21 times in 90.
+
+That is better than the two fresh rounds before, 13 of 26 and 17 of 35, but not all of it is the change. More of these errors were missing names, which have been right 28 times in 29 over the last three rounds. To see the change by itself, the rules from before it were run on the same projects. They had 5 more errors, which a reader then judged the same way: 1 right (a `z-index` of 100 on a dropdown menu, which is that token's job), 2 taste (line heights on a landing page that sets each one by hand) and 2 false (an overlay and a fixed nav at 100, neither a dropdown). On the same projects, that is 22 of 30 errors right before the change and 21 of 25 after it.
+
+- The one wrong missing name was a Shoelace token in Style Dictionary's docs, which a script adopts at run time. The two wrong contrast errors were rules that a stronger selector replaces.
+- Rolldown's `--vt-c-*` names are in a component copied from Vue's docs that seems never to be shown. The reader called them bugs, since they do nothing, and its theme package was checked: it doesn't declare them.
+- A `z-index` that a token has is now right 1 time in 6, over the rounds.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.

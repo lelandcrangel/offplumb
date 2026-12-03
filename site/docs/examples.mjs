@@ -30,7 +30,7 @@ export const RULES = [
   {
     id: 'raw-color',
     title: 'A color written out',
-    severity: 'Error when a token has that color, or when it goes wrong in a theme. Warning for white and black, which a token often has by chance, when no token has it, and for a tint, a gradient, a component’s own variable, or a color that a theme’s own rule changes.',
+    severity: 'Error when a token has that color, or when it goes wrong in a theme. Warning for white and black, which a token often has by chance, for a color only a token for a thing of its own has, such as a callout’s, when no token has it, and for a tint, a gradient, a component’s own variable, or a color that a theme’s own rule changes.',
     where: 'card.css',
     bad: `.card {
   background: #f1f5f9;
@@ -47,7 +47,7 @@ export const RULES = [
   {
     id: 'off-scale',
     title: 'A size written out',
-    severity: 'Error when a token has that value, except a font weight. Warning for a weight, and when none has.',
+    severity: 'Error when a token has that value, except a font weight, a z-index or a scroll offset. Warning for those, and when none has.',
     where: 'card.css',
     bad: `.card {
   padding: var(--space-4);
