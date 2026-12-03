@@ -9,7 +9,7 @@ import { kebab } from '../match.js';
 import { ThemeResolver } from '../resolve.js';
 import { isDark, pickScheme } from '../scheme.js';
 import { themesIn } from '../themes.js';
-import { roleOfProperty, roleOfToken, stateOfToken, suits, type Role } from '../roles.js';
+import { isForAThing, prefixesOf, roleOfProperty, roleOfToken, stateOfToken, suits, type Role } from '../roles.js';
 import { commonPrefix, measure, SCALE_LABEL, Scales, scalesOf, scalesOfOwn } from '../scales.js';
 import type { StyleDeclaration, Styles } from '../styles.js';
 import type { Finding, OffplumbConfig, Report, ScaleName, Severity } from '../types.js';
@@ -317,6 +317,7 @@ export function checkStyles(
   };
 
   const tokenPrefix = commonPrefix([...names]);
+  const systemWords = prefixesOf(names);
   // Those of the tokens are all here, whatever reads them.
   const unseen = [...styles.readPrefixes].filter((prefix) => ![...names].some((name) => name.startsWith(prefix)));
   const prefixes = [...styles.prefixes, ...unseen];
@@ -527,7 +528,9 @@ export function checkStyles(
         // With one theme there is nothing to follow, but a copy is a copy.
         const themed = themes.length > 1 ? themedFor(written, role) : tokensFor(written, role);
         // Two grays may be the same by chance, and so may a plain red. Two other colors for one use hardly.
-        const copied = themed.filter((name) => role && roleOfToken(name) === role);
+        // A token for a thing of its own, such as a callout or the footer, has its color by chance: on projects it
+        // hadn't seen, a copy of one was right 0 times in 9, and of a token for any use 5 times in 6 (accuracy/README.md).
+        const copied = themed.filter((name) => role && roleOfToken(name) === role && !isForAThing(name, systemWords));
         const isExact = copied.length > 0 && !isNeutral(written) && !PURE.test(written);
         // A color this particular is hardly a token's by chance, whatever the token is called.
         // Nothing to stray from.
@@ -551,7 +554,7 @@ export function checkStyles(
           const still = tokensFor(written, role).filter((name) => !moves(name)).slice(0, 3);
           report(
             RAW_COLOR,
-            still.length && !isPlain && !isShaded && !isKept && !isFixed ? 'error' : 'warning',
+            still.some((name) => !isForAThing(name, systemWords)) && !isPlain && !isShaded && !isKept && !isFixed ? 'error' : 'warning',
             written,
             `${property} has the color ${written} written in, on ${pair.partner.value}, which is a surface of its own ` +
               `in every theme, so it's right that it doesn't follow the theme. ` +
@@ -562,10 +565,12 @@ export function checkStyles(
           );
           return;
         }
-        const any = (isExact ? copied : themed.length ? themed : tokensFor(written, role)).slice(0, 3);
+        const pool = isExact ? copied : themed.length ? themed : tokensFor(written, role);
+        const fit = pool.filter((name) => !isForAThing(name, systemWords));
+        const any = [...fit, ...pool.filter((name) => !fit.includes(name))].slice(0, 3);
         // A copy of a token's color strays from it. A color no token has may well be meant: on ten apps it hadn't
         // seen, readers judged 5 of 47 of those worth fixing (accuracy/README.md). Unless something says it goes wrong.
-        const strays = (any.length > 0 && !isPlain) || !!why;
+        const strays = (fit.length > 0 && !isPlain) || !!why;
         report(
           RAW_COLOR,
           isUnreadable || (strays && !isShaded && !isKept && !isFixed) ? 'error' : 'warning',
@@ -826,9 +831,13 @@ export function checkStyles(
         // Few weights, so a match is often chance, and many projects write every one: right 7 times in 16 on
         // fifteen apps it hadn't seen (accuracy/README.md).
         const isWeight = first === 'fontWeight';
+        // A layer's token is named for its layer, and a number like 100 is anyone's: a z-index matched to a
+        // dropdown's or a modal's was wrong 3 times in 3 on projects it hadn't seen. And a scroll offset isn't the
+        // space between things that the spacing scale is for (accuracy/README.md).
+        const isOtherJob = first === 'zIndex' || property.startsWith('scroll-');
         report(
           OFF_SCALE,
-          isInside || isPaired || isWeight || property.startsWith('--') ? 'warning' : 'error',
+          isInside || isPaired || isWeight || isOtherJob || property.startsWith('--') ? 'warning' : 'error',
           written,
           `${property} has ${written} written in, which is the value of ${either(same)}. ` +
             `It won't move when the token does. Use ${either(same)}${pick}.` +

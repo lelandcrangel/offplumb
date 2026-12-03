@@ -132,17 +132,29 @@ export class Scales {
     this.patterns = { ...DEFAULT_SCALES, ...configured };
     const all = [...names];
     const prefix = commonPrefix(all);
+    // A number another token multiplies by a length is a length of its own: Infima's `--ifm-leading-desktop` is
+    // `calc(var(--ifm-leading-desktop) * 1rem)` of space, and a line height matched to it was wrong twice on
+    // projects it hadn't seen (accuracy/README.md).
+    const multipliers = new Set<string>();
+    const TIMES_LENGTH = /var\((--[\w-]+)\)\s*\*\s*[\d.]+(?:rem|em|px)\b|[\d.]+(?:rem|em|px)\s*\*\s*var\((--[\w-]+)\)/g;
+    for (const name of all) {
+      for (const match of resolver.declaration(name, baseTheme)?.value.matchAll(TIMES_LENGTH) ?? []) {
+        multipliers.add((match[1] ?? match[2])!);
+      }
+    }
     for (const [scale, patterns] of Object.entries(this.patterns) as [ScaleName, string[]][]) {
       const isOn = (name: string) => matchesAny(name, patterns);
       const isOnKebab = (name: string) => !/-trim(?:-|$)/.test(name) && isOn(kebab(name));
       // `--wa-space-s` is on the space scale when every token starts with `--wa-`, unless
       // the config said which tokens are, or something goes by the plain name.
       const isOnWithout = (name: string) => isOnKebab(name.replace(prefix, '--'));
-      const member = configured[scale]
+      const byName = configured[scale]
         ? isOn
         : !prefix || all.some(isOnKebab)
           ? isOnKebab
           : isOnWithout;
+      const member =
+        scale === 'lineHeight' && !configured[scale] ? (name: string) => byName(name) && !multipliers.has(name) : byName;
       this.members.set(scale, member);
       const tokens = all
         .filter(member)

@@ -349,3 +349,35 @@ describe('what readers judged wrong on unseen apps', () => {
     expect(inStyles('.a { padding: 8px 16px }')).toEqual(['error off-scale 8px', 'error off-scale 16px']);
   });
 });
+
+// On projects it hadn't seen, a value that matched a token for another job was wrong almost every time.
+describe('a value that is a token’s', () => {
+  const tokens = TOKENS.replace(
+    ':root {',
+    `:root { --z-index-dropdown: 100; --z-index-modal: 200; --leading-desktop: 1.25; --leading: calc(var(--leading-desktop) * 1rem);
+      --callout-warning-border: #fca5a5; --border-default: #d0d7de;`,
+  ).replace("'] {", "'] { --callout-warning-border: #7f1d1d; --border-default: #30363d;");
+  const styled = (css: string) => found({ 'tokens.css': tokens, 'src/a.css': css });
+
+  it('is an error where the token is for that job', () => {
+    expect(styled('.a { margin-top: 16px }')).toEqual(['error off-scale 16px']);
+    expect(styled('.a { border: 1px solid #d0d7de }')).toEqual(['error raw-color #d0d7de']);
+  });
+
+  it('but a warning for a layer, which any number could be', () => {
+    expect(styled('.a { z-index: 100 }')).toEqual(['warning off-scale 100']);
+  });
+
+  it('or a scroll offset, which isn’t the space between things', () => {
+    expect(styled('.a { scroll-margin-top: 16px }')).toEqual(['warning off-scale 16px']);
+  });
+
+  it('or a color of a token for a thing of its own, such as a callout', () => {
+    expect(styled('.a { border: 1px solid #fca5a5 }')).toEqual(['warning raw-color #fca5a5']);
+  });
+
+  it('and a number multiplied into a length isn’t a line height', () => {
+    expect(styled('.a { line-height: 1.25 }').join()).not.toContain('error');
+    expect(styled('.a { line-height: 1.2 }')).toEqual(['error off-scale 1.2']);
+  });
+});

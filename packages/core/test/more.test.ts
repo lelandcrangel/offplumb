@@ -166,9 +166,9 @@ describe('a copy', () => {
   });
 
   it('of a gray is one too, and says more where the token is used beside it', () => {
-    const tokens = TOKENS.replace(':root {', ':root { --row-bg: #ededed; ').replace("'] {", "'] { --row-bg: #333333; ");
+    const tokens = TOKENS.replace(':root {', ':root { --bg-muted: #ededed; ').replace("'] {", "'] { --bg-muted: #333333; ");
     const beside = (css: string) => found({ 'tokens.css': tokens, 'src/a.css': css });
-    expect(beside('.a { background: var(--row-bg) } .b { background: #ededed }')).toEqual(['error raw-color background: #ededed']);
+    expect(beside('.a { background: var(--bg-muted) } .b { background: #ededed }')).toEqual(['error raw-color background: #ededed']);
     expect(beside('.b { background: #ededed }')).toEqual(['error raw-color background: #ededed']);
     const own = (name: string) => `.${name} { background: #e1e1e1 } [data-theme="dark"] .${name} { background: #333333 }`;
     expect(inStyles(`${own('a')} ${own('b')} .c { background: #e1e1e1 }`)).toContain('error raw-color background: #e1e1e1');

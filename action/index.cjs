@@ -8151,6 +8151,27 @@ function roleOfToken(name) {
 function stateOfToken(name) {
   return words(name).find((word) => STATE.test(word));
 }
+var HUE = "white|black|gr[ae]y|red|orange|yellow|green|teal|cyan|blue|indigo|violet|purple|pink|lime|amber|emerald|sky|rose|fuchsia|magenta|slate|zinc|stone|mauve|sage|olive|sand|ruby|crimson|plum|tomato|jade|grass|mint|iris|gold|bronze|brown|navy|maroon|silver|charcoal";
+var GENERAL = new RegExp(`^(?:[a-z]?\\d+|(?:dark|light|mid|deep|pale)?(?:${HUE})|colou?rs?|c|clr|palette|base|default|primary|secondary|tertiary|accent|brand|neutrals?|contrast|emphasis|semantic|global|core|ref|sys|system|theme|ui|main|normal|regular|plain|basic|light|lighter|lightest|dark|darker|darkest|soft|softer|softest|muted?|subtle|strong|stronger|bold|bright|brighter|dim|dimmed|faint|pale|deep|vivid|solid|alpha|tint|shade|weak|heavy|low|lower|lowest|high|higher|highest|medium|mid|min|max|\\d*x[sl]|sm|md|lg|plus|minus|level|step|scale|elv|elevated|raised|sunken|text|foreground|fg|label|icon|link|background|bg|surface|canvas|border|outline|divider|body|page|content|ink|line|stroke|fill|font|on|inverse|inverted|reverse|success|warning|warn|danger|error|info|information|caution|note|tip|positive|negative|critical|attention|notice|important|hover|active|pressed|focus|focused|disabled|selected|checked|visited|invalid|valid|rgb|hsl|transparent|opaque)$`);
+function isForAThing(name, prefixes) {
+  const parts = words(name);
+  if (parts.length > 1 && prefixes.has(parts[0]))
+    parts.shift();
+  return parts.some((word) => !GENERAL.test(word));
+}
+function prefixesOf(names) {
+  const counts = /* @__PURE__ */ new Map();
+  for (const name of names) {
+    const first = words(name)[0];
+    if (first)
+      counts.set(first, (counts.get(first) ?? 0) + 1);
+  }
+  const [top] = [...counts].sort((a, b) => b[1] - a[1]);
+  let total = 0;
+  for (const count2 of counts.values())
+    total += count2;
+  return new Set(top && top[1] >= 2 && (top[1] >= 8 || top[1] * 2 > total) ? [top[0]] : []);
+}
 function roleOfProperty(property) {
   const name = property.toLowerCase();
   if (name.startsWith("--"))
@@ -8275,11 +8296,19 @@ var Scales = class {
     this.patterns = { ...DEFAULT_SCALES, ...configured };
     const all = [...names];
     const prefix = commonPrefix(all);
+    const multipliers = /* @__PURE__ */ new Set();
+    const TIMES_LENGTH = /var\((--[\w-]+)\)\s*\*\s*[\d.]+(?:rem|em|px)\b|[\d.]+(?:rem|em|px)\s*\*\s*var\((--[\w-]+)\)/g;
+    for (const name of all) {
+      for (const match of resolver.declaration(name, baseTheme)?.value.matchAll(TIMES_LENGTH) ?? []) {
+        multipliers.add(match[1] ?? match[2]);
+      }
+    }
     for (const [scale, patterns] of Object.entries(this.patterns)) {
       const isOn = (name) => matchesAny(name, patterns);
       const isOnKebab = (name) => !/-trim(?:-|$)/.test(name) && isOn(kebab2(name));
       const isOnWithout = (name) => isOnKebab(name.replace(prefix, "--"));
-      const member = configured[scale] ? isOn : !prefix || all.some(isOnKebab) ? isOnKebab : isOnWithout;
+      const byName = configured[scale] ? isOn : !prefix || all.some(isOnKebab) ? isOnKebab : isOnWithout;
+      const member = scale === "lineHeight" && !configured[scale] ? (name) => byName(name) && !multipliers.has(name) : byName;
       this.members.set(scale, member);
       const tokens = all.filter(member).map((name) => {
         const { value } = resolver.resolve(name, baseTheme);
@@ -8542,6 +8571,7 @@ function checkStyles(styles, layers, config, project) {
     return "";
   };
   const tokenPrefix = commonPrefix([...names]);
+  const systemWords = prefixesOf(names);
   const unseen = [...styles.readPrefixes].filter((prefix) => ![...names].some((name) => name.startsWith(prefix)));
   const prefixes = [...styles.prefixes, ...unseen];
   const known = (name) => names.has(name) || styles.declared.has(name) || prefixes.some((prefix) => name.startsWith(prefix));
@@ -8715,7 +8745,7 @@ function checkStyles(styles, layers, config, project) {
           return;
         const role = roleOfProperty(property);
         const themed = themes.length > 1 ? themedFor(written, role) : tokensFor(written, role);
-        const copied = themed.filter((name) => role && roleOfToken(name) === role);
+        const copied = themed.filter((name) => role && roleOfToken(name) === role && !isForAThing(name, systemWords));
         const isExact = copied.length > 0 && !isNeutral(written) && !PURE.test(written);
         if (byColor.size === 0)
           return;
@@ -8728,11 +8758,13 @@ function checkStyles(styles, layers, config, project) {
         const isPlain = BLACK_OR_WHITE.test(written);
         if (pair?.isOnOwn && !isUnreadable) {
           const still = tokensFor(written, role).filter((name) => !moves(name)).slice(0, 3);
-          report(RAW_COLOR, still.length && !isPlain && !isShaded && !isKept && !isFixed ? "error" : "warning", written, `${property} has the color ${written} written in, on ${pair.partner.value}, which is a surface of its own in every theme, so it's right that it doesn't follow the theme. ` + (still.length ? `It won't change with the palette, though. ${either(still)} has the same color and stays the same in every theme.` : `No token that stays the same in every theme has this color.`), { suggestions: still, ...isFixed && { maybe: true } });
+          report(RAW_COLOR, still.some((name) => !isForAThing(name, systemWords)) && !isPlain && !isShaded && !isKept && !isFixed ? "error" : "warning", written, `${property} has the color ${written} written in, on ${pair.partner.value}, which is a surface of its own in every theme, so it's right that it doesn't follow the theme. ` + (still.length ? `It won't change with the palette, though. ${either(still)} has the same color and stays the same in every theme.` : `No token that stays the same in every theme has this color.`), { suggestions: still, ...isFixed && { maybe: true } });
           return;
         }
-        const any = (isExact ? copied : themed.length ? themed : tokensFor(written, role)).slice(0, 3);
-        const strays = any.length > 0 && !isPlain || !!why;
+        const pool = isExact ? copied : themed.length ? themed : tokensFor(written, role);
+        const fit = pool.filter((name) => !isForAThing(name, systemWords));
+        const any = [...fit, ...pool.filter((name) => !fit.includes(name))].slice(0, 3);
+        const strays = fit.length > 0 && !isPlain || !!why;
         report(RAW_COLOR, isUnreadable || strays && !isShaded && !isKept && !isFixed ? "error" : "warning", written, `${property} has the color ${written} written in, so it can't follow the theme or a change to the palette.${isUnreadable}${why} ` + (any.length ? `The same color is ${either(any)}.` : colored(written).length ? `No ${role ? `${role} ` : ""}token that follows the theme has this color.${misfit(written, role)}` : `No token has this color.`), { suggestions: any, ...!isUnreadable && isFixed && { maybe: true } });
       };
       const walk = (nodes, isFallback = false) => {
@@ -8924,7 +8956,8 @@ function checkStyles(styles, layers, config, project) {
           return;
         const isPaired = !isInside && !!ownSize && ownSize !== written;
         const isWeight = first === "fontWeight";
-        report(OFF_SCALE, isInside || isPaired || isWeight || property.startsWith("--") ? "warning" : "error", written, `${property} has ${written} written in, which is the value of ${either(same)}. It won't move when the token does. Use ${either(same)}${pick}.` + (isPaired ? ` It's beside ${ownSize}, which no token has, so the two may have been chosen together.` : "") + (isHabit ? "" : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written in like this, so it's one decision to make rather than a slip.`), { suggestions: same, ...!isHabit && { cause: `${OFF_SCALE} ${first}` } });
+        const isOtherJob = first === "zIndex" || property.startsWith("scroll-");
+        report(OFF_SCALE, isInside || isPaired || isWeight || isOtherJob || property.startsWith("--") ? "warning" : "error", written, `${property} has ${written} written in, which is the value of ${either(same)}. It won't move when the token does. Use ${either(same)}${pick}.` + (isPaired ? ` It's beside ${ownSize}, which no token has, so the two may have been chosen together.` : "") + (isHabit ? "" : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written in like this, so it's one decision to make rather than a slip.`), { suggestions: same, ...!isHabit && { cause: `${OFF_SCALE} ${first}` } });
         return;
       }
       const near = first === "zIndex" ? void 0 : scales.almost(first, amount);
