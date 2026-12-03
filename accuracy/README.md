@@ -98,6 +98,24 @@ Fixed after it: `bold` is 700, so it matches a token of 700 instead of being cal
 
 And the choice was changed on 2026-12-02: a color written by hand that no token has is a warning now. A copy of a token's color, and one that can't be read in some theme, are still errors. On the findings both rounds judged, leaving out what the configs got wrong, that takes the errors from 33 right of 84 to 28 of 36. Five right ones became warnings, among them a `black` and a `#4f4f4f` in qBittorrent. On the key, errors went from 66% right of 61 to 76% of 50. Both are the same findings judged again, not new projects.
 
+#### 0.8.1 on five more
+
+So 0.8.1 was tried on five projects it hadn't seen, with the rules left alone: Medplum's app and components (on Mantine), playwright.dev and Jest's site (on Docusaurus), Pinia's docs (on VitePress) and SST's docs (on Starlight). They were drawn and judged as before, with up to twelve errors for each rule. 17 of 35 errors were right, not the 28 of 36 the old findings had promised, and 8 of 33 warnings.
+
+| Errors | Right |
+| --- | --- |
+| A name nothing declares (`unknown-token`) | 7 of 7 |
+| A size written in where a token has it, other than a weight | 7 of 9 |
+| A font weight where a token has it | 2 of 8 |
+| White or black where a token has it | 0 of 7 |
+| Another color where a token has it | 1 of 3 |
+
+Missing names were all real: Pinia's docs use six that nothing declares, or that only the dark theme does, so the sponsors' background, a divider and the `kbd` style get nothing in light. Sizes held up. The two that didn't were a `z-index` matched to the modal's and a font size that Medplum's theme sets in JavaScript.
+
+White and black didn't. Each matched a token that happens to be white or black, such as VitePress's search highlight text or Infima's `--ifm-color-emphasis-0`, on a banner or a button that's the same in every theme, where that token would turn dark. Over all three rounds, white or black that a token has was right 1 time in 17, other colors a token has 4 in 7, weights 7 in 16 and other sizes 19 in 23. Most wrong weights were in projects that write every weight by hand, or in CSS copied from elsewhere (a GitHub star button, a mock of a GitHub page).
+
+It missed as errors: Jest's `--brand` and `--deepdark`, declared nowhere and used on the live announcement bar, are warnings because neither is close to a name that's there or has the system's prefix. Medplum's `gray-1` and `gray-3` borders, near white in the dark theme too, are warnings as palette colors.
+
 The same reader then read 30 of the apps' style files for problems and found 12, none of which Offplumb had reported. Most are colors that only go wrong once their values are compared: a hover that turns pale in dark, a fallback in a `var()`, an `-rgb` twin that no longer matches. What it says is mostly right; what it doesn't say is a lot.
 
 ## What it misses
