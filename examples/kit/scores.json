@@ -1,7 +1,7 @@
 {
  "button": {
   "stray 5 border-radius 8px": "warning",
-  "stray 11 font-weight 600": "error",
+  "stray 11 font-weight 600": "warning",
   "stray 17 transition ease-out": "warning",
   "stray 21 background color-mix(in srgb, var(--action-background) 88%, black)": "warning",
   "stray 46 border-color var(--gray-500)": "warning",
@@ -54,7 +54,7 @@
   "stray 18 background Field": "warning",
   "stray 31 border-color var(--Border-Focus)": "error",
   "stray 35 background var(--text-link)": "warning",
-  "stray 40 border white": "error",
+  "stray 40 border white": "warning",
   "stray 58 outline none": "none",
   "stray 59 box-shadow 0 0 0 3px rgba(29, 78, 216, 0.4)": "warning",
   "decoy 13 opacity 0.5": "none",

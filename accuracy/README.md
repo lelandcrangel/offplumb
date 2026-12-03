@@ -116,6 +116,8 @@ White and black didn't. Each matched a token that happens to be white or black, 
 
 It missed as errors: Jest's `--brand` and `--deepdark`, declared nowhere and used on the live announcement bar, are warnings because neither is close to a name that's there or has the system's prefix. Medplum's `gray-1` and `gray-3` borders, near white in the dark theme too, are warnings as palette colors.
 
+So on 2026-12-03 white and black, and font weights, became warnings even where a token has them. On these five, that leaves 15 of 20 errors right, losing two weights Jest wrote by hand. On the key, errors went from 76% right of 50 to 90% of 40. Both are findings judged again, not new projects.
+
 The same reader then read 30 of the apps' style files for problems and found 12, none of which Offplumb had reported. Most are colors that only go wrong once their values are compared: a hover that turns pale in dark, a fallback in a `var()`, an `-rgb` twin that no longer matches. What it says is mostly right; what it doesn't say is a lot.
 
 ## What it misses

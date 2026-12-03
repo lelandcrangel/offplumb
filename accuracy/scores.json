@@ -1,7 +1,7 @@
 {
  "totals": {
-  "error": 760,
-  "warning": 1215
+  "error": 637,
+  "warning": 1338
  },
  "reported": {
   "bootstrap": {
@@ -66,7 +66,7 @@
    "unknown-token | daisyui/packages/daisyui/src/components/select.css | 151 | padding-inline | var(--spacing)": "warning"
   },
   "docusaurus": {
-   "off-scale | docusaurus/packages/docusaurus-theme-classic/src/theme/CodeBlock/Layout/styles.module.css | 18 | font-weight | 500": "error",
+   "off-scale | docusaurus/packages/docusaurus-theme-classic/src/theme/CodeBlock/Layout/styles.module.css | 18 | font-weight | 500": "warning",
    "off-scale | docusaurus/packages/docusaurus-theme-classic/src/theme/TOCCollapsible/styles.module.css | 11 | margin | 1rem": "none",
    "off-scale | docusaurus/packages/docusaurus-theme-classic/src/theme/Tag/styles.module.css | 32 | padding | 1rem": "none",
    "off-scale | docusaurus/packages/docusaurus-theme-classic/src/theme/BlogPostItem/Header/Title/styles.module.css | 9 | font-size | 3rem": "none",
@@ -120,8 +120,8 @@
   },
   "ionic": {
    "raw-color | ionic-built/dist/collection/components/buttons/buttons.ios.css | 240 | --background-focused | #000": "warning",
-   "raw-color | ionic-built/dist/collection/components/content/content.css | 241 | background | black": "error",
-   "raw-color | ionic-built/dist/collection/components/range/range.md.css | 686 | outline | #fff": "error",
+   "raw-color | ionic-built/dist/collection/components/content/content.css | 241 | background | black": "warning",
+   "raw-color | ionic-built/dist/collection/components/range/range.md.css | 686 | outline | #fff": "warning",
    "raw-color | ionic-built/dist/collection/components/select/select.md.css | 141 | border | #5e9ed6": "warning",
    "raw-color | ionic-built/dist/collection/components/toggle/toggle.ios.css | 527 | --handle-background-checked | #ffffff": "none",
    "raw-color | ionic-built/dist/collection/components/menu/menu.md.css | 394 | box-shadow | rgba(0, 0, 0, 0.18)": "warning",
@@ -136,8 +136,8 @@
   "mantine": {
    "off-scale | mantine/packages/@mantine/core/src/components/EmptyState/EmptyState.module.css | 108 | line-height | 1.55": "error",
    "off-scale | mantine/packages/@mantine/core/src/components/Tour/Tour.module.css | 50 | line-height | 1.4": "error",
-   "off-scale | mantine/packages/@mantine/tiptap/src/RichTextEditor.module.css | 164 | font-weight | 700": "error",
-   "off-scale | mantine/packages/@mantine/tiptap/src/RichTextEditor.module.css | 307 | font-weight | 600": "error",
+   "off-scale | mantine/packages/@mantine/tiptap/src/RichTextEditor.module.css | 164 | font-weight | 700": "warning",
+   "off-scale | mantine/packages/@mantine/tiptap/src/RichTextEditor.module.css | 307 | font-weight | 600": "warning",
    "off-scale | mantine/packages/@mantine/core/src/components/EmptyState/EmptyState.module.css | 100 | line-height | 1.3": "warning",
    "off-scale | mantine/packages/@mantine/core/src/components/Menu/Menu.module.css | 103 | margin-inline-end | 8px": "warning",
    "off-scale | mantine/packages/@mantine/tiptap/src/RichTextEditor.module.css | 42 | margin-bottom | 7px": "warning",
@@ -206,7 +206,7 @@
    "off-scale | radix-themes/packages/radix-ui-themes/src/components/em.css | 7 | line-height | 1.25": "warning",
    "off-scale | radix-themes/packages/radix-ui-themes/src/components/text-field.css | 210 | margin-right | -2px": "none",
    "off-scale | radix-themes/packages/radix-ui-themes/src/components/text-field.css | 230 | padding-right | 2px": "warning",
-   "raw-color | radix-themes/packages/radix-ui-themes/src/components/slider.css | 82 | background-color | white": "error",
+   "raw-color | radix-themes/packages/radix-ui-themes/src/components/slider.css | 82 | background-color | white": "warning",
    "theme-static-color | radix-themes-built/tokens.css | 781 | --cyan-track | ": "none",
    "theme-static-color | radix-themes-built/tokens.css | 787 | --grass-track | ": "none",
    "theme-static-color | radix-themes-built/tokens.css | 834 | --violet-indicator | ": "none",
@@ -218,7 +218,7 @@
    "off-scale | rhds/elements/rh-audio-player/rh-audio-player.css | 692 | margin | -4px": "none",
    "off-scale | rhds/elements/rh-audio-player/rh-audio-player.css | 716 | margin | -6px": "none",
    "off-scale | rhds/elements/rh-audio-player/rh-audio-player.css | 740 | margin-inline-end | -4px": "none",
-   "off-scale | rhds/elements/rh-navigation-secondary/rh-navigation-secondary-lightdom.css | 393 | font-weight | 400": "error",
+   "off-scale | rhds/elements/rh-navigation-secondary/rh-navigation-secondary-lightdom.css | 393 | font-weight | 400": "warning",
    "off-scale | rhds/elements/rh-navigation-secondary/rh-navigation-secondary.css | 123 | padding | 2rem": "error",
    "off-scale | rhds/elements/rh-audio-player/rh-audio-player-rate-stepper.css | 23 | padding | 2px": "warning",
    "off-scale | rhds/elements/rh-footer/rh-footer.css | 106 | font-weight | 800": "warning",
@@ -289,8 +289,8 @@
    "off-scale | shoelace/src/components/select/select.styles.ts | 214 | padding-block | 3px": "warning",
    "off-scale | shoelace/src/components/select/select.styles.ts | 218 | gap | 3px": "warning",
    "raw-color | shoelace/src/components/animated-image/animated-image.styles.ts | 35 | background-color | rgb(0 0 0 /50%)": "warning",
-   "raw-color | shoelace/src/components/color-picker/color-picker.styles.ts | 53 | border | white": "error",
-   "raw-color | shoelace/src/components/color-picker/color-picker.styles.ts | 95 | background-color | white": "error",
+   "raw-color | shoelace/src/components/color-picker/color-picker.styles.ts | 53 | border | white": "warning",
+   "raw-color | shoelace/src/components/color-picker/color-picker.styles.ts | 95 | background-color | white": "warning",
    "raw-color | shoelace/src/components/radio-button/radio-button.styles.ts | 24 | outline | red": "warning",
    "raw-color | shoelace/src/components/spinner/spinner.styles.ts | 11 | --track-color | rgb(128 128 128 / 25%)": "warning",
    "raw-color | shoelace/src/components/color-picker/color-picker.styles.ts | 82 | box-shadow | rgba(0, 0, 0, 0.2)": "none",
@@ -334,9 +334,9 @@
   },
   "tabler": {
    "off-scale | tabler-built/dist/css/tabler.css | 8628 | font-size | 1.25rem": "warning",
-   "off-scale | tabler-built/dist/css/tabler.css | 8668 | font-weight | 500": "error",
+   "off-scale | tabler-built/dist/css/tabler.css | 8668 | font-weight | 500": "warning",
    "off-scale | tabler-built/dist/css/tabler.css | 8688 | line-height | 1.1428571429": "error",
-   "off-scale | tabler-built/dist/css/tabler.css | 18440 | font-weight | 400": "error",
+   "off-scale | tabler-built/dist/css/tabler.css | 18440 | font-weight | 400": "warning",
    "off-scale | tabler-built/dist/css/tabler.css | 19500 | line-height | 1.4285714286": "error",
    "off-scale | tabler-built/dist/css/tabler.css | 18681 | border-start-end-radius | 6px": "error",
    "off-scale | tabler-built/dist/css/tabler.css | 18900 | border-radius | 2px": "error",
@@ -363,7 +363,7 @@
    "raw-color | ui5/packages/main/src/themes/ColorPicker.css | 21 | background-image | #000": "warning",
    "raw-color | ui5/packages/main/src/themes/ColorPicker.css | 24 | background-image | #808080": "warning",
    "raw-color | ui5/packages/main/src/themes/ColorPicker.css | 134 | background | #fff": "none",
-   "raw-color | ui5/packages/main/src/themes/DropIndicator.css | 60 | background-color | #fff": "error",
+   "raw-color | ui5/packages/main/src/themes/DropIndicator.css | 60 | background-color | #fff": "warning",
    "raw-color | ui5/packages/main/src/themes/DynamicDateRangePopover.css | 80 | background-color | lightgray": "warning",
    "theme-static-color | ui5/packages/main/src/themes/base/PopupBlockLayer-parameters.css | 2 | --_ui5_popup_block_layer_background | ": "none",
    "unknown-token | ui5/packages/main/src/themes/GrowingButton.css | 17 | min-height | var(--_ui5_load_more_text_height)": "warning",

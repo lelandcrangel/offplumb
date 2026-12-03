@@ -529,12 +529,15 @@ export function checkStyles(
         const isFixed =
           [property, ...declaration.within].some((name) => FIXED.test(name)) ||
           declaration.within.some((rule) => COLOR_CLASS.test(rule) || SYNTAX.test(rule));
+        // White and black are some token's by chance: on fifteen apps it hadn't seen, the token named for them was
+        // right 1 time in 17 (accuracy/README.md).
+        const isPlain = BLACK_OR_WHITE.test(written);
         if (pair?.isOnOwn && !isUnreadable) {
           // On a surface of its own, the token to use is one that stays put too.
           const still = tokensFor(written, role).filter((name) => !moves(name)).slice(0, 3);
           report(
             RAW_COLOR,
-            still.length && !isShaded && !isKept && !isFixed ? 'error' : 'warning',
+            still.length && !isPlain && !isShaded && !isKept && !isFixed ? 'error' : 'warning',
             written,
             `${property} has the color ${written} written in, on ${pair.partner.value}, which is a surface of its own ` +
               `in every theme, so it's right that it doesn't follow the theme. ` +
@@ -548,7 +551,7 @@ export function checkStyles(
         const any = (isExact ? copied : themed.length ? themed : tokensFor(written, role)).slice(0, 3);
         // A copy of a token's color strays from it. A color no token has may well be meant: on ten apps it hadn't
         // seen, readers judged 5 of 47 of those worth fixing (accuracy/README.md). Unless something says it goes wrong.
-        const strays = any.length > 0 || !!why;
+        const strays = (any.length > 0 && !isPlain) || !!why;
         report(
           RAW_COLOR,
           isUnreadable || (strays && !isShaded && !isKept && !isFixed) ? 'error' : 'warning',
@@ -805,9 +808,12 @@ export function checkStyles(
         // An icon's size is for icons.
         if (first === 'fontSize' && !same.some((name) => scales.of(name).includes('fontSize')) && !isForIcons) return;
         const isPaired = !isInside && !!ownSize && ownSize !== written;
+        // Few weights, so a match is often chance, and many projects write every one: right 7 times in 16 on
+        // fifteen apps it hadn't seen (accuracy/README.md).
+        const isWeight = first === 'fontWeight';
         report(
           OFF_SCALE,
-          isInside || isPaired || property.startsWith('--') ? 'warning' : 'error',
+          isInside || isPaired || isWeight || property.startsWith('--') ? 'warning' : 'error',
           written,
           `${property} has ${written} written in, which is the value of ${either(same)}. ` +
             `It won't move when the token does. Use ${either(same)}${pick}.` +

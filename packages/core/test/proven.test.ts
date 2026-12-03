@@ -62,9 +62,14 @@ describe('a theme is found', () => {
 });
 
 describe('a color written by hand is an error', () => {
-  it.each(['white', 'black', '#fff', '#000'])('when it is %s, which a token has', (color) => {
-    expect(inStyles(`.a { color: ${color} }`)).toEqual([`error raw-color ${color}`]);
-    expect(inStyles(`.a { background: ${color} }`)).toEqual([`error raw-color ${color}`]);
+  // On fifteen apps it hadn't seen, the token named for white or black was right 1 time in 17 (accuracy/README.md).
+  it.each(['white', 'black', '#fff', '#000'])('but a warning when it is %s, which a token has by chance', (color) => {
+    expect(inStyles(`.a { color: ${color} }`)).toEqual([`warning raw-color ${color}`]);
+    expect(inStyles(`.a { background: ${color} }`)).toEqual([`warning raw-color ${color}`]);
+  });
+
+  it('unless white goes wrong in a theme', () => {
+    expect(inStyles('.a { background: white; color: var(--text) }')).toEqual(['error raw-color white']);
   });
 
   // On ten apps it hadn't seen, readers judged 5 of 47 of these worth fixing (accuracy/README.md).
@@ -314,7 +319,7 @@ describe('what readers judged wrong on unseen apps', () => {
 
   it('points text on a surface of its own at a token that stays put', () => {
     const [white] = messages('.a { color: white; background: var(--blue-600) }');
-    expect([white!.severity, white!.suggestions]).toEqual(['error', ['--white']]);
+    expect([white!.severity, white!.suggestions]).toEqual(['warning', ['--white']]);
     expect(white!.message).toContain("so it's right that it doesn't follow the theme");
     // Red in each theme is still a surface of its own.
     expect(messages('.a { color: white; background: light-dark(#e56458, #ff6b6b) }')[0]!.suggestions).toEqual(['--white']);
@@ -324,9 +329,10 @@ describe('what readers judged wrong on unseen apps', () => {
     expect(messages('.a { color: #1e293b; background: var(--surface) }')[0]!.message).toContain("can't follow the theme");
   });
 
+  // A weight a token has was right 7 times in 16, so it's a warning.
   it('reads bold as 700', () => {
     const tokens = TOKENS.replace(':root {', ':root { --font-weight-regular: 400; --font-weight-bold: 700; ');
-    expect(found({ 'tokens.css': tokens, 'src/a.css': '.a { font-weight: bold }' })).toEqual(['error off-scale bold']);
+    expect(found({ 'tokens.css': tokens, 'src/a.css': '.a { font-weight: bold }' })).toEqual(['warning off-scale bold']);
   });
 
   it('takes a size beside one no token has as chosen with it', () => {

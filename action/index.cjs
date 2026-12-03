@@ -8721,13 +8721,14 @@ function checkStyles(styles, layers, config, project) {
         const isShaded = (alphaOf(written) ?? 1) < 1 || /gradient\(|color-mix\(/i.test(value) || OVERLAY.test(property);
         const isKept = isFallback || property.startsWith("--") || follows || /light-dark\(/i.test(value) || isSystemColor(written, property);
         const isFixed = [property, ...declaration.within].some((name) => FIXED.test(name)) || declaration.within.some((rule2) => COLOR_CLASS.test(rule2) || SYNTAX.test(rule2));
+        const isPlain = BLACK_OR_WHITE.test(written);
         if (pair?.isOnOwn && !isUnreadable) {
           const still = tokensFor(written, role).filter((name) => !moves(name)).slice(0, 3);
-          report(RAW_COLOR, still.length && !isShaded && !isKept && !isFixed ? "error" : "warning", written, `${property} has the color ${written} written in, on ${pair.partner.value}, which is a surface of its own in every theme, so it's right that it doesn't follow the theme. ` + (still.length ? `It won't change with the palette, though. ${either(still)} has the same color and stays the same in every theme.` : `No token that stays the same in every theme has this color.`), { suggestions: still, ...isFixed && { maybe: true } });
+          report(RAW_COLOR, still.length && !isPlain && !isShaded && !isKept && !isFixed ? "error" : "warning", written, `${property} has the color ${written} written in, on ${pair.partner.value}, which is a surface of its own in every theme, so it's right that it doesn't follow the theme. ` + (still.length ? `It won't change with the palette, though. ${either(still)} has the same color and stays the same in every theme.` : `No token that stays the same in every theme has this color.`), { suggestions: still, ...isFixed && { maybe: true } });
           return;
         }
         const any = (isExact ? copied : themed.length ? themed : tokensFor(written, role)).slice(0, 3);
-        const strays = any.length > 0 || !!why;
+        const strays = any.length > 0 && !isPlain || !!why;
         report(RAW_COLOR, isUnreadable || strays && !isShaded && !isKept && !isFixed ? "error" : "warning", written, `${property} has the color ${written} written in, so it can't follow the theme or a change to the palette.${isUnreadable}${why} ` + (any.length ? `The same color is ${either(any)}.` : colored(written).length ? `No ${role ? `${role} ` : ""}token that follows the theme has this color.${misfit(written, role)}` : `No token has this color.`), { suggestions: any, ...!isUnreadable && isFixed && { maybe: true } });
       };
       const walk = (nodes, isFallback = false) => {
@@ -8917,7 +8918,8 @@ function checkStyles(styles, layers, config, project) {
         if (first === "fontSize" && !same.some((name) => scales.of(name).includes("fontSize")) && !isForIcons)
           return;
         const isPaired = !isInside && !!ownSize && ownSize !== written;
-        report(OFF_SCALE, isInside || isPaired || property.startsWith("--") ? "warning" : "error", written, `${property} has ${written} written in, which is the value of ${either(same)}. It won't move when the token does. Use ${either(same)}${pick}.` + (isPaired ? ` It's beside ${ownSize}, which no token has, so the two may have been chosen together.` : "") + (isHabit ? "" : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written in like this, so it's one decision to make rather than a slip.`), { suggestions: same, ...!isHabit && { cause: `${OFF_SCALE} ${first}` } });
+        const isWeight = first === "fontWeight";
+        report(OFF_SCALE, isInside || isPaired || isWeight || property.startsWith("--") ? "warning" : "error", written, `${property} has ${written} written in, which is the value of ${either(same)}. It won't move when the token does. Use ${either(same)}${pick}.` + (isPaired ? ` It's beside ${ownSize}, which no token has, so the two may have been chosen together.` : "") + (isHabit ? "" : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written in like this, so it's one decision to make rather than a slip.`), { suggestions: same, ...!isHabit && { cause: `${OFF_SCALE} ${first}` } });
         return;
       }
       const near = first === "zIndex" ? void 0 : scales.almost(first, amount);
