@@ -8517,6 +8517,8 @@ function checkStyles(styles, layers, config, project) {
       changed.set(key2, (changed.get(key2) ?? /* @__PURE__ */ new Set()).add(placeOf(declaration)));
     }
   }
+  const glares = (property, color) => themes.length > 1 && !isDark(config.themes[0]) && config.themes.some((theme) => isDark(theme)) && /^(?:border|outline|column-rule)/.test(property) && isNeutral(color) && !PLAIN.has(colorKey(color)) && (alphaOf(color) ?? 1) === 1 && (luminance(color) ?? 0) > PALE;
+  const GLARE = " It stays this pale when the page turns dark, so it shows as a bright line there.";
   const evidence = (declaration, color, role) => {
     const { property, file } = declaration;
     const same = tokensFor(color, role).filter((name) => !isPrimitive(name));
@@ -8531,6 +8533,8 @@ function checkStyles(styles, layers, config, project) {
     const others = [...changed.get(`${familyOf(property)} ${colorKey(color)}`) ?? []].filter((place) => place !== placeOf(declaration));
     if (!isPlain && others.length >= 2)
       return ` ${others.length} other places change this same color for a theme.`;
+    if (glares(property, color))
+      return GLARE;
     const light = luminance(color);
     if (!isDark(config.themes[0]) && /^(?:color|outline(?:-color)?)$/.test(property) && light !== void 0 && light > 0.03 && light < 0.08 && !isNeutral(color)) {
       return ` It is ${contrast(light, DARK_PAGE2).toFixed(1)}:1 on a dark page.`;
@@ -8800,7 +8804,8 @@ function checkStyles(styles, layers, config, project) {
               continue;
           }
           const themed = instead.slice(0, 3);
-          report(PRIMITIVE_COLOR, isUnreadable ? "error" : "warning", `var(${name})`, `${property} uses ${name} directly. It is ${color} in every theme, so this can't follow the theme.${isUnreadable}${why}` + (themed.length ? ` Did you mean ${either(themed)}?` : misfit(color, role)), { suggestions: themed, values: valuesOf(name), chain: [name], ...!isUnreadable && !why && themed.length === 0 && { maybe: true } }, name);
+          const isGlaring = why === GLARE && !pair?.isOnOwn && !pair?.stays;
+          report(PRIMITIVE_COLOR, isUnreadable || isGlaring ? "error" : "warning", `var(${name})`, `${property} uses ${name} directly. It is ${color} in every theme, so this can't follow the theme.${isUnreadable}${why}` + (themed.length ? ` Did you mean ${either(themed)}?` : misfit(color, role)), { suggestions: themed, values: valuesOf(name), chain: [name], ...!isUnreadable && !isGlaring && !why && themed.length === 0 && { maybe: true } }, name);
         }
       }
     }

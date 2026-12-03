@@ -118,6 +118,8 @@ It missed as errors: Jest's `--brand` and `--deepdark`, declared nowhere and use
 
 So on 2026-12-03 white and black, and font weights, became warnings even where a token has them. On these five, that leaves 15 of 20 errors right, losing two weights Jest wrote by hand. On the key, errors went from 76% right of 50 to 90% of 40. Both are findings judged again, not new projects.
 
+Then the miss in Medplum. Every pale gray border or outline that readers judged, in all three rounds, on a page with a dark theme, was a bug: it stays near white when the page turns dark, so it shows as a bright line. So on 2026-12-03 a gray border, outline or column rule paler than about 70% luminance, opaque, that a page with a light and a dark theme uses, is an error, whether it's written in or a palette token. White and black aren't, and neither is a gray on its own surface that stays put. On the key, it made one new error, a taste one (a spinner's gray ring in Mantine's editor), so errors went from 90% right of 40 to 88% of 41. Counted again with the rules as they are now, the three rounds of apps come to 41 errors right of 50, where they were 51 of 135 as judged. That's a re-count of findings that shaped the rules, not new projects, so it needs a fresh round to believe.
+
 The same reader then read 30 of the apps' style files for problems and found 12, none of which Offplumb had reported. Most are colors that only go wrong once their values are compared: a hover that turns pale in dark, a fallback in a `var()`, an `-rgb` twin that no longer matches. What it says is mostly right; what it doesn't say is a lot.
 
 ## What it misses

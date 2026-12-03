@@ -2,6 +2,10 @@
 
 Until 1.0, a minor version can add rules, so it can find things the one before didn't.
 
+## Unreleased
+
+- **A pale gray border or outline on a page that turns dark is an error,** whether written in or from the palette. It stays a pale line on the dark page. Readers judged every one of these drawn so far a bug ([accuracy](accuracy/README.md#081-on-five-more)). White isn't, since a white border is usually meant to stand out.
+
 ## 0.8.2 (2026-12-03)
 
 - **`offplumb init`** writes the config for a Docusaurus, VitePress or Starlight site, or for a project's Mantine apps. It reads the framework's config for the stylesheets and the theme selectors, and the tokens from the installed version. On ten of the apps it was tried on, it found what a config written by hand did, and left out an app that doesn't use the system.

@@ -113,7 +113,7 @@ export const RULES = [
   {
     id: 'primitive-color',
     title: 'A palette color used directly',
-    severity: 'Error when it can’t be read with the rule’s other color in some theme. Warning when there’s a token made for the job. Otherwise it’s reported on changed lines, or with <code>--strict</code>.',
+    severity: 'Error when it can’t be read with the rule’s other color in some theme, or is a pale gray line on a page that turns dark. Warning when there’s a token made for the job. Otherwise it’s reported on changed lines, or with <code>--strict</code>.',
     where: 'card.css',
     bad: `.card {
   background: var(--gray-100);

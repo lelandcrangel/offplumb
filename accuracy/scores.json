@@ -1,7 +1,7 @@
 {
  "totals": {
-  "error": 637,
-  "warning": 1338
+  "error": 639,
+  "warning": 1336
  },
  "reported": {
   "bootstrap": {
@@ -145,7 +145,7 @@
    "primitive-color | mantine/packages/@mantine/core/src/components/ColorPicker/ColorPicker.module.css | 62 | border | var(--mantine-color-white)": "warning",
    "primitive-color | mantine/packages/@mantine/core/src/components/Timeline/Timeline.module.css | 149 | background-color | var(--mantine-color-white)": "warning",
    "primitive-color | mantine/packages/@mantine/dates/src/components/Day/Day.module.css | 40 | color | var(--mantine-color-red-6)": "warning",
-   "primitive-color | mantine/packages/@mantine/tiptap/src/RichTextEditor.module.css | 636 | border | var(--mantine-color-gray-3)": "warning",
+   "primitive-color | mantine/packages/@mantine/tiptap/src/RichTextEditor.module.css | 636 | border | var(--mantine-color-gray-3)": "error",
    "raw-color | mantine/packages/@mantine/charts/src/Heatmap/Heatmap.module.css | 6 | --heatmap-level-1 | rgba(81, 207, 102, 0.3)": "none",
    "raw-color | mantine/packages/@mantine/charts/src/Heatmap/Heatmap.module.css | 8 | --heatmap-level-3 | rgba(55, 178, 77, 0.75)": "none",
    "raw-color | mantine/packages/@mantine/charts/src/Heatmap/Heatmap.module.css | 14 | --heatmap-level-1 | rgba(43, 138, 62, 0.3)": "none",

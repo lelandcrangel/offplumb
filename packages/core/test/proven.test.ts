@@ -106,7 +106,16 @@ describe('a color written by hand is an error', () => {
 
   it('and a warning where no token has it', () => {
     expect(inStyles('.a { background: #e6f1fe }')).toEqual(['warning raw-color #e6f1fe']);
-    expect(inStyles('.a { border-color: var(--gray-100) }')).toEqual(['warning primitive-color var(--gray-100)']);
+    expect(inStyles('.a { background: var(--gray-100) }')).toEqual(['warning primitive-color var(--gray-100)']);
+  });
+
+  // Medplum's borders, judged bugs on unseen apps.
+  it('unless it is a pale gray line, which stays bright when the page turns dark', () => {
+    expect(inStyles('.a { border-color: var(--gray-100) }')).toEqual(['error primitive-color var(--gray-100)']);
+    expect(inStyles('.a { border-bottom: 1px solid #e3e6ea }')).toEqual(['error raw-color #e3e6ea']);
+    // White is more often on something of its own, and a dark gray shows on both.
+    expect(inStyles('.a { border-color: white }')).toEqual(['warning raw-color white']);
+    expect(inStyles('.a { border-color: #444a50 }')).toEqual(['warning raw-color #444a50']);
   });
 });
 
