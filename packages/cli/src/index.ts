@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-import { existsSync } from 'node:fs';
-import { relative } from 'node:path';
-import { check, healthScore, loadConfig, type Finding, type Report } from '@offplumb/core';
+import { existsSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { check, detect, healthScore, loadConfig, type Finding, type Report } from '@offplumb/core';
 
 const HELP = `offplumb — You built a system. Code strays from it. This finds where.
 
 Usage:
+  offplumb init [--force]           Write a config for a Docusaurus, VitePress, Starlight or Mantine project
   offplumb check [--config <file>] [--diff <base>] [--strict] [--json]
   offplumb mcp [--config <file>]    The MCP server, for a coding agent to start
 
@@ -15,6 +16,7 @@ Options:
   --strict         Report colors that are more often meant than not, too
   --json           Print the report as JSON
   --version        Print the version
+  --force          With init, replace a config that's already there
   --help           Show this message
 
 How to write a config: https://offplumb.com/docs/
@@ -32,6 +34,42 @@ function byCause(findings: Finding[]): [Finding, ...Finding[]][] {
     else groups.set(key, [finding]);
   }
   return [...groups.values()];
+}
+
+/** Writes a config for each site or app it knows how to read. */
+function init(force: boolean): number {
+  const cwd = process.cwd();
+  const found = detect(cwd);
+  if (!found.length) {
+    console.error(
+      "Found no Docusaurus, VitePress, Starlight or Mantine project here, so there's nothing to read the config from.\n" +
+        'To write one by hand: https://offplumb.com/docs/config/',
+    );
+    return 2;
+  }
+  let written = 0;
+  for (const { system, dir, config, notes } of found) {
+    const where = relative(cwd, dir) || '.';
+    const file = join(dir, 'offplumb.config.json');
+    const name = relative(cwd, file);
+    console.log(`\n${system}${where === '.' ? '' : ` in ${where}`}`);
+    if (!config) {
+      for (const note of notes) console.log(`  ${note}`);
+      continue;
+    }
+    if (existsSync(file) && !force) {
+      console.log(`  ${name} is already there, so it was left alone. --force replaces it.`);
+      continue;
+    }
+    writeFileSync(file, JSON.stringify(config, null, 2) + '\n');
+    written++;
+    const styles = config.styles!;
+    const folders = styles.length > 3 ? `${styles.length} places, such as ${styles.slice(0, 3).join(', ')}` : styles.join(', ');
+    console.log(`  Wrote ${name}: the tokens in ${config.css![0]}, themes ${config.themes.map((theme) => theme.name).join(' and ')}, and the styles in ${folders}.`);
+    for (const note of notes) console.log(`  ${note}`);
+    console.log(`  Run: npx offplumb check${name === 'offplumb.config.json' ? '' : ` --config ${name}`}`);
+  }
+  return written ? 0 : 2;
 }
 
 function printText(report: Report) {
@@ -101,6 +139,14 @@ async function main(argv: string[]): Promise<number | undefined> {
     console.log(HELP);
     return 0;
   }
+  if (command === 'init') {
+    const unknown = rest.find((arg) => arg !== '--force');
+    if (unknown) {
+      console.error(`Unknown option: ${unknown}\n\n${HELP}`);
+      return 2;
+    }
+    return init(rest.includes('--force'));
+  }
   if (command !== 'check') {
     console.error(`Unknown command: ${command}\n\n${HELP}`);
     return 2;
@@ -126,7 +172,8 @@ async function main(argv: string[]): Promise<number | undefined> {
   if (!configPath || !existsSync(configPath)) {
     console.error(
       `Config not found: ${configPath || '(missing value)'}\n\n` +
-        'It says where your tokens are and how your themes are told apart. To write one:\n' +
+        'It says where your tokens are and how your themes are told apart. In a Docusaurus, VitePress,\n' +
+        'Starlight or Mantine project, `offplumb init` writes one. To write one by hand:\n' +
         'https://offplumb.com/docs/',
     );
     return 2;

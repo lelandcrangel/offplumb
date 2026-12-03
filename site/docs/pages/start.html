@@ -12,7 +12,10 @@
 <p class="aside">If you only want it on pull requests, skip this. The <a href="/docs/pull-requests/">GitHub Action</a> installs nothing. You still need the config in step 2.</p>
 
 <h2 id="config">2. Say where things are</h2>
-<p>Go to your own project and make a file called <code>offplumb.config.json</code> at its top. Three things go in it.</p>
+<p>If your site is built on Docusaurus, VitePress or Starlight, or your app on Mantine, go to the top of your project, with its packages installed, and run:</p>
+<pre data-title="Terminal">offplumb init</pre>
+<p>It reads your framework’s own config for the stylesheets and how the themes are told apart, and takes the tokens from the version you have installed. It writes <code>offplumb.config.json</code> for each site it finds and says what it couldn’t see, such as a theme set in code. Then skip to <a href="#run">Run it</a>.</p>
+<p>Otherwise, make a file called <code>offplumb.config.json</code> at the top of your project. Three things go in it.</p>
 <pre data-title="offplumb.config.json">{{file start/offplumb.config.json}}</pre>
 <dl class="terms">
   <div><dt><code>css</code></dt><dd>The files that declare your tokens. Imports are followed, so the top one is often enough. If you keep tokens as JSON, use <a href="/docs/themes/#json"><code>tokens</code></a>.</dd></div>

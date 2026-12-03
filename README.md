@@ -78,6 +78,10 @@ npm install -g offplumb
 
 Or run it once without installing: `npx offplumb check`.
 
+On Docusaurus, VitePress, Starlight or Mantine, `offplumb init` writes the config. It reads your framework's own config for the stylesheets and the theme selectors, and the tokens from the version you have installed. It writes one config for each site it finds, and says what it couldn't see.
+
+Otherwise, write `offplumb.config.json` yourself:
+
 ```json
 {
   "css": ["dist/css/theme.css"],
@@ -95,7 +99,6 @@ Or run it once without installing: `npx offplumb check`.
 }
 ```
 
-- `css` — files declaring tokens and aliases. Relative `@import`s are followed.
 - `css` — the files that declare your tokens: CSS, or a script's `` css`…` `` or a component's `<style>`. Imports are followed.
 - `tokens` — design-token JSON, as files or directories. Use it with `css`, or instead of it. Where both declare a name, the CSS wins.
 - `tokenPrefix` — the prefix your build puts on token names.

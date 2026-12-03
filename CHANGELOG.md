@@ -7,6 +7,7 @@ Until 1.0, a minor version can add rules, so it can find things the one before d
 From five more apps it hadn't seen ([accuracy](accuracy/README.md#081-on-five-more)).
 
 - **White and black are warnings,** even where a token has them. The token is usually white or black by chance, like a search highlight's text: readers judged 1 of 17 of these worth fixing. White or black that goes wrong in a theme is still an error.
+- **`offplumb init`** writes the config for a Docusaurus, VitePress or Starlight site, or for a project's Mantine apps. It reads the framework's config for the stylesheets and the theme selectors, and the tokens from the installed version. On ten of the apps it was tried on, it found what a config written by hand did, and left out an app that doesn't use the system.
 - **A font weight is a warning,** even where a token has it. There are few weights, and many projects write every one: 7 of 16 were worth fixing.
 
 On those apps, that makes 15 of 20 errors right instead of 17 of 35.

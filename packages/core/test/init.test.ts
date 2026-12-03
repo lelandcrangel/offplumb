@@ -1,0 +1,126 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { check, detect } from '../src/index.js';
+
+/** A project on disk, from paths and their text. */
+function project(files: Record<string, string>): string {
+  const root = mkdtempSync(join(tmpdir(), 'offplumb-init-'));
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+  }
+  return root;
+}
+
+const INFIMA = ':root { --ifm-color-primary: #2e8555; --ifm-spacing-horizontal: 1rem } html[data-theme="dark"] { --ifm-color-primary: #25c2a0 }';
+
+describe('init', () => {
+  it('reads a Docusaurus site, with the stylesheets its config names', () => {
+    const root = project({
+      'website/docusaurus.config.mjs': "export default { presets: [['classic', { theme: { customCss: [path.resolve('src/css/theme.css'), path.resolve('static/css/extra.css'), '@fontsource/inter'] } }]] };",
+      'website/node_modules/infima/dist/css/default/default.css': INFIMA,
+      'website/src/css/theme.css': ":root { --brand: #10910e } :root[data-theme='dark'] { --brand: #52ee51 }",
+      'website/src/pages/index.module.css': '.hero { --hero-pad: 2rem; padding: var(--hero-pad) }',
+      'website/static/css/extra.css': '.card { color: #fff }',
+    });
+    const [site] = detect(root);
+    expect(site!.system).toBe('Docusaurus');
+    expect(site!.dir).toBe(join(root, 'website'));
+    expect(site!.config).toEqual({
+      css: ['node_modules/infima/dist/css/default/default.css', 'src/css/theme.css'],
+      themes: [
+        { name: 'light', selector: [':root', "[data-theme='light']"] },
+        { name: 'dark', selector: ["[data-theme='dark']", ":root[data-theme='dark']"] },
+      ],
+      // A stylesheet the site loads from outside `src` is checked too.
+      styles: ['src', 'static/css/extra.css'],
+    });
+  });
+
+  it("reads a VitePress site's own way of writing its dark theme", () => {
+    const root = project({
+      'docs/.vitepress/config/index.ts': 'export default {}',
+      'docs/.vitepress/theme/styles/vars.css': ':root { --c-brand: #3eaf7c } html.dark:root { --c-brand: #2c8 } html.dark .DocSearch { --docsearch-text: #eee }',
+      'node_modules/vitepress/dist/client/theme-default/styles/vars.css': ':root { --vp-c-bg: #fff } .dark { --vp-c-bg: #1b1b1f }',
+    });
+    const [site] = detect(root);
+    expect(site!.system).toBe('VitePress');
+    expect(site!.config!.css).toEqual(['../node_modules/vitepress/dist/client/theme-default/styles/vars.css', '.vitepress/theme/styles/vars.css']);
+    expect(site!.config!.themes).toEqual([
+      { name: 'light', selector: ':root' },
+      { name: 'dark', selector: ['.dark', 'html.dark:root'] },
+    ]);
+  });
+
+  it("doesn't take a page's own variant of a theme for the theme", () => {
+    const root = project({
+      'astro.config.mjs': "import starlight from '@astrojs/starlight'; export default { integrations: [starlight({ customCss: ['./src/custom.css'] })] };",
+      'node_modules/@astrojs/starlight/dist/style/props.css': ":root { --sl-color-text: #ddd } :root[data-theme='light'] { --sl-color-text: #222 }",
+      'src/custom.css': ":root { --sl-font: Inter } :root[data-has-hero][data-theme='light'] { --hero-bg: #fafafa }",
+    });
+    const [site] = detect(root);
+    expect(site!.system).toBe('Starlight');
+    expect(site!.config!.themes).toEqual([
+      { name: 'dark', selector: ':root' },
+      { name: 'light', selector: "[data-theme='light']" },
+    ]);
+  });
+
+  it("writes one config for a project's Mantine apps, and says when a theme is set in code", () => {
+    const root = project({
+      'packages/app/package.json': JSON.stringify({ dependencies: { '@mantine/core': '^8.3.0' } }),
+      'packages/app/src/main.tsx': 'const theme = createTheme({ fontSizes: { xs: "0.6875rem" } });',
+      'packages/app/src/App.module.css': '.a { padding: 16px }',
+      'packages/ui/package.json': JSON.stringify({ peerDependencies: { '@mantine/core': '^8.3.0' } }),
+      'packages/ui/src/Card.module.css': '.b { color: var(--mantine-color-text) }',
+      'packages/server/package.json': JSON.stringify({ dependencies: { express: '^5' } }),
+      'node_modules/@mantine/core/styles/default-css-variables.css':
+        ":root { --mantine-spacing-md: 16px; --mantine-color-text: #000 } :root[data-mantine-color-scheme='dark'] { --mantine-color-text: #c9c9c9 }",
+    });
+    const [found] = detect(root);
+    expect(found!.system).toBe('Mantine');
+    expect(found!.config!.styles).toEqual(['packages/app/src', 'packages/ui/src']);
+    expect(found!.notes[0]).toContain('packages/app/src/main.tsx passes Mantine a theme');
+  });
+
+  it("says what to install when the system's package isn't there", () => {
+    const root = project({ 'docusaurus.config.js': 'module.exports = {}', 'src/css/custom.css': ':root { --x: 1px }' });
+    const [site] = detect(root);
+    expect(site!.config).toBeUndefined();
+    expect(site!.notes[0]).toContain("infima isn't installed");
+  });
+
+  it('writes one config for sites that share their styles', () => {
+    const root = project({
+      'node_modules/infima/dist/css/default/default.css': INFIMA,
+      'src/css/custom.css': ':root { --brand: #45ba4b }',
+      'nodejs/docusaurus.config.ts': "export default { customCss: require.resolve('./src/css/custom.css') }",
+      'python/docusaurus.config.ts': "export default { customCss: require.resolve('./src/css/custom.css') }",
+    });
+    const found = detect(root);
+    expect(found).toHaveLength(1);
+    expect(found[0]!.config!.styles).toEqual(['../src']);
+    expect(found[0]!.notes).toEqual(['python is another site with the same styles, so this config is for it too.']);
+  });
+
+  it('writes a config that check can use', () => {
+    const root = project({
+      'docusaurus.config.js': "module.exports = { customCss: ['./src/css/custom.css'] }",
+      'node_modules/infima/dist/css/default/default.css': INFIMA,
+      'src/css/custom.css': ':root { --brand: #10910e }',
+      'src/pages/index.module.css': '.a { color: #2e8555; padding: var(--ifm-spacing-horizontl) }',
+    });
+    const [site] = detect(root);
+    const { findings } = check({ ...site!.config!, root, css: site!.config!.css!.map((file) => join(root, file)), styles: site!.config!.styles!.map((file) => join(root, file)) });
+    expect(findings.map(({ severity, rule, value }) => `${severity} ${rule} ${value}`)).toEqual([
+      'error raw-color #2e8555',
+      'error unknown-token var(--ifm-spacing-horizontl)',
+    ]);
+  });
+
+  it('finds nothing in a project on none of them', () => {
+    expect(detect(project({ 'package.json': '{}', 'src/a.css': '.a { color: red }' }))).toEqual([]);
+  });
+});

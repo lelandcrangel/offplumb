@@ -568,13 +568,13 @@ var require_stringifier = __commonJS({
           this.builder(start + end, node);
         }
       }
-      beforeAfter(node, detect) {
+      beforeAfter(node, detect2) {
         let value;
         if (node.type === "decl") {
           value = this.raw(node, null, "beforeDecl");
         } else if (node.type === "comment") {
           value = this.raw(node, null, "beforeComment");
-        } else if (detect === "before") {
+        } else if (detect2 === "before") {
           value = this.raw(node, null, "beforeRule");
         } else {
           value = this.raw(node, null, "beforeClose");
@@ -651,15 +651,15 @@ var require_stringifier = __commonJS({
       document(node) {
         this.body(node);
       }
-      raw(node, own, detect) {
+      raw(node, own, detect2) {
         let value;
-        if (!detect) detect = own;
+        if (!detect2) detect2 = own;
         if (own) {
           value = node.raws[own];
           if (typeof value !== "undefined") return value;
         }
         let parent = node.parent;
-        if (detect === "before") {
+        if (detect2 === "before") {
           if (!parent || parent.type === "root" && parent.first === node) {
             return "";
           }
@@ -667,16 +667,16 @@ var require_stringifier = __commonJS({
             return "";
           }
         }
-        if (!parent) return DEFAULT_RAW[detect];
+        if (!parent) return DEFAULT_RAW[detect2];
         let root2 = node.root();
         let cache = root2.rawCache || (root2.rawCache = {});
-        if (typeof cache[detect] !== "undefined") {
-          return cache[detect];
+        if (typeof cache[detect2] !== "undefined") {
+          return cache[detect2];
         }
-        if (detect === "before" || detect === "after") {
-          return this.beforeAfter(node, detect);
+        if (detect2 === "before" || detect2 === "after") {
+          return this.beforeAfter(node, detect2);
         } else {
-          let method = "raw" + capitalize(detect);
+          let method = "raw" + capitalize(detect2);
           if (this[method]) {
             value = this[method](root2, node);
           } else {
@@ -686,8 +686,8 @@ var require_stringifier = __commonJS({
             });
           }
         }
-        if (typeof value === "undefined") value = DEFAULT_RAW[detect];
-        cache[detect] = value;
+        if (typeof value === "undefined") value = DEFAULT_RAW[detect2];
+        cache[detect2] = value;
         return value;
       }
       rawBeforeClose(root2) {

@@ -1,0 +1,277 @@
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import postcss from 'postcss';
+import { normalize, ROOT } from './css-vars.js';
+import type { OffplumbConfig, ThemeConfig } from './types.js';
+
+/** A site or app whose design system Offplumb knows, and the config that checks it. */
+export interface Found {
+  /** The framework or design system, as people call it. */
+  system: string;
+  /** Where its config goes. Paths in `config` are from here. */
+  dir: string;
+  /** Undefined when it can't be checked yet, and `notes` says why. */
+  config?: OffplumbConfig;
+  /** What it couldn't see, or that someone should check. */
+  notes: string[];
+}
+
+/** While looking: the folders a site checks, to tell sites that share them. */
+type Looking = Found & { styles?: string[] };
+
+/** Folders that are never a site's own source. */
+const SKIP = /^(?:node_modules|dist|build|out|coverage|vendor|public|static|\.git|\.next|\.astro|\.docusaurus|\.cache|\.turbo)$/;
+
+/** Every folder under `root` that a site could be in, nearest first, down to `depth`. */
+function folders(root: string, depth = 4): string[] {
+  const found = [root];
+  for (let i = 0; i < found.length; i++) {
+    const dir = found[i]!;
+    if (relative(root, dir).split(sep).length >= depth) continue;
+    let entries;
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      if (!entry.isDirectory() || SKIP.test(entry.name)) continue;
+      if (entry.name.startsWith('.') && entry.name !== '.vitepress') continue;
+      found.push(join(dir, entry.name));
+    }
+  }
+  return found;
+}
+
+const firstOf = (dir: string, names: string[]) => names.map((name) => join(dir, name)).find((file) => existsSync(file));
+
+/** A file of an installed package, looked for in every `node_modules` from `from` up. */
+function installed(from: string, name: string, files: string[]): string | undefined {
+  for (let dir = from; ; dir = dirname(dir)) {
+    const found = firstOf(join(dir, 'node_modules', name), files);
+    if (found) return found;
+    if (dirname(dir) === dir) return undefined;
+  }
+}
+
+function cssUnder(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  if (!statSync(dir).isDirectory()) return dir.endsWith('.css') ? [dir] : [];
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    SKIP.test(entry.name) ? [] : cssUnder(join(dir, entry.name)),
+  );
+}
+
+type Theme = { name: string; selector: string[]; marker?: RegExp };
+
+/** A theme's own selector, however it's written: `html.dark:root` or `:root[data-theme="dark"]`, not `.dark .nav`. */
+const isTheme = (selector: string, marker: RegExp) => {
+  const plain = normalize(selector);
+  return marker.test(plain) && plain.replace(marker, '').replace(/:root|html/g, '') === '';
+};
+
+/** Selectors in a stylesheet that set custom properties for the whole page or a theme. */
+function themeSelectors(file: string, themes: Theme[]): string[] {
+  let root;
+  try {
+    root = postcss.parse(readFileSync(file, 'utf8'));
+  } catch {
+    return [];
+  }
+  const found: string[] = [];
+  root.walkRules((rule) => {
+    if (!rule.nodes.some((node) => node.type === 'decl' && node.prop.startsWith('--'))) return;
+    for (const selector of rule.selectors) {
+      const plain = normalize(selector);
+      if (ROOT.test(plain) || themes.some(({ marker }) => marker && isTheme(plain, marker))) found.push(selector.trim());
+    }
+  });
+  return found;
+}
+
+/** The stylesheets a config file names, where they're the project's own or a package's, and there. */
+function namedCss(configFile: string): string[] {
+  const text = readFileSync(configFile, 'utf8');
+  const dir = dirname(configFile);
+  const files: string[] = [];
+  for (const [, path] of text.matchAll(/['"`]([^'"`\n]+\.css)['"`]/g)) {
+    let file: string | undefined = resolve(dir, path!);
+    if (!/^\.{0,2}\//.test(path!) && !existsSync(file)) {
+      // A package's: `@scope/name/file.css` or `name/file.css`.
+      const parts = path!.split('/');
+      const at = path!.startsWith('@') ? 2 : 1;
+      file = installed(dir, parts.slice(0, at).join('/'), [parts.slice(at).join('/')]);
+    }
+    if (file && existsSync(file) && !files.includes(file)) files.push(file);
+  }
+  return files;
+}
+
+interface System {
+  name: string;
+  /** The file that says a folder is one of these, or a test of the folder. */
+  is(dir: string): string | undefined;
+  /** The package with the tokens, and where in it they are, newest first. */
+  package: [string, string[]];
+  themes: Theme[];
+  /** Where the site's own styles are, from its folder. */
+  styles(dir: string): string[];
+  /** The site's own stylesheets the config file names. */
+  named?(dir: string, marker: string): string[];
+}
+
+const SYSTEMS: System[] = [
+  {
+    name: 'Docusaurus',
+    is: (dir) => firstOf(dir, ['docusaurus.config.js', 'docusaurus.config.mjs', 'docusaurus.config.ts', 'docusaurus.config.cjs', 'docusaurus.config.mts']),
+    package: ['infima', ['dist/css/default/default.css']],
+    themes: [
+      { name: 'light', selector: [':root', "[data-theme='light']"], marker: /\[data-theme='light'\]/ },
+      { name: 'dark', selector: ["[data-theme='dark']"], marker: /\[data-theme='dark'\]/ },
+    ],
+    styles: (dir) => [join(dir, 'src')],
+    named: (_, marker) => namedCss(marker),
+  },
+  {
+    name: 'VitePress',
+    is: (dir) =>
+      firstOf(dir, ['ts', 'mts', 'js', 'mjs'].flatMap((ext) => [`.vitepress/config.${ext}`, `.vitepress/config/index.${ext}`])),
+    package: ['vitepress', ['dist/client/theme-default/styles/vars.css']],
+    themes: [
+      { name: 'light', selector: [':root'] },
+      { name: 'dark', selector: ['.dark'], marker: /\.dark(?![\w-])/ },
+    ],
+    styles: (dir) => [join(dir, '.vitepress')],
+  },
+  {
+    name: 'Starlight',
+    is: (dir) => {
+      const file = firstOf(dir, ['astro.config.mjs', 'astro.config.ts', 'astro.config.js', 'astro.config.mts']);
+      return file && /@astrojs\/starlight/.test(readFileSync(file, 'utf8')) ? file : undefined;
+    },
+    package: ['@astrojs/starlight', ['dist/style/props.css', 'style/props.css']],
+    themes: [
+      { name: 'dark', selector: [':root'] },
+      { name: 'light', selector: ["[data-theme='light']"], marker: /\[data-theme='light'\]/ },
+    ],
+    styles: (dir) => [join(dir, 'src')],
+    named: (_, marker) => namedCss(marker),
+  },
+];
+
+const MANTINE = {
+  package: ['@mantine/core', ['styles/default-css-variables.css', 'styles.css']] as [string, string[]],
+  themes: [
+    { name: 'light', selector: [':root', "[data-mantine-color-scheme='light']"], marker: /\[data-mantine-color-scheme='light'\]/ },
+    { name: 'dark', selector: ["[data-mantine-color-scheme='dark']"], marker: /\[data-mantine-color-scheme='dark'\]/ },
+  ] as Theme[],
+};
+
+const posix = (path: string) => path.split(sep).join('/');
+
+/** The config for a site: its system's tokens and its own, its themes, and its styles. */
+function configFor(dir: string, tokens: string, own: string[], named: string[], themes: Theme[], styles: string[]): OffplumbConfig {
+  const from = (file: string) => posix(relative(dir, file)) || '.';
+  // A theme's own rules are where its selectors are, however the site writes them: `html.dark:root`.
+  const seen = themes.map((theme) => {
+    const selectors = [...theme.selector];
+    if (theme.marker) {
+      for (const file of own) {
+        for (const selector of themeSelectors(file, [theme])) {
+          if (isTheme(selector, theme.marker) && !selectors.some((known) => normalize(known) === normalize(selector))) selectors.push(selector);
+        }
+      }
+    }
+    return { name: theme.name, selector: selectors.length === 1 ? selectors[0]! : selectors } satisfies ThemeConfig;
+  });
+  const there = styles.filter((path) => existsSync(path));
+  // A stylesheet the config names that's outside the styles is checked too.
+  const outside = named.filter((file) => !there.some((path) => file.startsWith(path + sep)));
+  return {
+    css: [tokens, ...own].map(from),
+    themes: seen,
+    styles: [...there, ...outside].map(from),
+  };
+}
+
+/** The project's stylesheets that set custom properties for the page or a theme. */
+const tokenFiles = (files: string[], themes: Theme[]) => [...new Set(files)].filter((file) => themeSelectors(file, themes).length > 0);
+
+/** Sites and apps under `root` built on a framework or design system Offplumb knows. */
+export function detect(root: string): Found[] {
+  root = resolve(root);
+  const found: Looking[] = [];
+  const dirs = folders(root);
+  const taken = new Set<string>();
+  for (const dir of dirs) {
+    for (const system of SYSTEMS) {
+      const marker = system.is(dir);
+      if (!marker || [...taken].some((site) => dir === site || dir.startsWith(site + sep))) continue;
+      taken.add(dir);
+      const [name, files] = system.package;
+      const tokens = installed(dir, name, files);
+      if (!tokens) {
+        found.push({ system: system.name, dir, notes: [`${name} isn't installed, so its tokens can't be read. Install the project's packages and run this again.`] });
+        continue;
+      }
+      // Sites that share their styles keep them further up: playwright.dev has a site for each language.
+      const styles = system.styles(dir).map((path) => {
+        for (let up = dirname(dir); !existsSync(path) && up.startsWith(root); up = dirname(up)) {
+          const there = join(up, relative(dir, path));
+          if (existsSync(there)) return there;
+          if (up === root) break;
+        }
+        return path;
+      });
+      const same = found.find((site) => site.system === system.name && site.styles?.join() === styles.join());
+      if (same) {
+        same.notes.push(`${posix(relative(root, dir))} is another site with the same styles, so this config is for it too.`);
+        continue;
+      }
+      const named = system.named?.(dir, marker).filter((file) => !/[\\/]node_modules[\\/]/.test(file)) ?? [];
+      const own = tokenFiles([...named, ...styles.flatMap(cssUnder)], system.themes);
+      found.push({ system: system.name, dir, config: configFor(dir, tokens, own, named, system.themes, styles), notes: [], styles });
+    }
+  }
+  // Mantine is a package an app depends on, so one config for every app in the project that does.
+  const apps = dirs.filter((dir) => {
+    const file = join(dir, 'package.json');
+    if (!existsSync(file) || [...taken].some((site) => dir === site || dir.startsWith(site + sep))) return false;
+    try {
+      const json = JSON.parse(readFileSync(file, 'utf8'));
+      return ['dependencies', 'devDependencies', 'peerDependencies'].some((key) => json[key]?.['@mantine/core']);
+    } catch {
+      return false;
+    }
+  });
+  if (apps.length) {
+    const tokens = apps.map((app) => installed(app, ...MANTINE.package)).find(Boolean);
+    if (!tokens) {
+      found.push({ system: 'Mantine', dir: root, notes: ["@mantine/core isn't installed, so its tokens can't be read. Install the project's packages and run this again."] });
+    } else {
+      const styles = apps.map((app) => (existsSync(join(app, 'src')) ? join(app, 'src') : app));
+      const notes: string[] = [];
+      const themed = styles.flatMap((dir) => filesWith(dir, /\bcreateTheme\s*\(/));
+      if (themed.length) {
+        const [first] = [...themed].sort((a, b) => Number(/[\\/]examples?[\\/]/.test(a)) - Number(/[\\/]examples?[\\/]/.test(b)));
+        notes.push(
+          `${posix(relative(root, first!))}${themed.length > 1 ? ` and ${themed.length - 1} more pass` : ' passes'} Mantine a theme. ` +
+            `Values a theme changes, such as a font size, are set when the page runs, so they're compared with Mantine's own.`,
+        );
+      }
+      const own = tokenFiles(styles.flatMap(cssUnder), MANTINE.themes);
+      found.push({ system: 'Mantine', dir: root, config: configFor(root, tokens, own, [], MANTINE.themes, styles), notes });
+    }
+  }
+  return found.map(({ styles: _, ...site }) => site);
+}
+
+/** Script files under `dir` whose text matches. */
+function filesWith(dir: string, pattern: RegExp): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return SKIP.test(entry.name) ? [] : filesWith(path, pattern);
+    return /\.[cm]?[jt]sx?$/.test(entry.name) && pattern.test(readFileSync(path, 'utf8')) ? [path] : [];
+  });
+}

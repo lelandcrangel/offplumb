@@ -21,7 +21,9 @@ npm install --save-dev offplumb
 
 It needs Node 20 or later, and installs nothing else.
 
-Say where your tokens and components are, in `offplumb.config.json`:
+On Docusaurus, VitePress, Starlight or Mantine, `npx offplumb init` writes the config. It reads your framework's own config for the stylesheets and the theme selectors, and the tokens from the version you have installed.
+
+Otherwise, say where your tokens and components are, in `offplumb.config.json`:
 
 ```json
 {
