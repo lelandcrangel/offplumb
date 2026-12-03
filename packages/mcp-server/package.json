@@ -1,7 +1,7 @@
 {
   "name": "@offplumb/mcp-server",
   "private": true,
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "Lets coding agents check their own UI against the design system as they write it.",
   "license": "MIT",
   "author": "Leland Rangel",
@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "@offplumb/core": "0.8.1",
+    "@offplumb/core": "0.8.2",
     "zod": "^4.0.0"
   },
   "exports": {

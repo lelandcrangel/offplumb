@@ -17,7 +17,7 @@ jobs:
           fetch-depth: 2
       - uses: lelandcrangel/offplumb@v0</pre>
 <p>It marks the lines in the pull request, writes a summary, and fails if there’s an error. <code>fetch-depth: 2</code> matters: it needs the commit before to compare with.</p>
-<p><code>@v0</code> is the latest 0.x release, and a release can add rules or make them stricter. To stay put, use a version such as <code>@v0.8.1</code>. The <a href="https://github.com/lelandcrangel/offplumb/blob/main/CHANGELOG.md">changelog</a> says what’s in each.</p>
+<p><code>@v0</code> is the latest 0.x release, and a release can add rules or make them stricter. To stay put, use a version such as <code>@v0.8.2</code>. The <a href="https://github.com/lelandcrangel/offplumb/blob/main/CHANGELOG.md">changelog</a> says what’s in each.</p>
 <h3 id="inputs">What you can set</h3>
 <dl class="terms">
   <div><dt><code>config</code></dt><dd>The config file. Default: <code>offplumb.config.json</code>.</dd></div>
@@ -55,5 +55,5 @@ jobs:
 <p>Anything that runs Node 20 can run the command. It exits with <code>1</code> when there’s an error.</p>
 <pre data-title="Any CI">git fetch origin main
 npx -y offplumb@0 check --diff origin/main</pre>
-<p><code>offplumb@0</code> is the latest 0.x, like <code>@v0</code>. Use <code>offplumb@0.8.1</code> to stay put.</p>
+<p><code>offplumb@0</code> is the latest 0.x, like <code>@v0</code>. Use <code>offplumb@0.8.2</code> to stay put.</p>
 <p>It needs the history back to where the branch started. A shallow clone stops it with a message that says so.</p>
