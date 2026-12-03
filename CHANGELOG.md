@@ -2,15 +2,17 @@
 
 Until 1.0, a minor version can add rules, so it can find things the one before didn't.
 
-## Unreleased
+## 0.8.1 (2026-12-03)
 
-Fewer false alarms, from five apps it hadn't seen ([accuracy](accuracy/README.md#since-straying-became-the-question)).
+Fewer false alarms, from ten apps it hadn't seen ([accuracy](accuracy/README.md#since-straying-became-the-question)).
 
 - **A syntax highlighter's colors** (Prism, highlight.js, Shiki) are its own palette, so they aren't errors.
 - **Text on a surface of its own,** such as white on a red pill, is pointed at a token that stays the same in every theme, not at the page's. Where none has its color, it's a warning.
 - **A size beside one no token has,** as in `padding: 6px 12px`, is a warning: the two were likely chosen together.
 - **`font-weight: bold`** is 700, so where a token is 700 it says to use it, rather than that bold isn't on the scale.
 - **A color written by hand that no token has is a warning,** not an error: on ten apps it hadn't seen, readers judged 5 of 47 of them worth fixing. A copy of a token's color, or one that goes wrong in a theme, is still an error.
+
+Expect fewer errors than 0.8.0 on the same code. To keep those colors as errors, use `@v0.8.0`.
 
 ## 0.8.0 (2026-12-02)
 
