@@ -118,9 +118,29 @@ It missed as errors: Jest's `--brand` and `--deepdark`, declared nowhere and use
 
 So on 2026-12-03 white and black, and font weights, became warnings even where a token has them. On these five, that leaves 15 of 20 errors right, losing two weights Jest wrote by hand. On the key, errors went from 76% right of 50 to 90% of 40. Both are findings judged again, not new projects.
 
-Then the miss in Medplum. Every pale gray border or outline that readers judged, in all three rounds, on a page with a dark theme, was a bug: it stays near white when the page turns dark, so it shows as a bright line. So on 2026-12-03 a gray border, outline or column rule paler than about 70% luminance, opaque, that a page with a light and a dark theme uses, is an error, whether it's written in or a palette token. White and black aren't, and neither is a gray on its own surface that stays put. On the key, it made one new error, a taste one (a spinner's gray ring in Mantine's editor), so errors went from 90% right of 40 to 88% of 41. Counted again with the rules as they are now, the three rounds of apps come to 41 errors right of 50, where they were 51 of 135 as judged. That's a re-count of findings that shaped the rules, not new projects, so it needs a fresh round to believe.
+Then the miss in Medplum. Every pale gray border or outline that readers judged, in all three rounds, on a page with a dark theme, was a bug: it stays near white when the page turns dark, so it shows as a bright line. So on 2026-12-03 a gray border, outline or column rule paler than about 70% luminance, opaque, that a page with a light and a dark theme uses, is an error, whether it's written in or a palette token. White and black aren't, and neither is a gray on its own surface that stays put. On the key, it made one new error, a taste one (a spinner's gray ring in Mantine's editor), so errors went from 90% right of 40 to 88% of 41. Counted again with the rules as they are now, the three rounds of apps come to 41 errors right of 50, where they were 51 of 135 as judged. That's a re-count of findings that shaped the rules, not new projects. The fresh round below didn't bear it out.
 
 The same reader then read 30 of the apps' style files for problems and found 12, none of which Offplumb had reported. Most are colors that only go wrong once their values are compared: a hover that turns pale in dark, a fallback in a `var()`, an `-rgb` twin that no longer matches. What it says is mostly right; what it doesn't say is a lot.
+
+#### 0.8.2 and the pale-line rule on ten more
+
+So the rules at that point, 0.8.2 and the pale-line error, were tried on ten projects they hadn't seen, left alone, with configs written by `offplumb init` and not by hand: React Native's site, Redux's site, Remotion's docs, Temporal's docs and Apify's docs (on Docusaurus), Hono's site and Vue Router's docs (on VitePress), Knip's docs and the OpenAI Agents SDK's docs (on Starlight), and Ryot (on Mantine). Five were added after the first five turned up only 8 errors between them: by default, most of what an untouched project has is now a warning. They were drawn and judged as before, with a reader for each project or pair.
+
+| Errors | Right |
+| --- | --- |
+| A name nothing declares (`unknown-token`) | 8 of 8 |
+| A size written in where a token has it | 4 of 9 |
+| A color written in (`raw-color`) | 1 of 9 |
+| All | 13 of 26 |
+
+Warnings were right 10 times in 63. The re-count had promised 41 of 50; this is what 0.8.1 got on its own fresh round, 17 of 35. Tuning to findings already judged made each re-count better and left the share right on new code where it was, about half.
+
+- Missing names held: 15 of 15 over the last two rounds. Old VitePress names that do nothing now, a typo of an Infima name, a step of Starlight's type scale that doesn't exist.
+- The wrong sizes were all a match by value with a token for some other job: a `z-index` of 100 that is Infima's dropdown (twice, after a modal's last round), a code block's line height matched to body text, and Infima's `--ifm-leading-desktop`, which is a spacing multiplier and not a line height.
+- The wrong colors were mostly the same: Tailwind's palette, written into demos, happens to be Infima's callout colors. One was a video frame drawn by Remotion, which has no theme. The pale-line rule was right once (a table border in Temporal) and wrong once (a border on a tooltip that is dark in both themes).
+- The configs `init` wrote were right for nine of the ten. It left out React Native's own theme, which is SCSS, and Apify's theme, which a plugin in the repository loads; neither changed an error.
+
+What it says about the method: a re-count of judged findings isn't evidence, however it's done. Only a fresh round is.
 
 ## What it misses
 

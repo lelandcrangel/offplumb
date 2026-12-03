@@ -4,7 +4,7 @@ Until 1.0, a minor version can add rules, so it can find things the one before d
 
 ## Unreleased
 
-- **A pale gray border or outline on a page that turns dark is an error,** whether written in or from the palette. It stays a pale line on the dark page. Readers judged every one of these drawn so far a bug ([accuracy](accuracy/README.md#081-on-five-more)). White isn't, since a white border is usually meant to stand out.
+- **A pale gray border or outline on a page that turns dark is an error,** whether written in or from the palette. It stays a pale line on the dark page. Readers judged every one drawn from the first three rounds a bug, and one of two in the fresh round after ([accuracy](accuracy/README.md#082-and-the-pale-line-rule-on-ten-more)). White isn't, since a white border is usually meant to stand out.
 
 ## 0.8.2 (2026-12-03)
 
