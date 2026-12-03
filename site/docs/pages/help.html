@@ -21,7 +21,7 @@
 <ul>
   <li><strong>The same finding everywhere:</strong> a theme is probably not being read. Check its selector on <a href="/docs/themes/">Your themes</a>.</li>
   <li><strong><code>unknown-token</code> for names that exist:</strong> whatever sets them isn’t listed. Add it to <a href="/docs/config/#reads"><code>reads</code></a>.</li>
-  <li><strong>A color picked by hand, white and black too:</strong> that’s what it looks for. If one is meant, <a href="/docs/results/#allow">allow it</a> with one pattern and a reason.</li>
+  <li><strong>A color picked by hand, white and black too:</strong> that’s what it looks for. It’s an error when a token has that color, and a warning when none does. If one is meant, <a href="/docs/results/#allow">allow it</a> with one pattern and a reason.</li>
   <li><strong>An old codebase:</strong> check <a href="/docs/pull-requests/#old">only what changes add</a>.</li>
 </ul>
 

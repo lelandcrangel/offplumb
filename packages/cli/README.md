@@ -59,7 +59,7 @@ It exits `1` when there are errors, so it can gate CI. `--json` prints the whole
 | `stale-twin` | Channels that aren't their color's any more |
 | `invalid-color` | A color the browser ignores |
 
-An error is a stray: a color written by hand, a size that a token has, a name that isn't there, a token of the wrong kind, or a color that can't be read in some theme. The rest are warnings.
+An error is a stray: a color or a size written by hand where a token has it, a name that isn't there, a token of the wrong kind, or a color that can't be read in some theme. The rest are warnings.
 
 It reads CSS, Lit and Stencil templates, React style objects, HTML, Vue, Svelte and Astro, and tokens as CSS custom properties or as DTCG or Style Dictionary JSON. It doesn't read SCSS yet.
 

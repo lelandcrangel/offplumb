@@ -546,9 +546,12 @@ export function checkStyles(
           return;
         }
         const any = (isExact ? copied : themed.length ? themed : tokensFor(written, role)).slice(0, 3);
+        // A copy of a token's color strays from it. A color no token has may well be meant: on ten apps it hadn't
+        // seen, readers judged 5 of 47 of those worth fixing (accuracy/README.md). Unless something says it goes wrong.
+        const strays = any.length > 0 || !!why;
         report(
           RAW_COLOR,
-          isUnreadable || (!isShaded && !isKept && !isFixed) ? 'error' : 'warning',
+          isUnreadable || (strays && !isShaded && !isKept && !isFixed) ? 'error' : 'warning',
           written,
           `${property} has the color ${written} written in, so it can't follow the theme or a ` +
             `change to the palette.${isUnreadable}${why} ` +

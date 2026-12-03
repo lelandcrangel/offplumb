@@ -8727,7 +8727,8 @@ function checkStyles(styles, layers, config, project) {
           return;
         }
         const any = (isExact ? copied : themed.length ? themed : tokensFor(written, role)).slice(0, 3);
-        report(RAW_COLOR, isUnreadable || !isShaded && !isKept && !isFixed ? "error" : "warning", written, `${property} has the color ${written} written in, so it can't follow the theme or a change to the palette.${isUnreadable}${why} ` + (any.length ? `The same color is ${either(any)}.` : colored(written).length ? `No ${role ? `${role} ` : ""}token that follows the theme has this color.${misfit(written, role)}` : `No token has this color.`), { suggestions: any, ...!isUnreadable && isFixed && { maybe: true } });
+        const strays = any.length > 0 || !!why;
+        report(RAW_COLOR, isUnreadable || strays && !isShaded && !isKept && !isFixed ? "error" : "warning", written, `${property} has the color ${written} written in, so it can't follow the theme or a change to the palette.${isUnreadable}${why} ` + (any.length ? `The same color is ${either(any)}.` : colored(written).length ? `No ${role ? `${role} ` : ""}token that follows the theme has this color.${misfit(written, role)}` : `No token has this color.`), { suggestions: any, ...!isUnreadable && isFixed && { maybe: true } });
       };
       const walk = (nodes, isFallback = false) => {
         for (const node of nodes) {

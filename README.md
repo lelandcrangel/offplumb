@@ -57,7 +57,7 @@ List your components under `styles` and their values are checked against the tok
 
 | Rule | What it finds | Severity |
 | --- | --- | --- |
-| `raw-color` | A color written in: `color: #334155` | Error, white and black too. Warning for a tint, a gradient, a component's own variable, or a color a theme's own rule changes. A chart's, a brand's, or a class named for a color is a warning on changed lines, or with `--strict` |
+| `raw-color` | A color written in: `color: #334155` | Error when a token has the color (white and black too), or when it goes wrong in a theme. Warning when no token has it, and for a tint, a gradient, a component's own variable, or a color a theme's own rule changes. A chart's, a brand's, or a class named for a color is a warning on changed lines, or with `--strict` |
 | `primitive-color` | A token that is the same in every theme, used directly: `background: var(--color-gray-100)` | Error when it can't be read with the rule's other color in some theme. Warning when there is a token made for the job. Otherwise a warning on changed lines, or with `--strict` |
 | `wrong-scale` | A token from the wrong scale: `padding: var(--radius-md)`, also through an alias. The value may be right today, until that scale changes | Error when the right scale has that value, otherwise a warning |
 | `wrong-role` | A token for something else: `background: var(--border-default)`, where a background token has that color | Warning |

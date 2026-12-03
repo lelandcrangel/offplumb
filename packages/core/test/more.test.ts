@@ -72,7 +72,7 @@ describe('text and its background', () => {
 
   it('can be the page and a color made for light ones', () => {
     expect(inStyles('.a { color: var(--accent) }')).toEqual(['warning theme-contrast color: var(--accent)']);
-    expect(inStyles('.a { color: #0b1526 }')).toEqual(['error raw-color color: #0b1526']);
+    expect(inStyles('.a { color: #0b1526 }')).toEqual(['warning raw-color color: #0b1526']);
     expect(inStyles('.a { color: var(--accent); background: #ffffff }')).not.toContain('warning theme-contrast color: var(--accent)');
   });
 });

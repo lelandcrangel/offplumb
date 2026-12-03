@@ -427,7 +427,7 @@ describe('whole stylesheets', () => {
       'rgba(0, 0, 0, 0.2) warning',
       '#000 warning',
       'rgba(0, 0, 0, 0.2) warning',
-      '#222222 error',
+      '#222222 warning',
     ]);
   });
 });

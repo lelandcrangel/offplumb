@@ -62,9 +62,20 @@ describe('a theme is found', () => {
 });
 
 describe('a color written by hand is an error', () => {
-  it.each(['white', 'black', '#fff', '#000', '#2563eb', 'rgb(37 99 235)', 'rebeccapurple'])('when it is %s', (color) => {
+  it.each(['white', 'black', '#fff', '#000'])('when it is %s, which a token has', (color) => {
     expect(inStyles(`.a { color: ${color} }`)).toEqual([`error raw-color ${color}`]);
     expect(inStyles(`.a { background: ${color} }`)).toEqual([`error raw-color ${color}`]);
+  });
+
+  // On ten apps it hadn't seen, readers judged 5 of 47 of these worth fixing (accuracy/README.md).
+  it.each(['#2563eb', 'rgb(37 99 235)'])('but a warning when it is %s, which no token has', (color) => {
+    expect(inStyles(`.a { color: ${color} }`)).toEqual([`warning raw-color ${color}`]);
+    expect(inStyles(`.a { background: ${color} }`)).toEqual([`warning raw-color ${color}`]);
+  });
+
+  it("unless it's text that would be lost on a dark page", () => {
+    expect(inStyles('.a { color: rebeccapurple }')).toEqual(['error raw-color rebeccapurple']);
+    expect(inStyles('.a { background: rebeccapurple }')).toEqual(['warning raw-color rebeccapurple']);
   });
 
   it('when its pair moves away from it', () => {
@@ -88,8 +99,8 @@ describe('a color written by hand is an error', () => {
     expect(inStyles('@media print { .a { background: #fafafa; color: #111111 } }')).toEqual([]);
   });
 
-  it('whether or not a token has it', () => {
-    expect(inStyles('.a { background: #e6f1fe }')).toEqual(['error raw-color #e6f1fe']);
+  it('and a warning where no token has it', () => {
+    expect(inStyles('.a { background: #e6f1fe }')).toEqual(['warning raw-color #e6f1fe']);
     expect(inStyles('.a { border-color: var(--gray-100) }')).toEqual(['warning primitive-color var(--gray-100)']);
   });
 });
@@ -258,7 +269,7 @@ describe('where strays hide', () => {
     ["in a component's own size", '.a { --a-padding: 22px }', 'warning off-scale 22px'],
     ["as the browser's own color", '.a { background: Canvas }', 'warning raw-color Canvas'],
     ['as the ring that is only a color in an outline', '.a { outline: 5px auto -webkit-focus-ring-color }', 'warning raw-color -webkit-focus-ring-color'],
-    ['as text painted over its color', '.a { -webkit-text-fill-color: #475569 }', 'error raw-color #475569'],
+    ['as text painted over its color', '.a { -webkit-text-fill-color: #1e293b }', 'error raw-color #1e293b'],
     ["as a theme of the component's own", '.a { color: light-dark(#111, #eee) }', 'warning raw-color #111'],
     ['as a curve with a name', '.a { transition: color var(--duration-fast) ease-out }', 'warning off-scale ease-out'],
     ['as a pace no token has', '.a { animation: in 200ms }', 'warning off-scale 200ms'],
@@ -298,7 +309,7 @@ describe('what readers judged wrong on unseen apps', () => {
       'warning raw-color #abb2bf',
       'warning raw-color #98c379',
     ]);
-    expect(inStyles('.keyword { color: #c678dd }')).toEqual(['error raw-color #c678dd']);
+    expect(inStyles('.keyword { color: #1a4fd0 }')).toEqual(['error raw-color #1a4fd0']);
   });
 
   it('points text on a surface of its own at a token that stays put', () => {

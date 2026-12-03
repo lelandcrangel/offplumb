@@ -30,7 +30,7 @@ export const RULES = [
   {
     id: 'raw-color',
     title: 'A color written out',
-    severity: 'Error. Warning for a tint, a gradient, a component’s own variable, or a color that a theme’s own rule changes.',
+    severity: 'Error when a token has that color, or when it goes wrong in a theme. Warning when no token has it, and for a tint, a gradient, a component’s own variable, or a color that a theme’s own rule changes.',
     where: 'card.css',
     bad: `.card {
   background: #f1f5f9;
@@ -41,7 +41,7 @@ export const RULES = [
   color: var(--text-default);
 }`,
     why: `White, black, a hex or a name: if it isn’t a token, the system can’t change it. Here the text turns light in dark and the background stays light with it.`,
-    fix: `Use the token it suggests. Where none fits, the system may be missing one. If the color is meant to stay, say so in <code>allow</code>.`,
+    fix: `Use the token it suggests. A color no token has is a warning, because it’s more often meant than not: the system may be missing a token, or it may be a one-off. If it’s meant to stay, say so in <code>allow</code>.`,
     quiet: `<code>transparent</code>, <code>currentColor</code>, masks, print styles, places where tokens get their values, and projects with no color tokens. Charts, brands and classes named for a color are listed with <code>--strict</code>.`,
   },
   {

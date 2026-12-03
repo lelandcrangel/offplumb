@@ -96,6 +96,8 @@ The readers called most of the last row taste: a one-off color nothing in the sy
 
 Fixed after it: `bold` is 700, so it matches a token of 700 instead of being called off the scale.
 
+And the choice was changed on 2026-12-02: a color written by hand that no token has is a warning now. A copy of a token's color, and one that can't be read in some theme, are still errors. On the findings both rounds judged, leaving out what the configs got wrong, that takes the errors from 33 right of 84 to 28 of 36. Five right ones became warnings, among them a `black` and a `#4f4f4f` in qBittorrent. On the key, errors went from 66% right of 61 to 76% of 50. Both are the same findings judged again, not new projects.
+
 The same reader then read 30 of the apps' style files for problems and found 12, none of which Offplumb had reported. Most are colors that only go wrong once their values are compared: a hover that turns pale in dark, a fallback in a `var()`, an `-rgb` twin that no longer matches. What it says is mostly right; what it doesn't say is a lot.
 
 ## What it misses
