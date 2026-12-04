@@ -1,6 +1,6 @@
 // Mantine themes written in JavaScript, read for the custom properties Mantine sets from them when the page runs.
 // The cases are from the Mantine apps of the eighth unseen round: VisaWhen, Trophy Hunt, Eagle, Ruffle, Chicory.
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -16,13 +16,20 @@ function project(files: Record<string, string>): string {
   return root;
 }
 
-const read = (files: Record<string, string>, root: string) => (path: string) => files[path.slice(root.length + 1)];
+/** Reads from disk, as the check does, so imports are followed with the platform's own paths. */
+const read = (path: string) => {
+  try {
+    return readFileSync(path, 'utf8');
+  } catch {
+    return undefined;
+  }
+};
 
 /** What a file's themes set, as `scheme name value`, with the line that sets it. */
 function sets(files: Record<string, string>, file = 'src/theme.tsx') {
-  const root = '/project';
+  const root = project(files);
   const text = files[file]!;
-  return mantineDeclarations(`${root}/${file}`, text, read(files, root)).map(
+  return mantineDeclarations(join(root, file), text, read).map(
     ({ scheme, name, value, at }) => `${text.slice(0, at).split('\n').length} ${scheme} ${name} ${value ?? '?'}`,
   );
 }
