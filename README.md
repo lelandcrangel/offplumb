@@ -6,6 +6,8 @@ Try it in your browser at [offplumb.com](https://offplumb.com), and read [the do
 
 It's an alpha. If it flags something that's fine, misses something, or confuses you, [open an issue](https://github.com/lelandcrangel/offplumb/issues/new/choose): there's a short form for each.
 
+If you work on a design system, [answer twelve questions](https://docs.google.com/forms/d/e/1FAIpQLSfwwygq8guR-IgwccWA3TXJuZnVWJh4CkRc97OOwkIspICrhA/viewform) about how your team keeps UI on it. It takes about four minutes, you can stay anonymous, and the answers decide what Offplumb does next.
+
 Offplumb finds where code strays from a design system: colors and sizes written by hand, tokens that don't exist, and tokens used for the wrong thing. White and black count, and so does `12px` where a token has that value.
 
 The rules for that are under [Rules for component styles](#rules-for-component-styles). It also checks the tokens themselves, in every theme.

@@ -261,7 +261,8 @@ h1,
   --pf-button-primary-text: var(--brand-snow);
 }
 
-.night pf-button {
+.night pf-button,
+.ink pf-button {
   --pf-button-primary-bg: var(--brand-yellow);
   --pf-button-primary-bg-hover: var(--brand-yellow-lift);
   --pf-button-primary-text: var(--brand-ink);
