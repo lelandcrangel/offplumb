@@ -241,6 +241,33 @@ Leaving those out, errors were 16 of 35. The rest: sizes in files that keep a pi
 
 So the check now reads a Mantine theme written in JavaScript (see the changelog). Run again on the ten Mantine apps, with configs from the new `init`, the sample's errors went from 11 right of 54 to 11 of 31: the 12 Trophy Hunt names, Eagle's 2 steps and VisaWhen's 6 names are no longer errors, and three of VisaWhen's sizes are warnings that name the theme's value as the nearest. Two of its line heights are still errors, now naming the theme's own `lg` and `xs`, which are what 1.4 and 1.45 are. That is a re-count on projects the change was made for, not evidence; the next fresh round is.
 
+#### Mantine themes read, on sixteen more
+
+Then the check learned to read a Mantine theme written in JavaScript (see the changelog), and the new build and the one before it were tried on sixteen Mantine apps none of the rounds had seen, each with a theme of its own and everything installed: Feishin, Chatbox, DevTools-X, Pipedash, MediKeep, Mantine Analytics Dashboard, PKVault, MatrixHub, Markup, PondPilot, Pawn Appetit, Deadair, Larafeed, Semble, VUI and Pointauc. They were found by searching GitHub for `createTheme` beside custom colors, spacing or a CSS variables resolver, and kept if they were active, had stylesheets of their own and a lockfile. Pointauc also has VitePress docs, which `init` wrote a config for first; its Mantine app was checked instead, since that is what the round is for. The sample was drawn and judged as before.
+
+| Errors | Right |
+| --- | --- |
+| A size written in where a token has it | 79 of 135 |
+| A name nothing declares (`unknown-token`) | 10 of 13 |
+| A palette color where the theme has a token for the job (`primitive-color`) | 6 of 9 |
+| A color written in (`raw-color`) | 6 of 32 |
+| Contrast in a theme (`theme-contrast`) | 0 of 2 |
+| An invalid color | 1 of 1 |
+| All | 102 of 192 |
+
+Warnings were right 20 times in 134.
+
+It is the best round on Mantine so far, and the change is most of why. On the same projects the build before had errors right 81 times in 203: the errors both builds have, plus 43 drawn from those only the old one had, which a reader judged separately. Of those 43, 38 were false, nearly all a name the theme adds (PondPilot's virtual colors alone gave the old build 133 errors) or a size compared with Mantine's default where the theme sets its own. Reading the theme also made errors the old build didn't have, mostly sizes that now match a step the theme sets, like Feishin's 8px `sm` and Chatbox's 4px `xxs`: 24 of the 32 drawn were right.
+
+Three of the 43 were right, and two of those were bugs the new build no longer reports. Both are the theme's real value meeting a rule's limits, not a misreading. PKVault's theme makes `gray-3` a warm beige, #cfc4b8, which still glares as a divider on the dark page but is too warm and too dark for the pale-line rule. Semble's theme makes `blue-8` #0088be, so a hovered link is 2.8:1 on the dark background, but it's only 3.7:1 on the light one, and the contrast rule only reports a pair that reads well in one theme. Neither limit was changed for this round; they're for the next one to test.
+
+What was wrong:
+
+- **Styles that never reach a themed page** (about a third). MediKeep has stylesheets nothing imports and classes no component uses (15 judged dead). Semble draws its share images with Satori, from `next/og`, which can't read CSS variables at all (11). Pawn Appetit's and Chatbox's startup-error screens render before the theme does.
+- **A theme of the app's own beside Mantine's.** MediKeep sets its dark colors under `[data-theme='dark']`, which `init` didn't take for a theme.
+- **A theme built with code.** Pipedash makes its spacing with `Object.fromEntries` over a table, which isn't read, so three of its steps were reported as declared nowhere.
+- **The usual taste:** values that only share a token's number, and pixel grids of a project's own.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.
