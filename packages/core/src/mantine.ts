@@ -1,0 +1,807 @@
+import { dirname, resolve } from 'node:path';
+import { parse } from 'jsonc-parser';
+
+/**
+ * Mantine themes written in JavaScript. A theme handed to Mantine adds colors and sizes that Mantine turns into custom
+ * properties when the page runs: `colors: { ink: [...] }` becomes `--mantine-color-ink-0` to `-9`, and
+ * `fontSizes: { sm: '0.9375rem' }` changes `--mantine-font-size-sm`. This reads a theme the way Mantine does and
+ * writes the CSS it would set, so those names exist and their values are the theme's own.
+ *
+ * Only what can be read without running the code is read: literals, `rem()`, `colorsTuple()`, `virtualColor()`, and
+ * names defined in the file or imported from the project's own. A value that can't be read still declares its name.
+ */
+
+/** Reads another of the project's files, or undefined when it isn't there. */
+export type Reader = (path: string) => string | undefined;
+
+type Value =
+  | { at: number; kind: 'string'; value: string }
+  | { at: number; kind: 'number'; value: number }
+  | { at: number; kind: 'object'; entries: Map<string, Value> }
+  | { at: number; kind: 'array'; items: Value[] }
+  | { at: number; kind: 'virtual'; name?: string; light?: string; dark?: string }
+  | { at: number; kind: 'function'; params: string[]; body: number; source: Source }
+  | { at: number; kind: 'unknown' };
+
+interface Source {
+  file: string;
+  /** The text with comments blanked, so offsets still match the file. */
+  text: string;
+  read: Reader;
+  /** How many files deep the import that led here is. */
+  depth: number;
+}
+
+type Scope = Map<string, Value>;
+
+const unknown = (at: number): Value => ({ at, kind: 'unknown' });
+
+/** Comments as spaces, keeping strings and every line break where they were. */
+function withoutComments(text: string): string {
+  let out = '';
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index]!;
+    if (char === '"' || char === "'" || char === '`') {
+      const start = index;
+      for (index++; index < text.length && text[index] !== char; index++) if (text[index] === '\\') index++;
+      out += text.slice(start, index + 1);
+    } else if (text.startsWith('//', index)) {
+      const end = text.indexOf('\n', index);
+      const stop = end === -1 ? text.length : end;
+      out += ' '.repeat(stop - index);
+      index = stop - 1;
+    } else if (text.startsWith('/*', index)) {
+      const end = text.indexOf('*/', index + 2);
+      const stop = end === -1 ? text.length : end + 2;
+      out += text.slice(index, stop).replace(/[^\n]/g, ' ');
+      index = stop - 1;
+    } else out += char;
+  }
+  return out;
+}
+
+const SPACE = /\s/;
+const WORD = /[\w$]/;
+
+const skipSpace = (text: string, index: number) => {
+  while (index < text.length && SPACE.test(text[index]!)) index++;
+  return index;
+};
+
+function readWord(text: string, index: number): string {
+  let end = index;
+  while (end < text.length && WORD.test(text[end]!)) end++;
+  return text.slice(index, end);
+}
+
+/** The index just past the end of the string that starts at `index`. */
+function stringEnd(text: string, index: number): number {
+  const quote = text[index];
+  for (index++; index < text.length && text[index] !== quote; index++) {
+    if (text[index] === '\\') index++;
+    else if (quote === '`' && text.startsWith('${', index)) index = closing(text, index + 1) - 1;
+  }
+  return index + 1;
+}
+
+/** The index just past the bracket that closes the one at `open`. */
+function closing(text: string, open: number): number {
+  const pairs: Record<string, string> = { '{': '}', '(': ')', '[': ']' };
+  const stack: string[] = [];
+  for (let index = open; index < text.length; index++) {
+    const char = text[index]!;
+    if (char === '"' || char === "'" || char === '`') index = stringEnd(text, index) - 1;
+    else if (pairs[char]) stack.push(pairs[char]);
+    else if (char === stack.at(-1)) {
+      stack.pop();
+      if (stack.length === 0) return index + 1;
+    }
+  }
+  return text.length;
+}
+
+/**
+ * The end of the expression or type at `index`: the first `,` `;` or closing bracket outside any brackets.
+ * In a type, angle brackets count too, so `Record<string, X>` is one.
+ */
+function expressionEnd(text: string, index: number, type = false): number {
+  let angles = 0;
+  for (; index < text.length; index++) {
+    const char = text[index]!;
+    if (char === '"' || char === "'" || char === '`') index = stringEnd(text, index) - 1;
+    else if (char === '(' || char === '[' || char === '{') index = closing(text, index) - 1;
+    else if (text.startsWith('=>', index)) index++;
+    else if (type && char === '<') angles++;
+    else if (type && char === '>' && angles > 0) angles--;
+    else if (angles === 0 && /[,;)\]}]/.test(char)) return index;
+    else if (type && angles === 0 && char === '=') return index;
+  }
+  return text.length;
+}
+
+/** The string a template or quoted literal holds, or undefined for a template with `${}` in it. */
+function stringAt(text: string, index: number): { value?: string; end: number } {
+  const end = stringEnd(text, index);
+  const inner = text.slice(index + 1, end - 1);
+  if (text[index] === '`' && inner.includes('${')) return { end };
+  return { value: inner.replace(/\\(.)/g, '$1'), end };
+}
+
+/** Every `at` in a value moved to one place: a value from another file is placed where this one names it. */
+function placedAt(value: Value, at: number): Value {
+  switch (value.kind) {
+    case 'object':
+      return { ...value, at, entries: new Map([...value.entries].map(([key, inner]) => [key, placedAt(inner, at)])) };
+    case 'array':
+      return { ...value, at, items: value.items.map((inner) => placedAt(inner, at)) };
+    default:
+      return { ...value, at };
+  }
+}
+
+/** Objects merged as Mantine merges a theme: deeply, later keys winning. */
+function merged(values: Value[], at: number): Value {
+  const objects = values.filter((value): value is Extract<Value, { kind: 'object' }> => value.kind === 'object');
+  if (objects.length === 0) return unknown(at);
+  const entries = new Map<string, Value>();
+  for (const object of objects) {
+    for (const [key, value] of object.entries) {
+      const before = entries.get(key);
+      entries.set(key, before?.kind === 'object' && value.kind === 'object' ? merged([before, value], value.at) : value);
+    }
+  }
+  return { at: objects.at(-1)!.at, kind: 'object', entries };
+}
+
+/** Mantine's `rem()` and `em()`. */
+function converted(value: Value, units: 'rem' | 'em', at: number): Value {
+  const scaled = (amount: string) => (units === 'rem' ? (amount === '0rem' ? amount : `calc(${amount} * var(--mantine-scale))`) : amount);
+  const convert = (input: string | number): string => {
+    if (input === 0 || input === '0') return `0${units}`;
+    if (typeof input === 'number') return scaled(`${input / 16}${units}`);
+    if (input === '' || /^(?:calc|clamp)\(|rgba\(/.test(input)) return input;
+    if (input.includes(',')) return input.split(',').map(convert).join(',');
+    if (input.includes(' ')) return input.split(' ').map(convert).join(' ');
+    if (input.includes(units)) return scaled(input);
+    const number = Number(input.replace('px', ''));
+    return Number.isNaN(number) ? input : scaled(`${number / 16}${units}`);
+  };
+  if (value.kind !== 'string' && value.kind !== 'number') return unknown(at);
+  return { at, kind: 'string', value: convert(value.value) };
+}
+
+/** What a call returns, for the few Mantine functions a theme is written with. */
+function called(name: string, args: Value[], at: number): Value {
+  const [first] = args;
+  switch (name) {
+    case 'createTheme':
+      return first ?? unknown(at);
+    case 'mergeMantineTheme':
+      return args[1] ?? unknown(at);
+    case 'mergeThemeOverrides':
+      return merged(args, at);
+    case 'rem':
+    case 'em':
+      return first ? converted(first, name, at) : unknown(at);
+    case 'colorsTuple':
+      if (first?.kind === 'string') return { at, kind: 'array', items: Array.from({ length: 10 }, () => first) };
+      return first ?? unknown(at);
+    case 'virtualColor': {
+      if (first?.kind !== 'object') return unknown(at);
+      const text = (key: string) => {
+        const inner = first.entries.get(key);
+        return inner?.kind === 'string' ? inner.value : undefined;
+      };
+      return { at, kind: 'virtual', name: text('name'), light: text('light'), dark: text('dark') };
+    }
+    case 'generateColors':
+      // Ten shades worked out when the page runs: the names are known and the values aren't.
+      return { at, kind: 'array', items: Array.from({ length: 10 }, () => unknown(at)) };
+    default:
+      return unknown(at);
+  }
+}
+
+/** Follows `.colors.ink[7]` from a value. */
+function member(value: Value, key: string, at: number): Value {
+  if (value.kind === 'object') return value.entries.get(key) ?? unknown(at);
+  if (value.kind === 'array' && /^\d+$/.test(key)) return value.items[Number(key)] ?? unknown(at);
+  return unknown(at);
+}
+
+const IMPORT = /\bimport\s+(?!type\b)(?:(\w+)\s*,?\s*)?(?:\{([^}]*)\})?\s*from\s*['"]([^'"]+)['"]/g;
+const ENDINGS = ['', '.ts', '.tsx', '.js', '.jsx', '.mts', '.mjs', '/index.ts', '/index.tsx', '/index.js', '/index.jsx'];
+
+/** The file and the name a local name was imported as, from the project's own modules. */
+function importOf(source: Source, name: string): { source: Source; name: string } | undefined {
+  if (source.depth > 4) return undefined;
+  for (const match of source.text.matchAll(IMPORT)) {
+    const [, fallback, named, path] = match;
+    let exported: string | undefined;
+    if (fallback === name) exported = 'default';
+    for (const part of named?.split(',') ?? []) {
+      const [from, as = from] = part.replace(/^\s*type\s+/, '').split(/\s+as\s+/).map((word) => word.trim());
+      if (as === name && from) exported = from;
+    }
+    if (!exported) continue;
+    const base = /^\.{1,2}\//.test(path!) ? resolve(dirname(source.file), path!) : aliased(source, path!);
+    if (!base) continue;
+    for (const ending of ENDINGS) {
+      const file = base + ending;
+      const text = file === base && !/\.[cm]?[jt]sx?$/.test(file) ? undefined : source.read(file);
+      if (text !== undefined) return { source: { file, text: withoutComments(text), read: source.read, depth: source.depth + 1 }, name: exported };
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Where an import through a `paths` alias in the nearest tsconfig.json or jsconfig.json goes: Next's `@/theme` is
+ * `src/theme`. Undefined for a package's.
+ */
+function aliased(source: Source, path: string): string | undefined {
+  for (let dir = dirname(source.file); ; dir = dirname(dir)) {
+    for (const name of ['tsconfig.json', 'jsconfig.json']) {
+      const text = source.read(resolve(dir, name));
+      if (text === undefined) continue;
+      const options = (parse(text) as { compilerOptions?: { baseUrl?: string; paths?: Record<string, string[]> } } | undefined)?.compilerOptions;
+      const base = resolve(dir, options?.baseUrl ?? '.');
+      for (const [pattern, targets] of Object.entries(options?.paths ?? {})) {
+        const [before, after = ''] = pattern.split('*');
+        const wild = pattern.includes('*');
+        if (wild ? !(path.startsWith(before!) && path.endsWith(after) && path.length >= before!.length + after.length) : path !== pattern) continue;
+        const rest = wild ? path.slice(before!.length, path.length - after.length) : '';
+        const [target] = targets;
+        if (target) return resolve(base, target.replace('*', rest));
+      }
+      return undefined;
+    }
+    if (dirname(dir) === dir) return undefined;
+  }
+}
+
+/** Reads the values of expressions in one file. */
+class Reading {
+  /** Names being worked out, so a name that refers to itself isn't followed forever. */
+  private resolving = new Set<string>();
+
+  constructor(private source: Source) {}
+
+  /** The value of the expression at `index`, and where it ends. */
+  expression(index: number, scope: Scope = new Map()): { value: Value; end: number } {
+    const { text } = this.source;
+    let { value, end } = this.primary(skipSpace(text, index), scope);
+    const next = skipSpace(text, end);
+    // A line break before a new statement ends it, where a semicolon was left out.
+    if (text.slice(end, next).includes('\n') && /[\w$'"`@#{}<]/.test(text[next] ?? '')) return { value, end };
+    end = next;
+    // Anything worked out from operators, like a ternary or `a || b`, isn't read.
+    if (end < text.length && !/[,;)\]}]/.test(text[end]!)) {
+      return { value: unknown(value.at), end: expressionEnd(text, end) };
+    }
+    return { value, end };
+  }
+
+  private primary(index: number, scope: Scope): { value: Value; end: number } {
+    const { text } = this.source;
+    const char = text[index];
+    if (char === undefined) return { value: unknown(index), end: index };
+    if (char === '{') return this.object(index, scope);
+    if (char === '[') return this.array(index, scope);
+    if (char === '"' || char === "'" || char === '`') {
+      const { value, end } = stringAt(text, index);
+      return this.postfix(value === undefined ? unknown(index) : { at: index, kind: 'string', value }, end, scope);
+    }
+    const number = text.slice(index).match(/^-?(?:\d[\d_]*\.?\d*|\.\d+)(?:e[+-]?\d+)?/i);
+    if (number) return this.postfix({ at: index, kind: 'number', value: Number(number[0].replace(/_/g, '')) }, index + number[0].length, scope);
+    if (char === '(') {
+      const close = closing(text, index);
+      const after = skipSpace(text, close);
+      const arrow = text.startsWith('=>', after) ? after : this.arrowAfterType(after);
+      if (arrow !== undefined) return this.arrow(text.slice(index + 1, close - 1), arrow + 2, index);
+      const inner = this.expression(index + 1, scope);
+      return this.postfix(inner.value, close, scope);
+    }
+    const word = readWord(text, index);
+    if (!word) return { value: unknown(index), end: expressionEnd(text, index) };
+    let end = index + word.length;
+    if (word === 'async') return this.primary(skipSpace(text, end), scope);
+    if (word === 'function') {
+      const open = text.indexOf('(', end);
+      const close = closing(text, open);
+      return this.arrowBody(text.slice(open + 1, close - 1), text.indexOf('{', close), index);
+    }
+    const after = skipSpace(text, end);
+    if (text.startsWith('=>', after)) return this.arrow(word, after + 2, index);
+    if (/^(?:true|false|null|undefined|new|this|typeof|void)$/.test(word)) {
+      return { value: unknown(index), end: expressionEnd(text, index) };
+    }
+    // A name and what follows it: `theme.colors.ink[7]`, `rem(12)`, `Button.extend({…})`.
+    const path = [word];
+    for (;;) {
+      const next = skipSpace(text, end);
+      if (text[next] === '.' || text.startsWith('?.', next)) {
+        const start = skipSpace(text, next + (text[next] === '.' ? 1 : 2));
+        const key = readWord(text, start);
+        if (!key) break;
+        path.push(key);
+        end = start + key.length;
+      } else if (text[next] === '[' || text[next] === '(' || text[next] === '!' || /^(?:as|satisfies)\b/.test(text.slice(next))) {
+        break;
+      } else break;
+    }
+    const next = skipSpace(text, end);
+    if (text[next] === '(') {
+      const close = closing(text, next);
+      const args = this.list(next + 1, close - 1, scope);
+      const name = path.at(-1)!;
+      // `Button.extend(…)` and the like are a component's, not a theme value.
+      const value = path.length === 1 || /^(?:createTheme|mergeMantineTheme|mergeThemeOverrides|rem|em|colorsTuple|virtualColor|generateColors)$/.test(name)
+        ? called(name, args, index)
+        : unknown(index);
+      return this.postfix(value, close, scope);
+    }
+    let value = this.named(word, index, scope);
+    for (const key of path.slice(1)) value = member(value, key, index);
+    return this.postfix(value, end, scope);
+  }
+
+  /** `[7]`, `!`, `as const` and `satisfies X` after a value. */
+  private postfix(value: Value, index: number, scope: Scope): { value: Value; end: number } {
+    const { text } = this.source;
+    for (;;) {
+      const next = skipSpace(text, index);
+      if (text[next] === '!' && text[next + 1] !== '=') index = next + 1;
+      else if (text[next] === '[') {
+        const close = closing(text, next);
+        const key = this.expression(next + 1, scope).value;
+        value = key.kind === 'string' || key.kind === 'number' ? member(value, String(key.value), value.at) : unknown(value.at);
+        index = close;
+      } else if (text[next] === '.' && WORD.test(text[next + 1] ?? '')) {
+        const key = readWord(text, next + 1);
+        value = member(value, key, value.at);
+        index = next + 1 + key.length;
+      } else if (/^(?:as|satisfies)\b/.test(text.slice(next))) {
+        index = expressionEnd(text, next + 3, true);
+      } else return { value, end: index };
+    }
+  }
+
+  /** The `=>` after `(…): Type`, if there is one. */
+  private arrowAfterType(index: number): number | undefined {
+    const { text } = this.source;
+    if (text[index] !== ':') return undefined;
+    const end = expressionEnd(text, index + 1, true);
+    return text.startsWith('=>', end) ? end : undefined;
+  }
+
+  private arrow(params: string, body: number, at: number): { value: Value; end: number } {
+    const { text } = this.source;
+    const start = skipSpace(text, body);
+    const value: Value = { at, kind: 'function', params: paramNames(params), body: start, source: this.source };
+    return { value, end: text[start] === '{' ? closing(text, start) : expressionEnd(text, start) };
+  }
+
+  /** A `function (…) {…}`: its body is what it returns first. */
+  private arrowBody(params: string, open: number, at: number): { value: Value; end: number } {
+    const value: Value = { at, kind: 'function', params: paramNames(params), body: open, source: this.source };
+    return { value, end: closing(this.source.text, open) };
+  }
+
+  private object(open: number, scope: Scope): { value: Value; end: number } {
+    const { text } = this.source;
+    const close = closing(text, open);
+    const entries = new Map<string, Value>();
+    let index = open + 1;
+    while (index < close - 1) {
+      index = skipSpace(text, index);
+      if (index >= close - 1) break;
+      if (text[index] === ',') {
+        index++;
+        continue;
+      }
+      if (text.startsWith('...', index)) {
+        const { value, end } = this.expression(index + 3, scope);
+        if (value.kind === 'object') for (const [key, inner] of value.entries) entries.set(key, inner);
+        index = end;
+        continue;
+      }
+      let key: string | undefined;
+      let end: number;
+      if (text[index] === '"' || text[index] === "'" || text[index] === '`') {
+        const read = stringAt(text, index);
+        key = read.value;
+        end = read.end;
+      } else if (text[index] === '[') {
+        end = closing(text, index);
+      } else {
+        const word = text.slice(index).match(/^[\w$]+/)?.[0];
+        if (!word) {
+          index = expressionEnd(text, index) + 1;
+          continue;
+        }
+        key = word;
+        end = index + word.length;
+      }
+      const next = skipSpace(text, end);
+      if (text[next] === ':') {
+        const { value, end: valueEnd } = this.expression(next + 1, scope);
+        if (key !== undefined) entries.set(key, value);
+        index = valueEnd;
+      } else if (text[next] === '(') {
+        // A method: not a value.
+        const body = text.indexOf('{', closing(text, next));
+        index = body === -1 ? close : closing(text, body);
+      } else {
+        // `{ stamp, ink }`
+        if (key !== undefined) entries.set(key, this.named(key, index, scope));
+        index = next;
+      }
+    }
+    return this.postfix({ at: open, kind: 'object', entries }, close, scope);
+  }
+
+  private array(open: number, scope: Scope): { value: Value; end: number } {
+    const close = closing(this.source.text, open);
+    return this.postfix({ at: open, kind: 'array', items: this.list(open + 1, close - 1, scope) }, close, scope);
+  }
+
+  /** Comma-separated values from `start` to `stop`. */
+  private list(start: number, stop: number, scope: Scope): Value[] {
+    const { text } = this.source;
+    const items: Value[] = [];
+    let index = start;
+    while (index < stop) {
+      index = skipSpace(text, index);
+      if (index >= stop) break;
+      if (text.startsWith('...', index)) {
+        const { value, end } = this.expression(index + 3, scope);
+        if (value.kind === 'array') items.push(...value.items);
+        index = end + 1;
+        continue;
+      }
+      const { value, end } = this.expression(index, scope);
+      items.push(value);
+      index = end + 1;
+    }
+    return items;
+  }
+
+  /** What a name stands for: a parameter, a `const` in this file, or something the file imports from the project. */
+  named(name: string, at: number, scope: Scope = new Map()): Value {
+    const inScope = scope.get(name);
+    if (inScope) return inScope;
+    if (this.resolving.has(name)) return unknown(at);
+    this.resolving.add(name);
+    try {
+      const { text } = this.source;
+      const declared = new RegExp(`\\b(?:const|let|var)\\s+${escape(name)}\\s*(?=[:=])`).exec(text);
+      if (declared) {
+        let index = declared.index + declared[0].length;
+        if (text[index] === ':') index = expressionEnd(text, index + 1, true);
+        if (text[index] === '=') return this.expression(index + 1).value;
+      }
+      const fn = new RegExp(`\\bfunction\\s+${escape(name)}\\s*\\(`).exec(text);
+      if (fn) {
+        const open = fn.index + fn[0].length - 1;
+        const close = closing(text, open);
+        return { at: fn.index, kind: 'function', params: paramNames(text.slice(open + 1, close - 1)), body: text.indexOf('{', close), source: this.source };
+      }
+      const imported = importOf(this.source, name);
+      if (imported) {
+        const other = new Reading(imported.source);
+        const value = imported.name === 'default' ? other.defaultExport() : other.named(imported.name, 0);
+        // A function keeps its own file, to be read there when it's called.
+        return value.kind === 'function' ? value : placedAt(value, at);
+      }
+      return unknown(at);
+    } finally {
+      this.resolving.delete(name);
+    }
+  }
+
+  private defaultExport(): Value {
+    const match = /\bexport\s+default\s+/.exec(this.source.text);
+    return match ? this.expression(match.index + match[0].length).value : unknown(0);
+  }
+}
+
+const escape = (name: string) => name.replace(/\$/g, '\\$');
+
+/** The names of a function's parameters, without their types or defaults. */
+function paramNames(params: string): string[] {
+  const names: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let index = 0; index <= params.length; index++) {
+    const char = params[index];
+    if (char === '(' || char === '[' || char === '{' || char === '<') depth++;
+    else if (char === ')' || char === ']' || char === '}' || char === '>') depth--;
+    else if ((char === ',' && depth === 0) || char === undefined) {
+      names.push(params.slice(start, index).trim().match(/^[\w$]+/)?.[0] ?? '');
+      start = index + 1;
+    }
+  }
+  return names;
+}
+
+/** What a function returns when it's called with these values. */
+function returned(fn: Extract<Value, { kind: 'function' }>, args: Value[], at: number, from: Source): Value {
+  const { text } = fn.source;
+  const scope: Scope = new Map(fn.params.map((name, index) => [name, args[index] ?? unknown(at)]));
+  const reading = new Reading(fn.source);
+  let start = fn.body;
+  if (text[start] === '{') {
+    // The first `return` at the top of the body.
+    const close = closing(text, start);
+    let index = start + 1;
+    start = -1;
+    while (index < close - 1) {
+      const char = text[index]!;
+      if (char === '"' || char === "'" || char === '`') index = stringEnd(text, index);
+      else if (char === '{' || char === '(' || char === '[') index = closing(text, index);
+      else if (/^return\b/.test(text.slice(index, index + 7)) && !WORD.test(text[index - 1] ?? '')) {
+        start = index + 6;
+        break;
+      } else index++;
+    }
+    if (start === -1) return unknown(at);
+  }
+  const { value } = reading.expression(start, scope);
+  return fn.source.file === from.file ? value : placedAt(value, at);
+}
+
+/** One custom property Mantine sets, where it's set, and the place in the file that sets it. */
+export interface MantineDeclaration {
+  scheme: 'all' | 'light' | 'dark';
+  name: string;
+  /** Undefined when it can't be read without running the code. */
+  value?: string;
+  /** The offset in the file. */
+  at: number;
+}
+
+const SIZES: [string, string][] = [
+  ['breakpoints', 'breakpoint'],
+  ['spacing', 'spacing'],
+  ['fontSizes', 'font-size'],
+  ['lineHeights', 'line-height'],
+  ['shadows', 'shadow'],
+  ['radius', 'radius'],
+];
+
+/** Mantine's own colors, whose variants a theme's `primaryShade` changes too. */
+const DEFAULT_COLORS = ['dark', 'gray', 'red', 'pink', 'grape', 'violet', 'indigo', 'blue', 'cyan', 'teal', 'green', 'lime', 'yellow', 'orange'];
+
+const text = (value: Value | undefined): string | undefined => {
+  if (value?.kind === 'number') return String(value.value);
+  if (value?.kind !== 'string') return undefined;
+  // A value has to fit in a declaration: `"Nunito", sans-serif;` loses its semicolon.
+  const plain = value.value.trim().replace(/;+$/, '');
+  return /[;{}\n]/.test(plain) ? undefined : plain;
+};
+
+/** The custom properties a theme makes Mantine set. */
+function themeDeclarations(theme: Value): MantineDeclaration[] {
+  if (theme.kind !== 'object') return [];
+  const found: MantineDeclaration[] = [];
+  const set = (scheme: MantineDeclaration['scheme'], name: string, value: string | undefined, at: number) =>
+    found.push({ scheme, name, value, at });
+  const get = (key: string) => theme.entries.get(key);
+
+  for (const [key, suffix] of SIZES) {
+    const sizes = get(key);
+    if (sizes?.kind !== 'object') continue;
+    for (const [size, value] of sizes.entries) set('all', `--mantine-${suffix}-${size}`, text(value), value.at);
+    if (key === 'lineHeights' && sizes.entries.has('md')) set('all', '--mantine-line-height', text(sizes.entries.get('md')), sizes.entries.get('md')!.at);
+  }
+  for (const [key, name] of [
+    ['white', '--mantine-color-white'],
+    ['black', '--mantine-color-black'],
+    ['fontFamily', '--mantine-font-family'],
+    ['fontFamilyMonospace', '--mantine-font-family-monospace'],
+    ['scale', '--mantine-scale'],
+  ] as const) {
+    const value = get(key);
+    if (value) set('all', name, text(value), value.at);
+  }
+  const black = get('black');
+  if (black) set('light', '--mantine-color-text', text(black), black.at);
+  const white = get('white');
+  if (white) set('light', '--mantine-color-body', text(white), white.at);
+
+  const radius = get('defaultRadius');
+  if (radius) {
+    const named = radius.kind === 'string' && /^[a-z]+$/.test(radius.value);
+    set('all', '--mantine-radius-default', named ? `var(--mantine-radius-${(radius as { value: string }).value})` : text(converted(radius, 'rem', radius.at)), radius.at);
+  }
+
+  const headings = get('headings');
+  if (headings?.kind === 'object') {
+    const family = headings.entries.get('fontFamily');
+    if (family) set('all', '--mantine-font-family-headings', text(family), family.at);
+    const weight = headings.entries.get('fontWeight');
+    if (weight) set('all', '--mantine-heading-font-weight', text(weight), weight.at);
+    const sizes = headings.entries.get('sizes');
+    if (sizes?.kind === 'object') {
+      for (const [heading, size] of sizes.entries) {
+        if (size.kind !== 'object') continue;
+        for (const [key, suffix] of [['fontSize', 'font-size'], ['lineHeight', 'line-height'], ['fontWeight', 'font-weight']]) {
+          const value = size.entries.get(key!);
+          if (value) set('all', `--mantine-${heading}-${suffix}`, text(value), value.at);
+        }
+      }
+    }
+  }
+
+  // Which shade is a color's own in each scheme: Mantine's are 6 and 8.
+  const shade = get('primaryShade');
+  const shadeIn = (scheme: 'light' | 'dark') => {
+    const value = shade?.kind === 'object' ? shade.entries.get(scheme) : shade;
+    return value?.kind === 'number' ? value.value : scheme === 'light' ? 6 : 8;
+  };
+  const colors = get('colors');
+  const own = colors?.kind === 'object' ? colors.entries : new Map<string, Value>();
+
+  /**
+   * A color's variants in a scheme. Those Mantine works out from a shade's value differ between its versions,
+   * so only their names are given.
+   */
+  const variants = (scheme: 'light' | 'dark', name: string, at: number) => {
+    const primary = shadeIn(scheme);
+    const color = (index: number) => `var(--mantine-color-${name}-${index})`;
+    set(scheme, `--mantine-color-${name}-text`, scheme === 'light' ? `var(--mantine-color-${name}-filled)` : color(4), at);
+    set(scheme, `--mantine-color-${name}-filled`, color(primary), at);
+    set(scheme, `--mantine-color-${name}-filled-hover`, color(primary === 9 ? 8 : primary + 1), at);
+    set(scheme, `--mantine-color-${name}-outline`, color(scheme === 'light' ? primary : Math.max(primary - 4, 0)), at);
+    for (const variant of ['light', 'light-hover', 'light-color', 'outline-hover']) set(scheme, `--mantine-color-${name}-${variant}`, undefined, at);
+  };
+  const shades = (value: Value | undefined) =>
+    Array.from({ length: 10 }, (_, index) => (value?.kind === 'array' ? value.items[index] : undefined));
+
+  for (const [name, value] of own) {
+    if (value.kind === 'virtual') {
+      // A color that is one of two others, by scheme.
+      for (const scheme of ['light', 'dark'] as const) {
+        const from = own.get(value[scheme] ?? '');
+        shades(from).forEach((item, index) => set(scheme, `--mantine-color-${value.name ?? name}-${index}`, text(item), value.at));
+        variants(scheme, value.name ?? name, value.at);
+      }
+      continue;
+    }
+    shades(value).forEach((item, index) => set('all', `--mantine-color-${name}-${index}`, text(item), item?.at ?? value.at));
+    variants('light', name, value.at);
+    variants('dark', name, value.at);
+  }
+  if (shade) for (const name of DEFAULT_COLORS) if (!own.has(name)) for (const scheme of ['light', 'dark'] as const) variants(scheme, name, shade.at);
+
+  const primary = get('primaryColor');
+  if (primary?.kind === 'string' || shade) {
+    const name = primary?.kind === 'string' ? primary.value : 'blue';
+    const at = (primary ?? shade)!.at;
+    for (let index = 0; index < 10; index++) set('all', `--mantine-primary-color-${index}`, `var(--mantine-color-${name}-${index})`, at);
+    for (const variant of ['filled', 'filled-hover', 'light', 'light-hover', 'light-color']) {
+      set('all', `--mantine-primary-color-${variant}`, `var(--mantine-color-${name}-${variant})`, at);
+    }
+    set('light', '--mantine-color-anchor', `var(--mantine-color-${name}-${shadeIn('light')})`, at);
+    set('dark', '--mantine-color-anchor', `var(--mantine-color-${name}-4)`, at);
+  }
+  return found;
+}
+
+/** The custom properties a `cssVariablesResolver` returns. */
+function resolverDeclarations(result: Value): MantineDeclaration[] {
+  if (result.kind !== 'object') return [];
+  const found: MantineDeclaration[] = [];
+  for (const [key, scheme] of [['variables', 'all'], ['light', 'light'], ['dark', 'dark']] as const) {
+    const group = result.entries.get(key);
+    if (group?.kind !== 'object') continue;
+    for (const [name, value] of group.entries) if (name.startsWith('--')) found.push({ scheme, name, value: text(value), at: value.at });
+  }
+  return found;
+}
+
+/** Where a theme is written: `createTheme(`, a typed `MantineThemeOverride`, and the like. */
+const THEME = /\b(?:createTheme|mergeMantineTheme|mergeThemeOverrides)\s*\(|\b(?:const|let|var)\s+[\w$]+\s*:\s*(?:MantineThemeOverride|Partial<MantineTheme>)\s*=/g;
+/** A resolver given a type: `const resolver: CSSVariablesResolver = …`. */
+const RESOLVER = /\b(?:const|let|var)\s+[\w$]+\s*:\s*CSSVariablesResolver\s*=/g;
+
+/** True for a script that may hand Mantine a theme. */
+export const hasMantineTheme = (text: string) =>
+  /\b(?:createTheme|mergeMantineTheme|mergeThemeOverrides)\s*\(|\bMantineThemeOverride\b|\bCSSVariablesResolver\b|\bcssVariablesResolver\s*=\s*\{|<\w*Provider\b[^>]*\btheme=\{/.test(text);
+
+/** Every custom property the Mantine themes in a script make Mantine set. */
+export function mantineDeclarations(file: string, text: string, read: Reader): MantineDeclaration[] {
+  if (!hasMantineTheme(text)) return [];
+  const source: Source = { file, text: withoutComments(text), read, depth: 0 };
+  const reading = new Reading(source);
+  const found: MantineDeclaration[] = [];
+  const themes: Value[] = [];
+  const seen = new Set<string>();
+  const once = (value: Value) => {
+    const key = value.kind === 'function' ? `${value.source.file}:${value.at}` : `${value.kind}:${value.at}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  };
+  const addTheme = (value: Value) => {
+    if (value.kind !== 'object' || !once(value)) return;
+    themes.push(value);
+    found.push(...themeDeclarations(value));
+  };
+  const addResolver = (value: Value, theme: Value | undefined, at: number) => {
+    if (value.kind !== 'function' || !once(value)) return;
+    found.push(...resolverDeclarations(returned(value, [theme ?? unknown(at)], at, source)));
+  };
+
+  for (const match of source.text.matchAll(THEME)) {
+    const start = match[0].endsWith('=') ? match.index + match[0].length : match.index;
+    addTheme(reading.expression(start).value);
+  }
+  // What a provider is handed: `<MantineProvider theme={{ … }} cssVariablesResolver={resolver}>`.
+  for (const tag of source.text.matchAll(/<(\w*Provider)\b/g)) {
+    const end = tagEnd(source.text, tag.index + tag[0].length);
+    const inside = source.text.slice(tag.index, end);
+    let theme: Value | undefined;
+    for (const attribute of inside.matchAll(/\b(theme|cssVariablesResolver)=\{/g)) {
+      const at = tag.index + attribute.index + attribute[0].length;
+      const { value } = reading.expression(at);
+      if (attribute[1] === 'theme') {
+        theme = value;
+        addTheme(value);
+      } else addResolver(value, theme ?? themes[0], at);
+    }
+  }
+  for (const match of source.text.matchAll(RESOLVER)) {
+    addResolver(reading.expression(match.index + match[0].length).value, themes[0], match.index);
+  }
+  return found;
+}
+
+/** The index just past the `>` that ends a JSX tag, skipping its `{…}` attributes. */
+function tagEnd(text: string, index: number): number {
+  for (; index < text.length; index++) {
+    const char = text[index]!;
+    if (char === '{') index = closing(text, index) - 1;
+    else if (char === '"' || char === "'") index = stringEnd(text, index) - 1;
+    else if (char === '>') return index + 1;
+  }
+  return text.length;
+}
+
+const SELECTORS = {
+  all: ':root',
+  light: ":root[data-mantine-color-scheme='light']",
+  dark: ":root[data-mantine-color-scheme='dark']",
+} as const;
+
+/**
+ * CSS for what a script's Mantine themes set, laid over its other CSS a line at a time, so a declaration is on the
+ * line of the theme that sets it. A value that can't be read is an `@property`, which declares the name alone.
+ */
+export function withMantineCss(file: string, text: string, css: string, read: Reader): string {
+  const declarations = mantineDeclarations(file, text, read);
+  if (declarations.length === 0) return css;
+  const lineOf = (offset: number) => text.slice(0, offset).split('\n').length - 1;
+  const byLine = new Map<number, MantineDeclaration[]>();
+  for (const declaration of declarations) {
+    const line = lineOf(declaration.at);
+    byLine.set(line, [...(byLine.get(line) ?? []), declaration]);
+  }
+  const lines = css.split('\n');
+  // A script's CSS stops where its last template does.
+  while (lines.length < text.split('\n').length) lines.push('');
+  const extra: string[] = [];
+  for (const [line, here] of [...byLine].sort(([a], [b]) => a - b)) {
+    const rules = (['all', 'light', 'dark'] as const).flatMap((scheme) => {
+      const known = here.filter((one) => one.scheme === scheme && one.value !== undefined);
+      return known.length ? [`${SELECTORS[scheme]} { ${known.map(({ name, value }) => `${name}: ${value};`).join(' ')} }`] : [];
+    });
+    for (const { name } of here.filter(({ value }) => value === undefined)) rules.push(`@property ${name} {}`);
+    const rule = rules.join(' ');
+    // On its own line where that line has no CSS of its own, and after everything else where it has.
+    if (line < lines.length && lines[line]!.trim() === '') lines[line] = rule;
+    else extra.push(rule);
+  }
+  return [...lines, ...extra].join('\n');
+}

@@ -110,7 +110,7 @@ var require_tokenize = __commonJS({
     var BACKSLASH = "\\".charCodeAt(0);
     var SLASH = "/".charCodeAt(0);
     var NEWLINE = "\n".charCodeAt(0);
-    var SPACE = " ".charCodeAt(0);
+    var SPACE2 = " ".charCodeAt(0);
     var FEED = "\f".charCodeAt(0);
     var TAB = "	".charCodeAt(0);
     var CR = "\r".charCodeAt(0);
@@ -133,11 +133,11 @@ var require_tokenize = __commonJS({
     module2.exports = function tokenizer(input2, options = {}) {
       let css = input2.css.valueOf();
       let ignore = options.ignoreErrors;
-      let code, content, escape, next, quote;
+      let code, content, escape2, next, quote;
       let currentToken, escaped, escapePos;
       let length = css.length;
       let pos = 0;
-      let returned = [];
+      let returned2 = [];
       let lastBadParen = -1;
       function position() {
         return pos;
@@ -146,16 +146,16 @@ var require_tokenize = __commonJS({
         throw input2.error("Unclosed " + what, pos);
       }
       function endOfFile() {
-        return returned.length === 0 && pos >= length;
+        return returned2.length === 0 && pos >= length;
       }
       function nextToken(opts) {
-        if (returned.length) return returned.pop();
+        if (returned2.length) return returned2.pop();
         if (pos >= length) return;
         let ignoreUnclosed = opts ? opts.ignoreUnclosed : false;
         code = css.charCodeAt(pos);
         switch (code) {
           case NEWLINE:
-          case SPACE:
+          case SPACE2:
           case TAB:
           case CR:
           case FEED: {
@@ -163,7 +163,7 @@ var require_tokenize = __commonJS({
             do {
               next += 1;
               code = css.charCodeAt(next);
-            } while (code === SPACE || code === NEWLINE || code === TAB || code === CR || code === FEED);
+            } while (code === SPACE2 || code === NEWLINE || code === TAB || code === CR || code === FEED);
             currentToken = ["space", css.slice(pos, next)];
             pos = next - 1;
             break;
@@ -256,19 +256,19 @@ var require_tokenize = __commonJS({
           }
           case BACKSLASH: {
             next = pos;
-            escape = true;
+            escape2 = true;
             while (css.charCodeAt(next + 1) === BACKSLASH) {
               next += 1;
-              escape = !escape;
+              escape2 = !escape2;
             }
             code = css.charCodeAt(next + 1);
-            if (escape && code !== SLASH && code !== SPACE && code !== NEWLINE && code !== TAB && code !== CR && code !== FEED) {
+            if (escape2 && code !== SLASH && code !== SPACE2 && code !== NEWLINE && code !== TAB && code !== CR && code !== FEED) {
               next += 1;
               if (RE_HEX_ESCAPE.test(css.charAt(next))) {
                 while (RE_HEX_ESCAPE.test(css.charAt(next + 1))) {
                   next += 1;
                 }
-                if (css.charCodeAt(next + 1) === SPACE) {
+                if (css.charCodeAt(next + 1) === SPACE2) {
                   next += 1;
                 }
               }
@@ -307,7 +307,7 @@ var require_tokenize = __commonJS({
         return currentToken;
       }
       function back(token) {
-        returned.push(token);
+        returned2.push(token);
       }
       return {
         back,
@@ -429,15 +429,15 @@ var require_css_syntax_error = __commonJS({
         if (!this.source) return "";
         let css = this.source;
         if (color == null) color = pico.isColorSupported;
-        let aside = (text) => text;
-        let mark = (text) => text;
-        let highlight = (text) => text;
+        let aside = (text2) => text2;
+        let mark = (text2) => text2;
+        let highlight = (text2) => text2;
         if (color) {
           let { bold, gray, red } = pico.createColors(true);
-          mark = (text) => bold(red(text));
-          aside = (text) => gray(text);
+          mark = (text2) => bold(red(text2));
+          aside = (text2) => gray(text2);
           if (terminalHighlight) {
-            highlight = (text) => terminalHighlight(text);
+            highlight = (text2) => terminalHighlight(text2);
           }
         }
         let lines = css.split(/\r?\n/);
@@ -1348,10 +1348,10 @@ var require_node = __commonJS({
         });
         return result;
       }
-      warn(result, text, opts = {}) {
+      warn(result, text2, opts = {}) {
         let data = { node: this };
         for (let i in opts) data[i] = opts[i];
-        return result.warn(text, data);
+        return result.warn(text2, data);
       }
     };
     module2.exports = Node2;
@@ -1406,7 +1406,7 @@ var require_container = __commonJS({
     var Node2 = require_node();
     var { isClean, my } = require_symbols();
     var AtRule2;
-    var parse3;
+    var parse4;
     var Root2;
     var Rule2;
     function cleanSource(nodes) {
@@ -1573,7 +1573,7 @@ var require_container = __commonJS({
       }
       normalize(nodes, sample) {
         if (typeof nodes === "string") {
-          nodes = cleanSource(parse3(nodes).nodes);
+          nodes = cleanSource(parse4(nodes).nodes);
         } else if (typeof nodes === "undefined") {
           nodes = [];
         } else if (Array.isArray(nodes)) {
@@ -1782,7 +1782,7 @@ var require_container = __commonJS({
       }
     };
     Container2.registerParse = (dependant) => {
-      parse3 = dependant;
+      parse4 = dependant;
     };
     Container2.registerRule = (dependant) => {
       Rule2 = dependant;
@@ -4097,7 +4097,7 @@ var require_previous_map = __commonJS({
   "node_modules/postcss/lib/previous-map.js"(exports2, module2) {
     "use strict";
     var { existsSync: existsSync4, readFileSync: readFileSync6, realpathSync: realpathSync4 } = require("fs");
-    var { dirname: dirname5, isAbsolute: isAbsolute2, join: join5, relative: relative5, sep: sep6 } = require("path");
+    var { dirname: dirname6, isAbsolute: isAbsolute2, join: join5, relative: relative5, sep: sep6 } = require("path");
     var { SourceMapConsumer, SourceMapGenerator } = require_source_map();
     function realPath(path) {
       try {
@@ -4120,12 +4120,12 @@ var require_previous_map = __commonJS({
         this.loadAnnotation(css);
         this.inline = this.startWith(this.annotation, "data:");
         let prev = opts.map ? opts.map.prev : void 0;
-        let text = this.loadMap(opts.from, prev);
+        let text2 = this.loadMap(opts.from, prev);
         if (!this.mapFile && opts.from) {
           this.mapFile = opts.from;
         }
-        if (this.mapFile) this.root = dirname5(this.mapFile);
-        if (text) this.text = text;
+        if (this.mapFile) this.root = dirname6(this.mapFile);
+        if (text2) this.text = text2;
       }
       consumer() {
         if (!this.consumerCache) {
@@ -4133,20 +4133,20 @@ var require_previous_map = __commonJS({
         }
         return this.consumerCache;
       }
-      decodeInline(text) {
+      decodeInline(text2) {
         let baseCharsetUri = /^data:application\/json;charset=utf-?8;base64,/;
         let baseUri = /^data:application\/json;base64,/;
         let charsetUri = /^data:application\/json;charset=utf-?8,/;
         let uri = /^data:application\/json,/;
-        let uriMatch = text.match(charsetUri) || text.match(uri);
+        let uriMatch = text2.match(charsetUri) || text2.match(uri);
         if (uriMatch) {
-          return decodeURIComponent(text.substr(uriMatch[0].length));
+          return decodeURIComponent(text2.substr(uriMatch[0].length));
         }
-        let baseUriMatch = text.match(baseCharsetUri) || text.match(baseUri);
+        let baseUriMatch = text2.match(baseCharsetUri) || text2.match(baseUri);
         if (baseUriMatch) {
-          return fromBase64(text.substr(baseUriMatch[0].length));
+          return fromBase64(text2.substr(baseUriMatch[0].length));
         }
-        let encoding = text.slice("data:application/json;".length);
+        let encoding = text2.slice("data:application/json;".length);
         encoding = encoding.slice(0, encoding.indexOf(","));
         throw new Error("Unsupported source map encoding " + encoding);
       }
@@ -4170,12 +4170,12 @@ var require_previous_map = __commonJS({
         if (!trusted && !this.unsafeMap) {
           if (!/\.map$/i.test(path)) return void 0;
           if (!cssFile) return void 0;
-          let rel = relative5(realPath(dirname5(cssFile)), realPath(path));
+          let rel = relative5(realPath(dirname6(cssFile)), realPath(path));
           if (rel === ".." || rel.startsWith(".." + sep6) || isAbsolute2(rel)) {
             return void 0;
           }
         }
-        this.root = dirname5(path);
+        this.root = dirname6(path);
         if (existsSync4(path)) {
           this.mapFile = path;
           return readFileSync6(path, "utf-8").toString().trim();
@@ -4212,16 +4212,16 @@ var require_previous_map = __commonJS({
           return this.decodeInline(this.annotation);
         } else if (this.annotation) {
           let map = this.annotation;
-          if (file) map = join5(dirname5(file), map);
-          let unknown = this.loadFile(map, file, false);
-          if (unknown) {
+          if (file) map = join5(dirname6(file), map);
+          let unknown2 = this.loadFile(map, file, false);
+          if (unknown2) {
             try {
-              this.json = JSON.parse(unknown.replace(/^\)]}'[^\n]*\n/, ""));
+              this.json = JSON.parse(unknown2.replace(/^\)]}'[^\n]*\n/, ""));
             } catch {
               return void 0;
             }
           }
-          return unknown;
+          return unknown2;
         }
       }
       startWith(string, start) {
@@ -4242,7 +4242,7 @@ var require_input = __commonJS({
   "node_modules/postcss/lib/input.js"(exports2, module2) {
     "use strict";
     var { nanoid } = require_non_secure();
-    var { isAbsolute: isAbsolute2, resolve: resolve7 } = require("path");
+    var { isAbsolute: isAbsolute2, resolve: resolve8 } = require("path");
     var { SourceMapConsumer, SourceMapGenerator } = require_source_map();
     var { fileURLToPath, pathToFileURL } = require("url");
     var CssSyntaxError2 = require_css_syntax_error();
@@ -4250,7 +4250,7 @@ var require_input = __commonJS({
     var terminalHighlight = require_terminal_highlight();
     var lineToIndexCache = /* @__PURE__ */ Symbol("lineToIndexCache");
     var sourceMapAvailable = Boolean(SourceMapConsumer && SourceMapGenerator);
-    var pathAvailable = Boolean(resolve7 && isAbsolute2);
+    var pathAvailable = Boolean(resolve8 && isAbsolute2);
     function getLineToIndex(input2) {
       if (input2[lineToIndexCache]) return input2[lineToIndexCache];
       let lines = input2.css.split("\n");
@@ -4284,7 +4284,7 @@ var require_input = __commonJS({
           if (!pathAvailable || /^\w+:\/\//.test(opts.from) || isAbsolute2(opts.from)) {
             this.file = opts.from;
           } else {
-            this.file = resolve7(opts.from);
+            this.file = resolve8(opts.from);
           }
         }
         if (pathAvailable && sourceMapAvailable) {
@@ -4405,7 +4405,7 @@ var require_input = __commonJS({
         if (/^\w+:\/\//.test(file)) {
           return file;
         }
-        return resolve7(this.map.consumer().sourceRoot || this.map.root || ".", file);
+        return resolve8(this.map.consumer().sourceRoot || this.map.root || ".", file);
       }
       origin(line, column, endLine, endColumn) {
         if (!this.map) return false;
@@ -4426,7 +4426,7 @@ var require_input = __commonJS({
         } else {
           fromUrl = new URL(
             from.source,
-            pathToFileURL(this.map.mapFile || resolve7(".") + "/")
+            pathToFileURL(this.map.mapFile || resolve8(".") + "/")
           );
         }
         let result = {
@@ -4553,7 +4553,7 @@ var require_list = __commonJS({
         let func = 0;
         let inQuote = false;
         let prevQuote = "";
-        let escape = false;
+        let escape2 = false;
         let inComment = false;
         for (let i = 0; i < string.length; i++) {
           let letter = string[i];
@@ -4566,10 +4566,10 @@ var require_list = __commonJS({
             }
             continue;
           }
-          if (escape) {
-            escape = false;
+          if (escape2) {
+            escape2 = false;
           } else if (letter === "\\") {
-            escape = true;
+            escape2 = true;
           } else if (inQuote) {
             if (letter === prevQuote) {
               inQuote = false;
@@ -4733,12 +4733,12 @@ var require_fromJSON = __commonJS({
 var require_map_generator = __commonJS({
   "node_modules/postcss/lib/map-generator.js"(exports2, module2) {
     "use strict";
-    var { dirname: dirname5, relative: relative5, resolve: resolve7, sep: sep6 } = require("path");
+    var { dirname: dirname6, relative: relative5, resolve: resolve8, sep: sep6 } = require("path");
     var { SourceMapConsumer, SourceMapGenerator } = require_source_map();
     var { pathToFileURL } = require("url");
     var Input2 = require_input();
     var sourceMapAvailable = Boolean(SourceMapConsumer && SourceMapGenerator);
-    var pathAvailable = Boolean(dirname5 && resolve7 && relative5 && sep6);
+    var pathAvailable = Boolean(dirname6 && resolve8 && relative5 && sep6);
     var MapGenerator = class {
       constructor(stringify2, root2, opts, cssString) {
         this.stringify = stringify2;
@@ -4770,7 +4770,7 @@ var require_map_generator = __commonJS({
       applyPrevMaps() {
         for (let prev of this.previous()) {
           let from = this.toUrl(this.path(prev.file));
-          let root2 = prev.root || dirname5(prev.file);
+          let root2 = prev.root || dirname6(prev.file);
           let map;
           if (this.mapOpts.sourcesContent === false) {
             map = new SourceMapConsumer(prev.text);
@@ -4972,9 +4972,9 @@ var require_map_generator = __commonJS({
         if (/^\w+:\/\//.test(file)) return file;
         let cached = this.memoizedPaths.get(file);
         if (cached) return cached;
-        let from = this.opts.to ? dirname5(this.opts.to) : ".";
+        let from = this.opts.to ? dirname6(this.opts.to) : ".";
         if (typeof this.mapOpts.annotation === "string") {
-          from = dirname5(resolve7(from, this.mapOpts.annotation));
+          from = dirname6(resolve8(from, this.mapOpts.annotation));
         }
         let path = relative5(from, file);
         this.memoizedPaths.set(file, path);
@@ -5222,13 +5222,13 @@ var require_parser = __commonJS({
         this.init(node, token[2]);
         node.source.end = this.getPosition(token[3] || token[2]);
         node.source.end.offset++;
-        let text = token[1].slice(2, -2);
-        if (!text.trim()) {
+        let text2 = token[1].slice(2, -2);
+        if (!text2.trim()) {
           node.text = "";
-          node.raws.left = text;
+          node.raws.left = text2;
           node.raws.right = "";
         } else {
-          let match = text.match(/^(\s*)([^]*\S)(\s*)$/);
+          let match = text2.match(/^(\s*)([^]*\S)(\s*)$/);
           node.text = match[2];
           node.raws.left = match[1];
           node.raws.right = match[3];
@@ -5615,7 +5615,7 @@ var require_parse = __commonJS({
     var Container2 = require_container();
     var Input2 = require_input();
     var Parser = require_parser();
-    function parse3(css, opts) {
+    function parse4(css, opts) {
       let input2 = new Input2(css, opts);
       let parser = new Parser(input2);
       try {
@@ -5636,9 +5636,9 @@ var require_parse = __commonJS({
       }
       return parser.root;
     }
-    module2.exports = parse3;
-    parse3.default = parse3;
-    Container2.registerParse(parse3);
+    module2.exports = parse4;
+    parse4.default = parse4;
+    Container2.registerParse(parse4);
   }
 });
 
@@ -5649,9 +5649,9 @@ var require_warning = __commonJS({
     var Container2 = require_container();
     var { my } = require_symbols();
     var Warning2 = class {
-      constructor(text, opts = {}) {
+      constructor(text2, opts = {}) {
         this.type = "warning";
-        this.text = text;
+        this.text = text2;
         if (opts.node && opts.node.source) {
           if (!opts.node[my]) {
             Container2.rebuild(opts.node);
@@ -5704,13 +5704,13 @@ var require_result = __commonJS({
       toString() {
         return this.css;
       }
-      warn(text, opts = {}) {
+      warn(text2, opts = {}) {
         if (!opts.plugin) {
           if (this.lastPlugin && this.lastPlugin.postcssPlugin) {
             opts.plugin = this.lastPlugin.postcssPlugin;
           }
         }
-        let warning = new Warning2(text, opts);
+        let warning = new Warning2(text2, opts);
         this.messages.push(warning);
         return warning;
       }
@@ -5745,7 +5745,7 @@ var require_lazy_result = __commonJS({
     var Container2 = require_container();
     var Document2 = require_document();
     var MapGenerator = require_map_generator();
-    var parse3 = require_parse();
+    var parse4 = require_parse();
     var Result2 = require_result();
     var Root2 = require_root();
     var stringify2 = require_stringify();
@@ -5879,7 +5879,7 @@ var require_lazy_result = __commonJS({
             opts.map.prev = css.map;
           }
         } else {
-          let parser = parse3;
+          let parser = parse4;
           if (opts.syntax) parser = opts.syntax.parse;
           if (opts.parser) parser = opts.parser;
           if (parser.parse) parser = parser.parse;
@@ -6270,7 +6270,7 @@ var require_no_work_result = __commonJS({
   "node_modules/postcss/lib/no-work-result.js"(exports2, module2) {
     "use strict";
     var MapGenerator = require_map_generator();
-    var parse3 = require_parse();
+    var parse4 = require_parse();
     var Result2 = require_result();
     var stringify2 = require_stringify();
     var warnOnce = require_warn_once();
@@ -6298,7 +6298,7 @@ var require_no_work_result = __commonJS({
           return this._root;
         }
         let root2;
-        let parser = parse3;
+        let parser = parse4;
         try {
           root2 = parser(this._css, this._opts);
         } catch (error) {
@@ -6453,7 +6453,7 @@ var require_postcss = __commonJS({
     var LazyResult = require_lazy_result();
     var list2 = require_list();
     var Node2 = require_node();
-    var parse3 = require_parse();
+    var parse4 = require_parse();
     var Processor2 = require_processor();
     var Result2 = require_result();
     var Root2 = require_root();
@@ -6498,7 +6498,7 @@ var require_postcss = __commonJS({
       return creator;
     };
     postcss2.stringify = stringify2;
-    postcss2.parse = parse3;
+    postcss2.parse = parse4;
     postcss2.fromJSON = fromJSON2;
     postcss2.list = list2;
     postcss2.comment = (defaults) => new Comment2(defaults);
@@ -6545,7 +6545,7 @@ var require_parse2 = __commonJS({
     module2.exports = function(input2) {
       var tokens = [];
       var value = input2;
-      var next, quote, prev, token, escape, escapePos, whitespacePos, parenthesesOpenPos;
+      var next, quote, prev, token, escape2, escapePos, whitespacePos, parenthesesOpenPos;
       var pos = 0;
       var code = value.charCodeAt(pos);
       var max = value.length;
@@ -6589,20 +6589,20 @@ var require_parse2 = __commonJS({
             quote
           };
           do {
-            escape = false;
+            escape2 = false;
             next = value.indexOf(quote, next + 1);
             if (~next) {
               escapePos = next;
               while (value.charCodeAt(escapePos - 1) === backslash) {
                 escapePos -= 1;
-                escape = !escape;
+                escape2 = !escape2;
               }
             } else {
               value += quote;
               next = value.length - 1;
               token.unclosed = true;
             }
-          } while (escape);
+          } while (escape2);
           token.value = value.slice(pos + 1, next);
           token.sourceEndIndex = token.unclosed ? next : next + 1;
           tokens.push(token);
@@ -6664,20 +6664,20 @@ var require_parse2 = __commonJS({
           if (name === "url" && code !== singleQuote && code !== doubleQuote) {
             next -= 1;
             do {
-              escape = false;
+              escape2 = false;
               next = value.indexOf(")", next + 1);
               if (~next) {
                 escapePos = next;
                 while (value.charCodeAt(escapePos - 1) === backslash) {
                   escapePos -= 1;
-                  escape = !escape;
+                  escape2 = !escape2;
                 }
               } else {
                 value += ")";
                 next = value.length - 1;
                 token.unclosed = true;
               }
-            } while (escape);
+            } while (escape2);
             whitespacePos = next;
             do {
               whitespacePos -= 1;
@@ -6930,12 +6930,12 @@ var require_unit = __commonJS({
 // node_modules/postcss-value-parser/lib/index.js
 var require_lib = __commonJS({
   "node_modules/postcss-value-parser/lib/index.js"(exports2, module2) {
-    var parse3 = require_parse2();
+    var parse4 = require_parse2();
     var walk = require_walk();
     var stringify2 = require_stringify2();
     function ValueParser(value) {
       if (this instanceof ValueParser) {
-        this.nodes = parse3(value);
+        this.nodes = parse4(value);
         return this;
       }
       return new ValueParser(value);
@@ -6957,7 +6957,7 @@ var require_lib = __commonJS({
 // packages/action/src/run.ts
 var import_node_fs6 = require("node:fs");
 var import_node_crypto2 = require("node:crypto");
-var import_node_path11 = require("node:path");
+var import_node_path12 = require("node:path");
 
 // packages/core/dist/diff.js
 var import_node_child_process = require("node:child_process");
@@ -7024,22 +7024,22 @@ var Diff = class {
     const closeHunk = () => {
       if (!hunk)
         return;
-      removedLines.push(...hunk.removed.map((text) => ({ file: oldFile, text })));
+      removedLines.push(...hunk.removed.map((text2) => ({ file: oldFile, text: text2 })));
       if (file) {
         const changes = this.changes(file);
         const same = count(hunk.removed.map(plain));
         let changed = 0;
-        hunk.added.forEach((text, index) => {
+        hunk.added.forEach((text2, index) => {
           const line = hunk.start + index;
-          if (take(same, plain(text)) || isBrackets(text))
+          if (take(same, plain(text2)) || isBrackets(text2))
             return;
           changed++;
           changes.added.add(line);
-          addedLines.push(text);
+          addedLines.push(text2);
         });
-        const lost = [...same].some(([text, left]) => left > 0 && !isBrackets(text));
+        const lost = [...same].some(([text2, left]) => left > 0 && !isBrackets(text2));
         if (lost && changed === 0) {
-          const content = hunk.removed.findIndex((text) => !isBrackets(text));
+          const content = hunk.removed.findIndex((text2) => !isBrackets(text2));
           changes.removedAfter.add(hunk.start + content);
         }
       }
@@ -7068,10 +7068,10 @@ var Diff = class {
     }
     closeHunk();
     const added = count(addedLines.map(plain));
-    for (const { file: from, text } of removedLines) {
-      if (take(added, plain(text)))
+    for (const { file: from, text: text2 } of removedLines) {
+      if (take(added, plain(text2)))
         continue;
-      for (const [, name] of text.matchAll(CUSTOM_PROPERTY))
+      for (const [, name] of text2.matchAll(CUSTOM_PROPERTY))
         this.gone.push({ name, file: from });
     }
   }
@@ -7081,8 +7081,8 @@ var Diff = class {
     return new Set(this.gone.filter(({ file }) => places.some((place) => isIn(file, place))).map(({ name }) => name));
   }
   /** Notes what a file said before. */
-  addBefore(path, text) {
-    this.before.set((0, import_node_path2.join)(this.root, path), text);
+  addBefore(path, text2) {
+    this.before.set((0, import_node_path2.join)(this.root, path), text2);
   }
   /** The files as they were. */
   view() {
@@ -7278,11 +7278,11 @@ function onlyChanged(report, diff, after, before) {
 }
 
 // packages/core/dist/check.js
-var import_node_path10 = require("node:path");
+var import_node_path11 = require("node:path");
 var import_node_fs5 = require("node:fs");
 
 // packages/core/dist/css-vars.js
-var import_node_path4 = require("node:path");
+var import_node_path5 = require("node:path");
 
 // node_modules/postcss/lib/postcss.mjs
 var import_postcss = __toESM(require_postcss(), 1);
@@ -7342,18 +7342,18 @@ function expand(paths) {
   });
   return [...new Set(files)];
 }
-var blank = (text) => text.replace(/[^\n]/g, " ");
-function closing(text, open) {
+var blank = (text2) => text2.replace(/[^\n]/g, " ");
+function closing(text2, open) {
   const pairs = { "{": "}", "(": ")", "[": "]" };
   const stack = [];
-  for (let index = open; index < text.length; index++) {
-    const char = text[index];
+  for (let index = open; index < text2.length; index++) {
+    const char = text2[index];
     if (char === '"' || char === "'" || char === "`") {
-      for (index++; index < text.length && text[index] !== char; index++) {
-        if (text[index] === "\\")
+      for (index++; index < text2.length && text2[index] !== char; index++) {
+        if (text2[index] === "\\")
           index++;
-        else if (char === "`" && text.startsWith("${", index))
-          index = closing(text, index + 1) - 1;
+        else if (char === "`" && text2.startsWith("${", index))
+          index = closing(text2, index + 1) - 1;
       }
     } else if (pairs[char])
       stack.push(pairs[char]);
@@ -7363,23 +7363,23 @@ function closing(text, open) {
         return index + 1;
     }
   }
-  return text.length;
+  return text2.length;
 }
-var withoutComments = (text) => text.replace(/(?<=^|\s)\/\*[\s\S]*?\*\//g, blank).replace(/(?<=^|\s)\/\/.*$/gm, blank);
-function cssTemplates(text) {
+var withoutComments = (text2) => text2.replace(/(?<=^|\s)\/\*[\s\S]*?\*\//g, blank).replace(/(?<=^|\s)\/\/.*$/gm, blank);
+function cssTemplates(text2) {
   const found = [];
-  for (const match of text.matchAll(/\bcss`/g)) {
+  for (const match of text2.matchAll(/\bcss`/g)) {
     const start = match.index + match[0].length;
     let css = "";
     let index = start;
-    while (index < text.length && text[index] !== "`") {
-      if (text.startsWith("${", index)) {
-        const end = closing(text, index + 1);
-        css += `/*${blank(text.slice(index + 2, end - 2))}*/`.slice(0, end - index);
+    while (index < text2.length && text2[index] !== "`") {
+      if (text2.startsWith("${", index)) {
+        const end = closing(text2, index + 1);
+        css += `/*${blank(text2.slice(index + 2, end - 2))}*/`.slice(0, end - index);
         index = end;
       } else {
-        const length = text[index] === "\\" ? 2 : 1;
-        css += text.slice(index, index + length);
+        const length = text2[index] === "\\" ? 2 : 1;
+        css += text2.slice(index, index + length);
         index += length;
       }
     }
@@ -7393,8 +7393,8 @@ function disabledLines(css) {
   const lines = css.split("\n");
   const off = /* @__PURE__ */ new Set();
   let on = true;
-  lines.forEach((text, at2) => {
-    const [, kind] = text.match(/stylelint-(disable-next-line|disable-line|disable|enable)\b/) ?? [];
+  lines.forEach((text2, at2) => {
+    const [, kind] = text2.match(/stylelint-(disable-next-line|disable-line|disable|enable)\b/) ?? [];
     if (kind === "disable-next-line") {
       let next = at2;
       while (next < lines.length - 1 && !lines[next].includes("*/"))
@@ -7411,24 +7411,24 @@ function disabledLines(css) {
   });
   return (line) => off.has(line);
 }
-function cssIn(file, text) {
+function cssIn(file, text2) {
   const extension = (0, import_node_path3.extname)(file);
-  const parts = SCRIPT.has(extension) ? cssTemplates(withoutComments(text)).map(({ css, offset }) => ({ css, offset })) : [...text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((block) => ({
+  const parts = SCRIPT.has(extension) ? cssTemplates(withoutComments(text2)).map(({ css, offset }) => ({ css, offset })) : [...text2.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((block) => ({
     css: block[1],
     offset: block.index + block[0].indexOf(">") + 1
   }));
   let out = "";
   for (const { css, offset } of parts)
-    out += blank(text.slice(out.length, offset)) + css;
+    out += blank(text2.slice(out.length, offset)) + css;
   return out;
 }
 var kebab = (name) => name.startsWith("--") ? name : name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 var UNITLESS = /^(?:opacity|z-index|font-weight|line-height|flex|flex-grow|flex-shrink|order|zoom)$/;
-function jsxStyles(text) {
+function jsxStyles(text2) {
   const found = [];
-  for (const match of text.matchAll(/\bstyle=\{\s*\{/g)) {
+  for (const match of text2.matchAll(/\bstyle=\{\s*\{/g)) {
     const open = match.index + match[0].length - 1;
-    const body = text.slice(open + 1, closing(text, open) - 1);
+    const body = text2.slice(open + 1, closing(text2, open) - 1);
     const pair = /(?:^|[,{\n])\s*(?:(['"])([\w-]+)\1|(\w+))\s*:\s*(?:(['"])([^'"\n]*)\4|(-?[\d.]+))\s*(?=,|$|\n)/g;
     for (const entry of body.matchAll(pair)) {
       const property = kebab(entry[2] ?? entry[3]);
@@ -7444,8 +7444,8 @@ function jsxStyles(text) {
   }
   return found;
 }
-function readText(file, text, styles) {
-  const lineAt = (offset) => text.slice(0, offset).split("\n").length;
+function readText(file, text2, styles) {
+  const lineAt = (offset) => text2.slice(0, offset).split("\n").length;
   const known = /* @__PURE__ */ new Map();
   const setIn = (rule2) => {
     if (!known.has(rule2)) {
@@ -7524,20 +7524,20 @@ function readText(file, text, styles) {
   };
   const extension = (0, import_node_path3.extname)(file);
   if (NAMES_ONLY.has(extension)) {
-    for (const [, name] of text.matchAll(/(?<![\w-])(--[\w-]+)\s*:/g))
+    for (const [, name] of text2.matchAll(/(?<![\w-])(--[\w-]+)\s*:/g))
       styles.declared.add(name);
     return;
   }
   if (extension !== ".css")
     styles.scripts = true;
-  for (const match of text.matchAll(/var\(\s*(--[\w-]+)\s*,/g))
+  for (const match of text2.matchAll(/var\(\s*(--[\w-]+)\s*,/g))
     styles.optional.add(match[1]);
   if (extension === ".css") {
-    readCss(text, 0);
+    readCss(text2, 0);
   } else if (SCRIPT.has(extension)) {
-    for (const match of text.matchAll(/@cssprop(?:erty)?\s+(?:\{[^}]*\}\s*)?\[?(--[\w-]+)/g))
+    for (const match of text2.matchAll(/@cssprop(?:erty)?\s+(?:\{[^}]*\}\s*)?\[?(--[\w-]+)/g))
       styles.declared.add(match[1]);
-    const code = withoutComments(text);
+    const code = withoutComments(text2);
     for (const match of code.matchAll(/(['"`])(--[\w-]+)\1/g))
       styles.declared.add(match[2]);
     for (const match of code.matchAll(/var\((--[\w-]*-)\$\{/g))
@@ -7555,7 +7555,7 @@ function readText(file, text, styles) {
       styles.declarations.push({ property, value, file, line, endLine: line, context: [], selectors: [], within: [], onlyCustom: false, sets: [], siblings: [], disabled: false });
     }
   } else {
-    const markup = text.replace(/<!--[\s\S]*?-->/g, blank);
+    const markup = text2.replace(/<!--[\s\S]*?-->/g, blank);
     for (const block of markup.matchAll(/<style\b([^>]*)>([\s\S]*?)<\/style>/gi)) {
       const offset = block.index + block[0].indexOf(">") + 1;
       if (/\blang=["'](?!css|postcss)/.test(block[1])) {
@@ -7596,6 +7596,1774 @@ function readStyles(paths) {
   return styles;
 }
 
+// packages/core/dist/mantine.js
+var import_node_path4 = require("node:path");
+
+// node_modules/jsonc-parser/lib/esm/impl/scanner.js
+function createScanner(text2, ignoreTrivia = false) {
+  const len = text2.length;
+  let pos = 0, value = "", tokenOffset = 0, token = 16, lineNumber = 0, lineStartOffset = 0, tokenLineStartOffset = 0, prevTokenLineStartOffset = 0, scanError = 0;
+  function scanHexDigits(count2, exact) {
+    let digits = 0;
+    let value2 = 0;
+    while (digits < count2 || !exact) {
+      let ch = text2.charCodeAt(pos);
+      if (ch >= 48 && ch <= 57) {
+        value2 = value2 * 16 + ch - 48;
+      } else if (ch >= 65 && ch <= 70) {
+        value2 = value2 * 16 + ch - 65 + 10;
+      } else if (ch >= 97 && ch <= 102) {
+        value2 = value2 * 16 + ch - 97 + 10;
+      } else {
+        break;
+      }
+      pos++;
+      digits++;
+    }
+    if (digits < count2) {
+      value2 = -1;
+    }
+    return value2;
+  }
+  function setPosition(newPosition) {
+    pos = newPosition;
+    value = "";
+    tokenOffset = 0;
+    token = 16;
+    scanError = 0;
+  }
+  function scanNumber() {
+    let start = pos;
+    if (text2.charCodeAt(pos) === 48) {
+      pos++;
+    } else {
+      pos++;
+      while (pos < text2.length && isDigit(text2.charCodeAt(pos))) {
+        pos++;
+      }
+    }
+    if (pos < text2.length && text2.charCodeAt(pos) === 46) {
+      pos++;
+      if (pos < text2.length && isDigit(text2.charCodeAt(pos))) {
+        pos++;
+        while (pos < text2.length && isDigit(text2.charCodeAt(pos))) {
+          pos++;
+        }
+      } else {
+        scanError = 3;
+        return text2.substring(start, pos);
+      }
+    }
+    let end = pos;
+    if (pos < text2.length && (text2.charCodeAt(pos) === 69 || text2.charCodeAt(pos) === 101)) {
+      pos++;
+      if (pos < text2.length && text2.charCodeAt(pos) === 43 || text2.charCodeAt(pos) === 45) {
+        pos++;
+      }
+      if (pos < text2.length && isDigit(text2.charCodeAt(pos))) {
+        pos++;
+        while (pos < text2.length && isDigit(text2.charCodeAt(pos))) {
+          pos++;
+        }
+        end = pos;
+      } else {
+        scanError = 3;
+      }
+    }
+    return text2.substring(start, end);
+  }
+  function scanString() {
+    let result = "", start = pos;
+    while (true) {
+      if (pos >= len) {
+        result += text2.substring(start, pos);
+        scanError = 2;
+        break;
+      }
+      const ch = text2.charCodeAt(pos);
+      if (ch === 34) {
+        result += text2.substring(start, pos);
+        pos++;
+        break;
+      }
+      if (ch === 92) {
+        result += text2.substring(start, pos);
+        pos++;
+        if (pos >= len) {
+          scanError = 2;
+          break;
+        }
+        const ch2 = text2.charCodeAt(pos++);
+        switch (ch2) {
+          case 34:
+            result += '"';
+            break;
+          case 92:
+            result += "\\";
+            break;
+          case 47:
+            result += "/";
+            break;
+          case 98:
+            result += "\b";
+            break;
+          case 102:
+            result += "\f";
+            break;
+          case 110:
+            result += "\n";
+            break;
+          case 114:
+            result += "\r";
+            break;
+          case 116:
+            result += "	";
+            break;
+          case 117:
+            const ch3 = scanHexDigits(4, true);
+            if (ch3 >= 0) {
+              result += String.fromCharCode(ch3);
+            } else {
+              scanError = 4;
+            }
+            break;
+          default:
+            scanError = 5;
+        }
+        start = pos;
+        continue;
+      }
+      if (ch >= 0 && ch <= 31) {
+        if (isLineBreak(ch)) {
+          result += text2.substring(start, pos);
+          scanError = 2;
+          break;
+        } else {
+          scanError = 6;
+        }
+      }
+      pos++;
+    }
+    return result;
+  }
+  function scanNext() {
+    value = "";
+    scanError = 0;
+    tokenOffset = pos;
+    lineStartOffset = lineNumber;
+    prevTokenLineStartOffset = tokenLineStartOffset;
+    if (pos >= len) {
+      tokenOffset = len;
+      return token = 17;
+    }
+    let code = text2.charCodeAt(pos);
+    if (isWhiteSpace(code)) {
+      do {
+        pos++;
+        value += String.fromCharCode(code);
+        code = text2.charCodeAt(pos);
+      } while (isWhiteSpace(code));
+      return token = 15;
+    }
+    if (isLineBreak(code)) {
+      pos++;
+      value += String.fromCharCode(code);
+      if (code === 13 && text2.charCodeAt(pos) === 10) {
+        pos++;
+        value += "\n";
+      }
+      lineNumber++;
+      tokenLineStartOffset = pos;
+      return token = 14;
+    }
+    switch (code) {
+      // tokens: []{}:,
+      case 123:
+        pos++;
+        return token = 1;
+      case 125:
+        pos++;
+        return token = 2;
+      case 91:
+        pos++;
+        return token = 3;
+      case 93:
+        pos++;
+        return token = 4;
+      case 58:
+        pos++;
+        return token = 6;
+      case 44:
+        pos++;
+        return token = 5;
+      // strings
+      case 34:
+        pos++;
+        value = scanString();
+        return token = 10;
+      // comments
+      case 47:
+        const start = pos - 1;
+        if (text2.charCodeAt(pos + 1) === 47) {
+          pos += 2;
+          while (pos < len) {
+            if (isLineBreak(text2.charCodeAt(pos))) {
+              break;
+            }
+            pos++;
+          }
+          value = text2.substring(start, pos);
+          return token = 12;
+        }
+        if (text2.charCodeAt(pos + 1) === 42) {
+          pos += 2;
+          const safeLength = len - 1;
+          let commentClosed = false;
+          while (pos < safeLength) {
+            const ch = text2.charCodeAt(pos);
+            if (ch === 42 && text2.charCodeAt(pos + 1) === 47) {
+              pos += 2;
+              commentClosed = true;
+              break;
+            }
+            pos++;
+            if (isLineBreak(ch)) {
+              if (ch === 13 && text2.charCodeAt(pos) === 10) {
+                pos++;
+              }
+              lineNumber++;
+              tokenLineStartOffset = pos;
+            }
+          }
+          if (!commentClosed) {
+            pos++;
+            scanError = 1;
+          }
+          value = text2.substring(start, pos);
+          return token = 13;
+        }
+        value += String.fromCharCode(code);
+        pos++;
+        return token = 16;
+      // numbers
+      case 45:
+        value += String.fromCharCode(code);
+        pos++;
+        if (pos === len || !isDigit(text2.charCodeAt(pos))) {
+          return token = 16;
+        }
+      // found a minus, followed by a number so
+      // we fall through to proceed with scanning
+      // numbers
+      case 48:
+      case 49:
+      case 50:
+      case 51:
+      case 52:
+      case 53:
+      case 54:
+      case 55:
+      case 56:
+      case 57:
+        value += scanNumber();
+        return token = 11;
+      // literals and unknown symbols
+      default:
+        while (pos < len && isUnknownContentCharacter(code)) {
+          pos++;
+          code = text2.charCodeAt(pos);
+        }
+        if (tokenOffset !== pos) {
+          value = text2.substring(tokenOffset, pos);
+          switch (value) {
+            case "true":
+              return token = 8;
+            case "false":
+              return token = 9;
+            case "null":
+              return token = 7;
+          }
+          return token = 16;
+        }
+        value += String.fromCharCode(code);
+        pos++;
+        return token = 16;
+    }
+  }
+  function isUnknownContentCharacter(code) {
+    if (isWhiteSpace(code) || isLineBreak(code)) {
+      return false;
+    }
+    switch (code) {
+      case 125:
+      case 93:
+      case 123:
+      case 91:
+      case 34:
+      case 58:
+      case 44:
+      case 47:
+        return false;
+    }
+    return true;
+  }
+  function scanNextNonTrivia() {
+    let result;
+    do {
+      result = scanNext();
+    } while (result >= 12 && result <= 15);
+    return result;
+  }
+  return {
+    setPosition,
+    getPosition: () => pos,
+    scan: ignoreTrivia ? scanNextNonTrivia : scanNext,
+    getToken: () => token,
+    getTokenValue: () => value,
+    getTokenOffset: () => tokenOffset,
+    getTokenLength: () => pos - tokenOffset,
+    getTokenStartLine: () => lineStartOffset,
+    getTokenStartCharacter: () => tokenOffset - prevTokenLineStartOffset,
+    getTokenError: () => scanError
+  };
+}
+function isWhiteSpace(ch) {
+  return ch === 32 || ch === 9;
+}
+function isLineBreak(ch) {
+  return ch === 10 || ch === 13;
+}
+function isDigit(ch) {
+  return ch >= 48 && ch <= 57;
+}
+var CharacterCodes;
+(function(CharacterCodes2) {
+  CharacterCodes2[CharacterCodes2["lineFeed"] = 10] = "lineFeed";
+  CharacterCodes2[CharacterCodes2["carriageReturn"] = 13] = "carriageReturn";
+  CharacterCodes2[CharacterCodes2["space"] = 32] = "space";
+  CharacterCodes2[CharacterCodes2["_0"] = 48] = "_0";
+  CharacterCodes2[CharacterCodes2["_1"] = 49] = "_1";
+  CharacterCodes2[CharacterCodes2["_2"] = 50] = "_2";
+  CharacterCodes2[CharacterCodes2["_3"] = 51] = "_3";
+  CharacterCodes2[CharacterCodes2["_4"] = 52] = "_4";
+  CharacterCodes2[CharacterCodes2["_5"] = 53] = "_5";
+  CharacterCodes2[CharacterCodes2["_6"] = 54] = "_6";
+  CharacterCodes2[CharacterCodes2["_7"] = 55] = "_7";
+  CharacterCodes2[CharacterCodes2["_8"] = 56] = "_8";
+  CharacterCodes2[CharacterCodes2["_9"] = 57] = "_9";
+  CharacterCodes2[CharacterCodes2["a"] = 97] = "a";
+  CharacterCodes2[CharacterCodes2["b"] = 98] = "b";
+  CharacterCodes2[CharacterCodes2["c"] = 99] = "c";
+  CharacterCodes2[CharacterCodes2["d"] = 100] = "d";
+  CharacterCodes2[CharacterCodes2["e"] = 101] = "e";
+  CharacterCodes2[CharacterCodes2["f"] = 102] = "f";
+  CharacterCodes2[CharacterCodes2["g"] = 103] = "g";
+  CharacterCodes2[CharacterCodes2["h"] = 104] = "h";
+  CharacterCodes2[CharacterCodes2["i"] = 105] = "i";
+  CharacterCodes2[CharacterCodes2["j"] = 106] = "j";
+  CharacterCodes2[CharacterCodes2["k"] = 107] = "k";
+  CharacterCodes2[CharacterCodes2["l"] = 108] = "l";
+  CharacterCodes2[CharacterCodes2["m"] = 109] = "m";
+  CharacterCodes2[CharacterCodes2["n"] = 110] = "n";
+  CharacterCodes2[CharacterCodes2["o"] = 111] = "o";
+  CharacterCodes2[CharacterCodes2["p"] = 112] = "p";
+  CharacterCodes2[CharacterCodes2["q"] = 113] = "q";
+  CharacterCodes2[CharacterCodes2["r"] = 114] = "r";
+  CharacterCodes2[CharacterCodes2["s"] = 115] = "s";
+  CharacterCodes2[CharacterCodes2["t"] = 116] = "t";
+  CharacterCodes2[CharacterCodes2["u"] = 117] = "u";
+  CharacterCodes2[CharacterCodes2["v"] = 118] = "v";
+  CharacterCodes2[CharacterCodes2["w"] = 119] = "w";
+  CharacterCodes2[CharacterCodes2["x"] = 120] = "x";
+  CharacterCodes2[CharacterCodes2["y"] = 121] = "y";
+  CharacterCodes2[CharacterCodes2["z"] = 122] = "z";
+  CharacterCodes2[CharacterCodes2["A"] = 65] = "A";
+  CharacterCodes2[CharacterCodes2["B"] = 66] = "B";
+  CharacterCodes2[CharacterCodes2["C"] = 67] = "C";
+  CharacterCodes2[CharacterCodes2["D"] = 68] = "D";
+  CharacterCodes2[CharacterCodes2["E"] = 69] = "E";
+  CharacterCodes2[CharacterCodes2["F"] = 70] = "F";
+  CharacterCodes2[CharacterCodes2["G"] = 71] = "G";
+  CharacterCodes2[CharacterCodes2["H"] = 72] = "H";
+  CharacterCodes2[CharacterCodes2["I"] = 73] = "I";
+  CharacterCodes2[CharacterCodes2["J"] = 74] = "J";
+  CharacterCodes2[CharacterCodes2["K"] = 75] = "K";
+  CharacterCodes2[CharacterCodes2["L"] = 76] = "L";
+  CharacterCodes2[CharacterCodes2["M"] = 77] = "M";
+  CharacterCodes2[CharacterCodes2["N"] = 78] = "N";
+  CharacterCodes2[CharacterCodes2["O"] = 79] = "O";
+  CharacterCodes2[CharacterCodes2["P"] = 80] = "P";
+  CharacterCodes2[CharacterCodes2["Q"] = 81] = "Q";
+  CharacterCodes2[CharacterCodes2["R"] = 82] = "R";
+  CharacterCodes2[CharacterCodes2["S"] = 83] = "S";
+  CharacterCodes2[CharacterCodes2["T"] = 84] = "T";
+  CharacterCodes2[CharacterCodes2["U"] = 85] = "U";
+  CharacterCodes2[CharacterCodes2["V"] = 86] = "V";
+  CharacterCodes2[CharacterCodes2["W"] = 87] = "W";
+  CharacterCodes2[CharacterCodes2["X"] = 88] = "X";
+  CharacterCodes2[CharacterCodes2["Y"] = 89] = "Y";
+  CharacterCodes2[CharacterCodes2["Z"] = 90] = "Z";
+  CharacterCodes2[CharacterCodes2["asterisk"] = 42] = "asterisk";
+  CharacterCodes2[CharacterCodes2["backslash"] = 92] = "backslash";
+  CharacterCodes2[CharacterCodes2["closeBrace"] = 125] = "closeBrace";
+  CharacterCodes2[CharacterCodes2["closeBracket"] = 93] = "closeBracket";
+  CharacterCodes2[CharacterCodes2["colon"] = 58] = "colon";
+  CharacterCodes2[CharacterCodes2["comma"] = 44] = "comma";
+  CharacterCodes2[CharacterCodes2["dot"] = 46] = "dot";
+  CharacterCodes2[CharacterCodes2["doubleQuote"] = 34] = "doubleQuote";
+  CharacterCodes2[CharacterCodes2["minus"] = 45] = "minus";
+  CharacterCodes2[CharacterCodes2["openBrace"] = 123] = "openBrace";
+  CharacterCodes2[CharacterCodes2["openBracket"] = 91] = "openBracket";
+  CharacterCodes2[CharacterCodes2["plus"] = 43] = "plus";
+  CharacterCodes2[CharacterCodes2["slash"] = 47] = "slash";
+  CharacterCodes2[CharacterCodes2["formFeed"] = 12] = "formFeed";
+  CharacterCodes2[CharacterCodes2["tab"] = 9] = "tab";
+})(CharacterCodes || (CharacterCodes = {}));
+
+// node_modules/jsonc-parser/lib/esm/impl/string-intern.js
+var cachedSpaces = new Array(20).fill(0).map((_, index) => {
+  return " ".repeat(index);
+});
+var maxCachedValues = 200;
+var cachedBreakLinesWithSpaces = {
+  " ": {
+    "\n": new Array(maxCachedValues).fill(0).map((_, index) => {
+      return "\n" + " ".repeat(index);
+    }),
+    "\r": new Array(maxCachedValues).fill(0).map((_, index) => {
+      return "\r" + " ".repeat(index);
+    }),
+    "\r\n": new Array(maxCachedValues).fill(0).map((_, index) => {
+      return "\r\n" + " ".repeat(index);
+    })
+  },
+  "	": {
+    "\n": new Array(maxCachedValues).fill(0).map((_, index) => {
+      return "\n" + "	".repeat(index);
+    }),
+    "\r": new Array(maxCachedValues).fill(0).map((_, index) => {
+      return "\r" + "	".repeat(index);
+    }),
+    "\r\n": new Array(maxCachedValues).fill(0).map((_, index) => {
+      return "\r\n" + "	".repeat(index);
+    })
+  }
+};
+
+// node_modules/jsonc-parser/lib/esm/impl/parser.js
+var ParseOptions;
+(function(ParseOptions2) {
+  ParseOptions2.DEFAULT = {
+    allowTrailingComma: false
+  };
+})(ParseOptions || (ParseOptions = {}));
+function parse2(text2, errors = [], options = ParseOptions.DEFAULT) {
+  let currentProperty = null;
+  let currentParent = [];
+  const previousParents = [];
+  function onValue(value) {
+    if (Array.isArray(currentParent)) {
+      currentParent.push(value);
+    } else if (currentProperty !== null) {
+      currentParent[currentProperty] = value;
+    }
+  }
+  const visitor = {
+    onObjectBegin: () => {
+      const object = {};
+      onValue(object);
+      previousParents.push(currentParent);
+      currentParent = object;
+      currentProperty = null;
+    },
+    onObjectProperty: (name) => {
+      currentProperty = name;
+    },
+    onObjectEnd: () => {
+      currentParent = previousParents.pop();
+    },
+    onArrayBegin: () => {
+      const array = [];
+      onValue(array);
+      previousParents.push(currentParent);
+      currentParent = array;
+      currentProperty = null;
+    },
+    onArrayEnd: () => {
+      currentParent = previousParents.pop();
+    },
+    onLiteralValue: onValue,
+    onError: (error, offset, length) => {
+      errors.push({ error, offset, length });
+    }
+  };
+  visit(text2, visitor, options);
+  return currentParent[0];
+}
+function parseTree(text2, errors = [], options = ParseOptions.DEFAULT) {
+  let currentParent = { type: "array", offset: -1, length: -1, children: [], parent: void 0 };
+  function ensurePropertyComplete(endOffset) {
+    if (currentParent.type === "property") {
+      currentParent.length = endOffset - currentParent.offset;
+      currentParent = currentParent.parent;
+    }
+  }
+  function onValue(valueNode) {
+    currentParent.children.push(valueNode);
+    return valueNode;
+  }
+  const visitor = {
+    onObjectBegin: (offset) => {
+      currentParent = onValue({ type: "object", offset, length: -1, parent: currentParent, children: [] });
+    },
+    onObjectProperty: (name, offset, length) => {
+      currentParent = onValue({ type: "property", offset, length: -1, parent: currentParent, children: [] });
+      currentParent.children.push({ type: "string", value: name, offset, length, parent: currentParent });
+    },
+    onObjectEnd: (offset, length) => {
+      ensurePropertyComplete(offset + length);
+      currentParent.length = offset + length - currentParent.offset;
+      currentParent = currentParent.parent;
+      ensurePropertyComplete(offset + length);
+    },
+    onArrayBegin: (offset, length) => {
+      currentParent = onValue({ type: "array", offset, length: -1, parent: currentParent, children: [] });
+    },
+    onArrayEnd: (offset, length) => {
+      currentParent.length = offset + length - currentParent.offset;
+      currentParent = currentParent.parent;
+      ensurePropertyComplete(offset + length);
+    },
+    onLiteralValue: (value, offset, length) => {
+      onValue({ type: getNodeType(value), offset, length, parent: currentParent, value });
+      ensurePropertyComplete(offset + length);
+    },
+    onSeparator: (sep6, offset, length) => {
+      if (currentParent.type === "property") {
+        if (sep6 === ":") {
+          currentParent.colonOffset = offset;
+        } else if (sep6 === ",") {
+          ensurePropertyComplete(offset);
+        }
+      }
+    },
+    onError: (error, offset, length) => {
+      errors.push({ error, offset, length });
+    }
+  };
+  visit(text2, visitor, options);
+  const result = currentParent.children[0];
+  if (result) {
+    delete result.parent;
+  }
+  return result;
+}
+function getNodeValue(node) {
+  switch (node.type) {
+    case "array":
+      return node.children.map(getNodeValue);
+    case "object":
+      const obj = /* @__PURE__ */ Object.create(null);
+      for (let prop of node.children) {
+        const valueNode = prop.children[1];
+        if (valueNode) {
+          obj[prop.children[0].value] = getNodeValue(valueNode);
+        }
+      }
+      return obj;
+    case "null":
+    case "string":
+    case "number":
+    case "boolean":
+      return node.value;
+    default:
+      return void 0;
+  }
+}
+function visit(text2, visitor, options = ParseOptions.DEFAULT) {
+  const _scanner = createScanner(text2, false);
+  const _jsonPath = [];
+  let suppressedCallbacks = 0;
+  function toNoArgVisit(visitFunction) {
+    return visitFunction ? () => suppressedCallbacks === 0 && visitFunction(_scanner.getTokenOffset(), _scanner.getTokenLength(), _scanner.getTokenStartLine(), _scanner.getTokenStartCharacter()) : () => true;
+  }
+  function toOneArgVisit(visitFunction) {
+    return visitFunction ? (arg) => suppressedCallbacks === 0 && visitFunction(arg, _scanner.getTokenOffset(), _scanner.getTokenLength(), _scanner.getTokenStartLine(), _scanner.getTokenStartCharacter()) : () => true;
+  }
+  function toOneArgVisitWithPath(visitFunction) {
+    return visitFunction ? (arg) => suppressedCallbacks === 0 && visitFunction(arg, _scanner.getTokenOffset(), _scanner.getTokenLength(), _scanner.getTokenStartLine(), _scanner.getTokenStartCharacter(), () => _jsonPath.slice()) : () => true;
+  }
+  function toBeginVisit(visitFunction) {
+    return visitFunction ? () => {
+      if (suppressedCallbacks > 0) {
+        suppressedCallbacks++;
+      } else {
+        let cbReturn = visitFunction(_scanner.getTokenOffset(), _scanner.getTokenLength(), _scanner.getTokenStartLine(), _scanner.getTokenStartCharacter(), () => _jsonPath.slice());
+        if (cbReturn === false) {
+          suppressedCallbacks = 1;
+        }
+      }
+    } : () => true;
+  }
+  function toEndVisit(visitFunction) {
+    return visitFunction ? () => {
+      if (suppressedCallbacks > 0) {
+        suppressedCallbacks--;
+      }
+      if (suppressedCallbacks === 0) {
+        visitFunction(_scanner.getTokenOffset(), _scanner.getTokenLength(), _scanner.getTokenStartLine(), _scanner.getTokenStartCharacter());
+      }
+    } : () => true;
+  }
+  const onObjectBegin = toBeginVisit(visitor.onObjectBegin), onObjectProperty = toOneArgVisitWithPath(visitor.onObjectProperty), onObjectEnd = toEndVisit(visitor.onObjectEnd), onArrayBegin = toBeginVisit(visitor.onArrayBegin), onArrayEnd = toEndVisit(visitor.onArrayEnd), onLiteralValue = toOneArgVisitWithPath(visitor.onLiteralValue), onSeparator = toOneArgVisit(visitor.onSeparator), onComment = toNoArgVisit(visitor.onComment), onError = toOneArgVisit(visitor.onError);
+  const disallowComments = options && options.disallowComments;
+  const allowTrailingComma = options && options.allowTrailingComma;
+  function scanNext() {
+    while (true) {
+      const token = _scanner.scan();
+      switch (_scanner.getTokenError()) {
+        case 4:
+          handleError(
+            14
+            /* ParseErrorCode.InvalidUnicode */
+          );
+          break;
+        case 5:
+          handleError(
+            15
+            /* ParseErrorCode.InvalidEscapeCharacter */
+          );
+          break;
+        case 3:
+          handleError(
+            13
+            /* ParseErrorCode.UnexpectedEndOfNumber */
+          );
+          break;
+        case 1:
+          if (!disallowComments) {
+            handleError(
+              11
+              /* ParseErrorCode.UnexpectedEndOfComment */
+            );
+          }
+          break;
+        case 2:
+          handleError(
+            12
+            /* ParseErrorCode.UnexpectedEndOfString */
+          );
+          break;
+        case 6:
+          handleError(
+            16
+            /* ParseErrorCode.InvalidCharacter */
+          );
+          break;
+      }
+      switch (token) {
+        case 12:
+        case 13:
+          if (disallowComments) {
+            handleError(
+              10
+              /* ParseErrorCode.InvalidCommentToken */
+            );
+          } else {
+            onComment();
+          }
+          break;
+        case 16:
+          handleError(
+            1
+            /* ParseErrorCode.InvalidSymbol */
+          );
+          break;
+        case 15:
+        case 14:
+          break;
+        default:
+          return token;
+      }
+    }
+  }
+  function handleError(error, skipUntilAfter = [], skipUntil = []) {
+    onError(error);
+    if (skipUntilAfter.length + skipUntil.length > 0) {
+      let token = _scanner.getToken();
+      while (token !== 17) {
+        if (skipUntilAfter.indexOf(token) !== -1) {
+          scanNext();
+          break;
+        } else if (skipUntil.indexOf(token) !== -1) {
+          break;
+        }
+        token = scanNext();
+      }
+    }
+  }
+  function parseString(isValue) {
+    const value = _scanner.getTokenValue();
+    if (isValue) {
+      onLiteralValue(value);
+    } else {
+      onObjectProperty(value);
+      _jsonPath.push(value);
+    }
+    scanNext();
+    return true;
+  }
+  function parseLiteral() {
+    switch (_scanner.getToken()) {
+      case 11:
+        const tokenValue = _scanner.getTokenValue();
+        let value = Number(tokenValue);
+        if (isNaN(value)) {
+          handleError(
+            2
+            /* ParseErrorCode.InvalidNumberFormat */
+          );
+          value = 0;
+        }
+        onLiteralValue(value);
+        break;
+      case 7:
+        onLiteralValue(null);
+        break;
+      case 8:
+        onLiteralValue(true);
+        break;
+      case 9:
+        onLiteralValue(false);
+        break;
+      default:
+        return false;
+    }
+    scanNext();
+    return true;
+  }
+  function parseProperty() {
+    if (_scanner.getToken() !== 10) {
+      handleError(3, [], [
+        2,
+        5
+        /* SyntaxKind.CommaToken */
+      ]);
+      return false;
+    }
+    parseString(false);
+    if (_scanner.getToken() === 6) {
+      onSeparator(":");
+      scanNext();
+      if (!parseValue()) {
+        handleError(4, [], [
+          2,
+          5
+          /* SyntaxKind.CommaToken */
+        ]);
+      }
+    } else {
+      handleError(5, [], [
+        2,
+        5
+        /* SyntaxKind.CommaToken */
+      ]);
+    }
+    _jsonPath.pop();
+    return true;
+  }
+  function parseObject() {
+    onObjectBegin();
+    scanNext();
+    let needsComma = false;
+    while (_scanner.getToken() !== 2 && _scanner.getToken() !== 17) {
+      if (_scanner.getToken() === 5) {
+        if (!needsComma) {
+          handleError(4, [], []);
+        }
+        onSeparator(",");
+        scanNext();
+        if (_scanner.getToken() === 2 && allowTrailingComma) {
+          break;
+        }
+      } else if (needsComma) {
+        handleError(6, [], []);
+      }
+      if (!parseProperty()) {
+        handleError(4, [], [
+          2,
+          5
+          /* SyntaxKind.CommaToken */
+        ]);
+      }
+      needsComma = true;
+    }
+    onObjectEnd();
+    if (_scanner.getToken() !== 2) {
+      handleError(7, [
+        2
+        /* SyntaxKind.CloseBraceToken */
+      ], []);
+    } else {
+      scanNext();
+    }
+    return true;
+  }
+  function parseArray() {
+    onArrayBegin();
+    scanNext();
+    let isFirstElement = true;
+    let needsComma = false;
+    while (_scanner.getToken() !== 4 && _scanner.getToken() !== 17) {
+      if (_scanner.getToken() === 5) {
+        if (!needsComma) {
+          handleError(4, [], []);
+        }
+        onSeparator(",");
+        scanNext();
+        if (_scanner.getToken() === 4 && allowTrailingComma) {
+          break;
+        }
+      } else if (needsComma) {
+        handleError(6, [], []);
+      }
+      if (isFirstElement) {
+        _jsonPath.push(0);
+        isFirstElement = false;
+      } else {
+        _jsonPath[_jsonPath.length - 1]++;
+      }
+      if (!parseValue()) {
+        handleError(4, [], [
+          4,
+          5
+          /* SyntaxKind.CommaToken */
+        ]);
+      }
+      needsComma = true;
+    }
+    onArrayEnd();
+    if (!isFirstElement) {
+      _jsonPath.pop();
+    }
+    if (_scanner.getToken() !== 4) {
+      handleError(8, [
+        4
+        /* SyntaxKind.CloseBracketToken */
+      ], []);
+    } else {
+      scanNext();
+    }
+    return true;
+  }
+  function parseValue() {
+    switch (_scanner.getToken()) {
+      case 3:
+        return parseArray();
+      case 1:
+        return parseObject();
+      case 10:
+        return parseString(true);
+      default:
+        return parseLiteral();
+    }
+  }
+  scanNext();
+  if (_scanner.getToken() === 17) {
+    if (options.allowEmptyContent) {
+      return true;
+    }
+    handleError(4, [], []);
+    return false;
+  }
+  if (!parseValue()) {
+    handleError(4, [], []);
+    return false;
+  }
+  if (_scanner.getToken() !== 17) {
+    handleError(9, [], []);
+  }
+  return true;
+}
+function getNodeType(value) {
+  switch (typeof value) {
+    case "boolean":
+      return "boolean";
+    case "number":
+      return "number";
+    case "string":
+      return "string";
+    case "object": {
+      if (!value) {
+        return "null";
+      } else if (Array.isArray(value)) {
+        return "array";
+      }
+      return "object";
+    }
+    default:
+      return "null";
+  }
+}
+
+// node_modules/jsonc-parser/lib/esm/main.js
+var ScanError;
+(function(ScanError2) {
+  ScanError2[ScanError2["None"] = 0] = "None";
+  ScanError2[ScanError2["UnexpectedEndOfComment"] = 1] = "UnexpectedEndOfComment";
+  ScanError2[ScanError2["UnexpectedEndOfString"] = 2] = "UnexpectedEndOfString";
+  ScanError2[ScanError2["UnexpectedEndOfNumber"] = 3] = "UnexpectedEndOfNumber";
+  ScanError2[ScanError2["InvalidUnicode"] = 4] = "InvalidUnicode";
+  ScanError2[ScanError2["InvalidEscapeCharacter"] = 5] = "InvalidEscapeCharacter";
+  ScanError2[ScanError2["InvalidCharacter"] = 6] = "InvalidCharacter";
+})(ScanError || (ScanError = {}));
+var SyntaxKind;
+(function(SyntaxKind2) {
+  SyntaxKind2[SyntaxKind2["OpenBraceToken"] = 1] = "OpenBraceToken";
+  SyntaxKind2[SyntaxKind2["CloseBraceToken"] = 2] = "CloseBraceToken";
+  SyntaxKind2[SyntaxKind2["OpenBracketToken"] = 3] = "OpenBracketToken";
+  SyntaxKind2[SyntaxKind2["CloseBracketToken"] = 4] = "CloseBracketToken";
+  SyntaxKind2[SyntaxKind2["CommaToken"] = 5] = "CommaToken";
+  SyntaxKind2[SyntaxKind2["ColonToken"] = 6] = "ColonToken";
+  SyntaxKind2[SyntaxKind2["NullKeyword"] = 7] = "NullKeyword";
+  SyntaxKind2[SyntaxKind2["TrueKeyword"] = 8] = "TrueKeyword";
+  SyntaxKind2[SyntaxKind2["FalseKeyword"] = 9] = "FalseKeyword";
+  SyntaxKind2[SyntaxKind2["StringLiteral"] = 10] = "StringLiteral";
+  SyntaxKind2[SyntaxKind2["NumericLiteral"] = 11] = "NumericLiteral";
+  SyntaxKind2[SyntaxKind2["LineCommentTrivia"] = 12] = "LineCommentTrivia";
+  SyntaxKind2[SyntaxKind2["BlockCommentTrivia"] = 13] = "BlockCommentTrivia";
+  SyntaxKind2[SyntaxKind2["LineBreakTrivia"] = 14] = "LineBreakTrivia";
+  SyntaxKind2[SyntaxKind2["Trivia"] = 15] = "Trivia";
+  SyntaxKind2[SyntaxKind2["Unknown"] = 16] = "Unknown";
+  SyntaxKind2[SyntaxKind2["EOF"] = 17] = "EOF";
+})(SyntaxKind || (SyntaxKind = {}));
+var parse3 = parse2;
+var parseTree2 = parseTree;
+var getNodeValue2 = getNodeValue;
+var ParseErrorCode;
+(function(ParseErrorCode2) {
+  ParseErrorCode2[ParseErrorCode2["InvalidSymbol"] = 1] = "InvalidSymbol";
+  ParseErrorCode2[ParseErrorCode2["InvalidNumberFormat"] = 2] = "InvalidNumberFormat";
+  ParseErrorCode2[ParseErrorCode2["PropertyNameExpected"] = 3] = "PropertyNameExpected";
+  ParseErrorCode2[ParseErrorCode2["ValueExpected"] = 4] = "ValueExpected";
+  ParseErrorCode2[ParseErrorCode2["ColonExpected"] = 5] = "ColonExpected";
+  ParseErrorCode2[ParseErrorCode2["CommaExpected"] = 6] = "CommaExpected";
+  ParseErrorCode2[ParseErrorCode2["CloseBraceExpected"] = 7] = "CloseBraceExpected";
+  ParseErrorCode2[ParseErrorCode2["CloseBracketExpected"] = 8] = "CloseBracketExpected";
+  ParseErrorCode2[ParseErrorCode2["EndOfFileExpected"] = 9] = "EndOfFileExpected";
+  ParseErrorCode2[ParseErrorCode2["InvalidCommentToken"] = 10] = "InvalidCommentToken";
+  ParseErrorCode2[ParseErrorCode2["UnexpectedEndOfComment"] = 11] = "UnexpectedEndOfComment";
+  ParseErrorCode2[ParseErrorCode2["UnexpectedEndOfString"] = 12] = "UnexpectedEndOfString";
+  ParseErrorCode2[ParseErrorCode2["UnexpectedEndOfNumber"] = 13] = "UnexpectedEndOfNumber";
+  ParseErrorCode2[ParseErrorCode2["InvalidUnicode"] = 14] = "InvalidUnicode";
+  ParseErrorCode2[ParseErrorCode2["InvalidEscapeCharacter"] = 15] = "InvalidEscapeCharacter";
+  ParseErrorCode2[ParseErrorCode2["InvalidCharacter"] = 16] = "InvalidCharacter";
+})(ParseErrorCode || (ParseErrorCode = {}));
+function printParseErrorCode(code) {
+  switch (code) {
+    case 1:
+      return "InvalidSymbol";
+    case 2:
+      return "InvalidNumberFormat";
+    case 3:
+      return "PropertyNameExpected";
+    case 4:
+      return "ValueExpected";
+    case 5:
+      return "ColonExpected";
+    case 6:
+      return "CommaExpected";
+    case 7:
+      return "CloseBraceExpected";
+    case 8:
+      return "CloseBracketExpected";
+    case 9:
+      return "EndOfFileExpected";
+    case 10:
+      return "InvalidCommentToken";
+    case 11:
+      return "UnexpectedEndOfComment";
+    case 12:
+      return "UnexpectedEndOfString";
+    case 13:
+      return "UnexpectedEndOfNumber";
+    case 14:
+      return "InvalidUnicode";
+    case 15:
+      return "InvalidEscapeCharacter";
+    case 16:
+      return "InvalidCharacter";
+  }
+  return "<unknown ParseErrorCode>";
+}
+
+// packages/core/dist/mantine.js
+var unknown = (at2) => ({ at: at2, kind: "unknown" });
+function withoutComments2(text2) {
+  let out = "";
+  for (let index = 0; index < text2.length; index++) {
+    const char = text2[index];
+    if (char === '"' || char === "'" || char === "`") {
+      const start = index;
+      for (index++; index < text2.length && text2[index] !== char; index++)
+        if (text2[index] === "\\")
+          index++;
+      out += text2.slice(start, index + 1);
+    } else if (text2.startsWith("//", index)) {
+      const end = text2.indexOf("\n", index);
+      const stop = end === -1 ? text2.length : end;
+      out += " ".repeat(stop - index);
+      index = stop - 1;
+    } else if (text2.startsWith("/*", index)) {
+      const end = text2.indexOf("*/", index + 2);
+      const stop = end === -1 ? text2.length : end + 2;
+      out += text2.slice(index, stop).replace(/[^\n]/g, " ");
+      index = stop - 1;
+    } else
+      out += char;
+  }
+  return out;
+}
+var SPACE = /\s/;
+var WORD = /[\w$]/;
+var skipSpace = (text2, index) => {
+  while (index < text2.length && SPACE.test(text2[index]))
+    index++;
+  return index;
+};
+function readWord(text2, index) {
+  let end = index;
+  while (end < text2.length && WORD.test(text2[end]))
+    end++;
+  return text2.slice(index, end);
+}
+function stringEnd(text2, index) {
+  const quote = text2[index];
+  for (index++; index < text2.length && text2[index] !== quote; index++) {
+    if (text2[index] === "\\")
+      index++;
+    else if (quote === "`" && text2.startsWith("${", index))
+      index = closing2(text2, index + 1) - 1;
+  }
+  return index + 1;
+}
+function closing2(text2, open) {
+  const pairs = { "{": "}", "(": ")", "[": "]" };
+  const stack = [];
+  for (let index = open; index < text2.length; index++) {
+    const char = text2[index];
+    if (char === '"' || char === "'" || char === "`")
+      index = stringEnd(text2, index) - 1;
+    else if (pairs[char])
+      stack.push(pairs[char]);
+    else if (char === stack.at(-1)) {
+      stack.pop();
+      if (stack.length === 0)
+        return index + 1;
+    }
+  }
+  return text2.length;
+}
+function expressionEnd(text2, index, type = false) {
+  let angles = 0;
+  for (; index < text2.length; index++) {
+    const char = text2[index];
+    if (char === '"' || char === "'" || char === "`")
+      index = stringEnd(text2, index) - 1;
+    else if (char === "(" || char === "[" || char === "{")
+      index = closing2(text2, index) - 1;
+    else if (text2.startsWith("=>", index))
+      index++;
+    else if (type && char === "<")
+      angles++;
+    else if (type && char === ">" && angles > 0)
+      angles--;
+    else if (angles === 0 && /[,;)\]}]/.test(char))
+      return index;
+    else if (type && angles === 0 && char === "=")
+      return index;
+  }
+  return text2.length;
+}
+function stringAt(text2, index) {
+  const end = stringEnd(text2, index);
+  const inner = text2.slice(index + 1, end - 1);
+  if (text2[index] === "`" && inner.includes("${"))
+    return { end };
+  return { value: inner.replace(/\\(.)/g, "$1"), end };
+}
+function placedAt(value, at2) {
+  switch (value.kind) {
+    case "object":
+      return { ...value, at: at2, entries: new Map([...value.entries].map(([key2, inner]) => [key2, placedAt(inner, at2)])) };
+    case "array":
+      return { ...value, at: at2, items: value.items.map((inner) => placedAt(inner, at2)) };
+    default:
+      return { ...value, at: at2 };
+  }
+}
+function merged(values, at2) {
+  const objects = values.filter((value) => value.kind === "object");
+  if (objects.length === 0)
+    return unknown(at2);
+  const entries = /* @__PURE__ */ new Map();
+  for (const object of objects) {
+    for (const [key2, value] of object.entries) {
+      const before = entries.get(key2);
+      entries.set(key2, before?.kind === "object" && value.kind === "object" ? merged([before, value], value.at) : value);
+    }
+  }
+  return { at: objects.at(-1).at, kind: "object", entries };
+}
+function converted(value, units, at2) {
+  const scaled = (amount) => units === "rem" ? amount === "0rem" ? amount : `calc(${amount} * var(--mantine-scale))` : amount;
+  const convert = (input2) => {
+    if (input2 === 0 || input2 === "0")
+      return `0${units}`;
+    if (typeof input2 === "number")
+      return scaled(`${input2 / 16}${units}`);
+    if (input2 === "" || /^(?:calc|clamp)\(|rgba\(/.test(input2))
+      return input2;
+    if (input2.includes(","))
+      return input2.split(",").map(convert).join(",");
+    if (input2.includes(" "))
+      return input2.split(" ").map(convert).join(" ");
+    if (input2.includes(units))
+      return scaled(input2);
+    const number = Number(input2.replace("px", ""));
+    return Number.isNaN(number) ? input2 : scaled(`${number / 16}${units}`);
+  };
+  if (value.kind !== "string" && value.kind !== "number")
+    return unknown(at2);
+  return { at: at2, kind: "string", value: convert(value.value) };
+}
+function called(name, args, at2) {
+  const [first] = args;
+  switch (name) {
+    case "createTheme":
+      return first ?? unknown(at2);
+    case "mergeMantineTheme":
+      return args[1] ?? unknown(at2);
+    case "mergeThemeOverrides":
+      return merged(args, at2);
+    case "rem":
+    case "em":
+      return first ? converted(first, name, at2) : unknown(at2);
+    case "colorsTuple":
+      if (first?.kind === "string")
+        return { at: at2, kind: "array", items: Array.from({ length: 10 }, () => first) };
+      return first ?? unknown(at2);
+    case "virtualColor": {
+      if (first?.kind !== "object")
+        return unknown(at2);
+      const text2 = (key2) => {
+        const inner = first.entries.get(key2);
+        return inner?.kind === "string" ? inner.value : void 0;
+      };
+      return { at: at2, kind: "virtual", name: text2("name"), light: text2("light"), dark: text2("dark") };
+    }
+    case "generateColors":
+      return { at: at2, kind: "array", items: Array.from({ length: 10 }, () => unknown(at2)) };
+    default:
+      return unknown(at2);
+  }
+}
+function member(value, key2, at2) {
+  if (value.kind === "object")
+    return value.entries.get(key2) ?? unknown(at2);
+  if (value.kind === "array" && /^\d+$/.test(key2))
+    return value.items[Number(key2)] ?? unknown(at2);
+  return unknown(at2);
+}
+var IMPORT = /\bimport\s+(?!type\b)(?:(\w+)\s*,?\s*)?(?:\{([^}]*)\})?\s*from\s*['"]([^'"]+)['"]/g;
+var ENDINGS = ["", ".ts", ".tsx", ".js", ".jsx", ".mts", ".mjs", "/index.ts", "/index.tsx", "/index.js", "/index.jsx"];
+function importOf(source, name) {
+  if (source.depth > 4)
+    return void 0;
+  for (const match of source.text.matchAll(IMPORT)) {
+    const [, fallback, named, path] = match;
+    let exported;
+    if (fallback === name)
+      exported = "default";
+    for (const part of named?.split(",") ?? []) {
+      const [from, as = from] = part.replace(/^\s*type\s+/, "").split(/\s+as\s+/).map((word) => word.trim());
+      if (as === name && from)
+        exported = from;
+    }
+    if (!exported)
+      continue;
+    const base = /^\.{1,2}\//.test(path) ? (0, import_node_path4.resolve)((0, import_node_path4.dirname)(source.file), path) : aliased(source, path);
+    if (!base)
+      continue;
+    for (const ending of ENDINGS) {
+      const file = base + ending;
+      const text2 = file === base && !/\.[cm]?[jt]sx?$/.test(file) ? void 0 : source.read(file);
+      if (text2 !== void 0)
+        return { source: { file, text: withoutComments2(text2), read: source.read, depth: source.depth + 1 }, name: exported };
+    }
+  }
+  return void 0;
+}
+function aliased(source, path) {
+  for (let dir = (0, import_node_path4.dirname)(source.file); ; dir = (0, import_node_path4.dirname)(dir)) {
+    for (const name of ["tsconfig.json", "jsconfig.json"]) {
+      const text2 = source.read((0, import_node_path4.resolve)(dir, name));
+      if (text2 === void 0)
+        continue;
+      const options = parse3(text2)?.compilerOptions;
+      const base = (0, import_node_path4.resolve)(dir, options?.baseUrl ?? ".");
+      for (const [pattern, targets] of Object.entries(options?.paths ?? {})) {
+        const [before, after = ""] = pattern.split("*");
+        const wild = pattern.includes("*");
+        if (wild ? !(path.startsWith(before) && path.endsWith(after) && path.length >= before.length + after.length) : path !== pattern)
+          continue;
+        const rest = wild ? path.slice(before.length, path.length - after.length) : "";
+        const [target] = targets;
+        if (target)
+          return (0, import_node_path4.resolve)(base, target.replace("*", rest));
+      }
+      return void 0;
+    }
+    if ((0, import_node_path4.dirname)(dir) === dir)
+      return void 0;
+  }
+}
+var Reading = class _Reading {
+  source;
+  /** Names being worked out, so a name that refers to itself isn't followed forever. */
+  resolving = /* @__PURE__ */ new Set();
+  constructor(source) {
+    this.source = source;
+  }
+  /** The value of the expression at `index`, and where it ends. */
+  expression(index, scope = /* @__PURE__ */ new Map()) {
+    const { text: text2 } = this.source;
+    let { value, end } = this.primary(skipSpace(text2, index), scope);
+    const next = skipSpace(text2, end);
+    if (text2.slice(end, next).includes("\n") && /[\w$'"`@#{}<]/.test(text2[next] ?? ""))
+      return { value, end };
+    end = next;
+    if (end < text2.length && !/[,;)\]}]/.test(text2[end])) {
+      return { value: unknown(value.at), end: expressionEnd(text2, end) };
+    }
+    return { value, end };
+  }
+  primary(index, scope) {
+    const { text: text2 } = this.source;
+    const char = text2[index];
+    if (char === void 0)
+      return { value: unknown(index), end: index };
+    if (char === "{")
+      return this.object(index, scope);
+    if (char === "[")
+      return this.array(index, scope);
+    if (char === '"' || char === "'" || char === "`") {
+      const { value: value2, end: end2 } = stringAt(text2, index);
+      return this.postfix(value2 === void 0 ? unknown(index) : { at: index, kind: "string", value: value2 }, end2, scope);
+    }
+    const number = text2.slice(index).match(/^-?(?:\d[\d_]*\.?\d*|\.\d+)(?:e[+-]?\d+)?/i);
+    if (number)
+      return this.postfix({ at: index, kind: "number", value: Number(number[0].replace(/_/g, "")) }, index + number[0].length, scope);
+    if (char === "(") {
+      const close = closing2(text2, index);
+      const after2 = skipSpace(text2, close);
+      const arrow = text2.startsWith("=>", after2) ? after2 : this.arrowAfterType(after2);
+      if (arrow !== void 0)
+        return this.arrow(text2.slice(index + 1, close - 1), arrow + 2, index);
+      const inner = this.expression(index + 1, scope);
+      return this.postfix(inner.value, close, scope);
+    }
+    const word = readWord(text2, index);
+    if (!word)
+      return { value: unknown(index), end: expressionEnd(text2, index) };
+    let end = index + word.length;
+    if (word === "async")
+      return this.primary(skipSpace(text2, end), scope);
+    if (word === "function") {
+      const open = text2.indexOf("(", end);
+      const close = closing2(text2, open);
+      return this.arrowBody(text2.slice(open + 1, close - 1), text2.indexOf("{", close), index);
+    }
+    const after = skipSpace(text2, end);
+    if (text2.startsWith("=>", after))
+      return this.arrow(word, after + 2, index);
+    if (/^(?:true|false|null|undefined|new|this|typeof|void)$/.test(word)) {
+      return { value: unknown(index), end: expressionEnd(text2, index) };
+    }
+    const path = [word];
+    for (; ; ) {
+      const next2 = skipSpace(text2, end);
+      if (text2[next2] === "." || text2.startsWith("?.", next2)) {
+        const start = skipSpace(text2, next2 + (text2[next2] === "." ? 1 : 2));
+        const key2 = readWord(text2, start);
+        if (!key2)
+          break;
+        path.push(key2);
+        end = start + key2.length;
+      } else if (text2[next2] === "[" || text2[next2] === "(" || text2[next2] === "!" || /^(?:as|satisfies)\b/.test(text2.slice(next2))) {
+        break;
+      } else
+        break;
+    }
+    const next = skipSpace(text2, end);
+    if (text2[next] === "(") {
+      const close = closing2(text2, next);
+      const args = this.list(next + 1, close - 1, scope);
+      const name = path.at(-1);
+      const value2 = path.length === 1 || /^(?:createTheme|mergeMantineTheme|mergeThemeOverrides|rem|em|colorsTuple|virtualColor|generateColors)$/.test(name) ? called(name, args, index) : unknown(index);
+      return this.postfix(value2, close, scope);
+    }
+    let value = this.named(word, index, scope);
+    for (const key2 of path.slice(1))
+      value = member(value, key2, index);
+    return this.postfix(value, end, scope);
+  }
+  /** `[7]`, `!`, `as const` and `satisfies X` after a value. */
+  postfix(value, index, scope) {
+    const { text: text2 } = this.source;
+    for (; ; ) {
+      const next = skipSpace(text2, index);
+      if (text2[next] === "!" && text2[next + 1] !== "=")
+        index = next + 1;
+      else if (text2[next] === "[") {
+        const close = closing2(text2, next);
+        const key2 = this.expression(next + 1, scope).value;
+        value = key2.kind === "string" || key2.kind === "number" ? member(value, String(key2.value), value.at) : unknown(value.at);
+        index = close;
+      } else if (text2[next] === "." && WORD.test(text2[next + 1] ?? "")) {
+        const key2 = readWord(text2, next + 1);
+        value = member(value, key2, value.at);
+        index = next + 1 + key2.length;
+      } else if (/^(?:as|satisfies)\b/.test(text2.slice(next))) {
+        index = expressionEnd(text2, next + 3, true);
+      } else
+        return { value, end: index };
+    }
+  }
+  /** The `=>` after `(…): Type`, if there is one. */
+  arrowAfterType(index) {
+    const { text: text2 } = this.source;
+    if (text2[index] !== ":")
+      return void 0;
+    const end = expressionEnd(text2, index + 1, true);
+    return text2.startsWith("=>", end) ? end : void 0;
+  }
+  arrow(params, body, at2) {
+    const { text: text2 } = this.source;
+    const start = skipSpace(text2, body);
+    const value = { at: at2, kind: "function", params: paramNames(params), body: start, source: this.source };
+    return { value, end: text2[start] === "{" ? closing2(text2, start) : expressionEnd(text2, start) };
+  }
+  /** A `function (…) {…}`: its body is what it returns first. */
+  arrowBody(params, open, at2) {
+    const value = { at: at2, kind: "function", params: paramNames(params), body: open, source: this.source };
+    return { value, end: closing2(this.source.text, open) };
+  }
+  object(open, scope) {
+    const { text: text2 } = this.source;
+    const close = closing2(text2, open);
+    const entries = /* @__PURE__ */ new Map();
+    let index = open + 1;
+    while (index < close - 1) {
+      index = skipSpace(text2, index);
+      if (index >= close - 1)
+        break;
+      if (text2[index] === ",") {
+        index++;
+        continue;
+      }
+      if (text2.startsWith("...", index)) {
+        const { value, end: end2 } = this.expression(index + 3, scope);
+        if (value.kind === "object")
+          for (const [key3, inner] of value.entries)
+            entries.set(key3, inner);
+        index = end2;
+        continue;
+      }
+      let key2;
+      let end;
+      if (text2[index] === '"' || text2[index] === "'" || text2[index] === "`") {
+        const read = stringAt(text2, index);
+        key2 = read.value;
+        end = read.end;
+      } else if (text2[index] === "[") {
+        end = closing2(text2, index);
+      } else {
+        const word = text2.slice(index).match(/^[\w$]+/)?.[0];
+        if (!word) {
+          index = expressionEnd(text2, index) + 1;
+          continue;
+        }
+        key2 = word;
+        end = index + word.length;
+      }
+      const next = skipSpace(text2, end);
+      if (text2[next] === ":") {
+        const { value, end: valueEnd } = this.expression(next + 1, scope);
+        if (key2 !== void 0)
+          entries.set(key2, value);
+        index = valueEnd;
+      } else if (text2[next] === "(") {
+        const body = text2.indexOf("{", closing2(text2, next));
+        index = body === -1 ? close : closing2(text2, body);
+      } else {
+        if (key2 !== void 0)
+          entries.set(key2, this.named(key2, index, scope));
+        index = next;
+      }
+    }
+    return this.postfix({ at: open, kind: "object", entries }, close, scope);
+  }
+  array(open, scope) {
+    const close = closing2(this.source.text, open);
+    return this.postfix({ at: open, kind: "array", items: this.list(open + 1, close - 1, scope) }, close, scope);
+  }
+  /** Comma-separated values from `start` to `stop`. */
+  list(start, stop, scope) {
+    const { text: text2 } = this.source;
+    const items = [];
+    let index = start;
+    while (index < stop) {
+      index = skipSpace(text2, index);
+      if (index >= stop)
+        break;
+      if (text2.startsWith("...", index)) {
+        const { value: value2, end: end2 } = this.expression(index + 3, scope);
+        if (value2.kind === "array")
+          items.push(...value2.items);
+        index = end2 + 1;
+        continue;
+      }
+      const { value, end } = this.expression(index, scope);
+      items.push(value);
+      index = end + 1;
+    }
+    return items;
+  }
+  /** What a name stands for: a parameter, a `const` in this file, or something the file imports from the project. */
+  named(name, at2, scope = /* @__PURE__ */ new Map()) {
+    const inScope = scope.get(name);
+    if (inScope)
+      return inScope;
+    if (this.resolving.has(name))
+      return unknown(at2);
+    this.resolving.add(name);
+    try {
+      const { text: text2 } = this.source;
+      const declared = new RegExp(`\\b(?:const|let|var)\\s+${escape(name)}\\s*(?=[:=])`).exec(text2);
+      if (declared) {
+        let index = declared.index + declared[0].length;
+        if (text2[index] === ":")
+          index = expressionEnd(text2, index + 1, true);
+        if (text2[index] === "=")
+          return this.expression(index + 1).value;
+      }
+      const fn = new RegExp(`\\bfunction\\s+${escape(name)}\\s*\\(`).exec(text2);
+      if (fn) {
+        const open = fn.index + fn[0].length - 1;
+        const close = closing2(text2, open);
+        return { at: fn.index, kind: "function", params: paramNames(text2.slice(open + 1, close - 1)), body: text2.indexOf("{", close), source: this.source };
+      }
+      const imported = importOf(this.source, name);
+      if (imported) {
+        const other = new _Reading(imported.source);
+        const value = imported.name === "default" ? other.defaultExport() : other.named(imported.name, 0);
+        return value.kind === "function" ? value : placedAt(value, at2);
+      }
+      return unknown(at2);
+    } finally {
+      this.resolving.delete(name);
+    }
+  }
+  defaultExport() {
+    const match = /\bexport\s+default\s+/.exec(this.source.text);
+    return match ? this.expression(match.index + match[0].length).value : unknown(0);
+  }
+};
+var escape = (name) => name.replace(/\$/g, "\\$");
+function paramNames(params) {
+  const names = [];
+  let depth = 0;
+  let start = 0;
+  for (let index = 0; index <= params.length; index++) {
+    const char = params[index];
+    if (char === "(" || char === "[" || char === "{" || char === "<")
+      depth++;
+    else if (char === ")" || char === "]" || char === "}" || char === ">")
+      depth--;
+    else if (char === "," && depth === 0 || char === void 0) {
+      names.push(params.slice(start, index).trim().match(/^[\w$]+/)?.[0] ?? "");
+      start = index + 1;
+    }
+  }
+  return names;
+}
+function returned(fn, args, at2, from) {
+  const { text: text2 } = fn.source;
+  const scope = new Map(fn.params.map((name, index) => [name, args[index] ?? unknown(at2)]));
+  const reading = new Reading(fn.source);
+  let start = fn.body;
+  if (text2[start] === "{") {
+    const close = closing2(text2, start);
+    let index = start + 1;
+    start = -1;
+    while (index < close - 1) {
+      const char = text2[index];
+      if (char === '"' || char === "'" || char === "`")
+        index = stringEnd(text2, index);
+      else if (char === "{" || char === "(" || char === "[")
+        index = closing2(text2, index);
+      else if (/^return\b/.test(text2.slice(index, index + 7)) && !WORD.test(text2[index - 1] ?? "")) {
+        start = index + 6;
+        break;
+      } else
+        index++;
+    }
+    if (start === -1)
+      return unknown(at2);
+  }
+  const { value } = reading.expression(start, scope);
+  return fn.source.file === from.file ? value : placedAt(value, at2);
+}
+var SIZES = [
+  ["breakpoints", "breakpoint"],
+  ["spacing", "spacing"],
+  ["fontSizes", "font-size"],
+  ["lineHeights", "line-height"],
+  ["shadows", "shadow"],
+  ["radius", "radius"]
+];
+var DEFAULT_COLORS = ["dark", "gray", "red", "pink", "grape", "violet", "indigo", "blue", "cyan", "teal", "green", "lime", "yellow", "orange"];
+var text = (value) => {
+  if (value?.kind === "number")
+    return String(value.value);
+  if (value?.kind !== "string")
+    return void 0;
+  const plain3 = value.value.trim().replace(/;+$/, "");
+  return /[;{}\n]/.test(plain3) ? void 0 : plain3;
+};
+function themeDeclarations(theme) {
+  if (theme.kind !== "object")
+    return [];
+  const found = [];
+  const set = (scheme, name, value, at2) => found.push({ scheme, name, value, at: at2 });
+  const get = (key2) => theme.entries.get(key2);
+  for (const [key2, suffix] of SIZES) {
+    const sizes = get(key2);
+    if (sizes?.kind !== "object")
+      continue;
+    for (const [size, value] of sizes.entries)
+      set("all", `--mantine-${suffix}-${size}`, text(value), value.at);
+    if (key2 === "lineHeights" && sizes.entries.has("md"))
+      set("all", "--mantine-line-height", text(sizes.entries.get("md")), sizes.entries.get("md").at);
+  }
+  for (const [key2, name] of [
+    ["white", "--mantine-color-white"],
+    ["black", "--mantine-color-black"],
+    ["fontFamily", "--mantine-font-family"],
+    ["fontFamilyMonospace", "--mantine-font-family-monospace"],
+    ["scale", "--mantine-scale"]
+  ]) {
+    const value = get(key2);
+    if (value)
+      set("all", name, text(value), value.at);
+  }
+  const black = get("black");
+  if (black)
+    set("light", "--mantine-color-text", text(black), black.at);
+  const white = get("white");
+  if (white)
+    set("light", "--mantine-color-body", text(white), white.at);
+  const radius = get("defaultRadius");
+  if (radius) {
+    const named = radius.kind === "string" && /^[a-z]+$/.test(radius.value);
+    set("all", "--mantine-radius-default", named ? `var(--mantine-radius-${radius.value})` : text(converted(radius, "rem", radius.at)), radius.at);
+  }
+  const headings = get("headings");
+  if (headings?.kind === "object") {
+    const family = headings.entries.get("fontFamily");
+    if (family)
+      set("all", "--mantine-font-family-headings", text(family), family.at);
+    const weight = headings.entries.get("fontWeight");
+    if (weight)
+      set("all", "--mantine-heading-font-weight", text(weight), weight.at);
+    const sizes = headings.entries.get("sizes");
+    if (sizes?.kind === "object") {
+      for (const [heading, size] of sizes.entries) {
+        if (size.kind !== "object")
+          continue;
+        for (const [key2, suffix] of [["fontSize", "font-size"], ["lineHeight", "line-height"], ["fontWeight", "font-weight"]]) {
+          const value = size.entries.get(key2);
+          if (value)
+            set("all", `--mantine-${heading}-${suffix}`, text(value), value.at);
+        }
+      }
+    }
+  }
+  const shade = get("primaryShade");
+  const shadeIn = (scheme) => {
+    const value = shade?.kind === "object" ? shade.entries.get(scheme) : shade;
+    return value?.kind === "number" ? value.value : scheme === "light" ? 6 : 8;
+  };
+  const colors = get("colors");
+  const own = colors?.kind === "object" ? colors.entries : /* @__PURE__ */ new Map();
+  const variants = (scheme, name, at2) => {
+    const primary2 = shadeIn(scheme);
+    const color = (index) => `var(--mantine-color-${name}-${index})`;
+    set(scheme, `--mantine-color-${name}-text`, scheme === "light" ? `var(--mantine-color-${name}-filled)` : color(4), at2);
+    set(scheme, `--mantine-color-${name}-filled`, color(primary2), at2);
+    set(scheme, `--mantine-color-${name}-filled-hover`, color(primary2 === 9 ? 8 : primary2 + 1), at2);
+    set(scheme, `--mantine-color-${name}-outline`, color(scheme === "light" ? primary2 : Math.max(primary2 - 4, 0)), at2);
+    for (const variant of ["light", "light-hover", "light-color", "outline-hover"])
+      set(scheme, `--mantine-color-${name}-${variant}`, void 0, at2);
+  };
+  const shades = (value) => Array.from({ length: 10 }, (_, index) => value?.kind === "array" ? value.items[index] : void 0);
+  for (const [name, value] of own) {
+    if (value.kind === "virtual") {
+      for (const scheme of ["light", "dark"]) {
+        const from = own.get(value[scheme] ?? "");
+        shades(from).forEach((item, index) => set(scheme, `--mantine-color-${value.name ?? name}-${index}`, text(item), value.at));
+        variants(scheme, value.name ?? name, value.at);
+      }
+      continue;
+    }
+    shades(value).forEach((item, index) => set("all", `--mantine-color-${name}-${index}`, text(item), item?.at ?? value.at));
+    variants("light", name, value.at);
+    variants("dark", name, value.at);
+  }
+  if (shade) {
+    for (const name of DEFAULT_COLORS)
+      if (!own.has(name))
+        for (const scheme of ["light", "dark"])
+          variants(scheme, name, shade.at);
+  }
+  const primary = get("primaryColor");
+  if (primary?.kind === "string" || shade) {
+    const name = primary?.kind === "string" ? primary.value : "blue";
+    const at2 = (primary ?? shade).at;
+    for (let index = 0; index < 10; index++)
+      set("all", `--mantine-primary-color-${index}`, `var(--mantine-color-${name}-${index})`, at2);
+    for (const variant of ["filled", "filled-hover", "light", "light-hover", "light-color"]) {
+      set("all", `--mantine-primary-color-${variant}`, `var(--mantine-color-${name}-${variant})`, at2);
+    }
+    set("light", "--mantine-color-anchor", `var(--mantine-color-${name}-${shadeIn("light")})`, at2);
+    set("dark", "--mantine-color-anchor", `var(--mantine-color-${name}-4)`, at2);
+  }
+  return found;
+}
+function resolverDeclarations(result) {
+  if (result.kind !== "object")
+    return [];
+  const found = [];
+  for (const [key2, scheme] of [["variables", "all"], ["light", "light"], ["dark", "dark"]]) {
+    const group = result.entries.get(key2);
+    if (group?.kind !== "object")
+      continue;
+    for (const [name, value] of group.entries)
+      if (name.startsWith("--"))
+        found.push({ scheme, name, value: text(value), at: value.at });
+  }
+  return found;
+}
+var THEME = /\b(?:createTheme|mergeMantineTheme|mergeThemeOverrides)\s*\(|\b(?:const|let|var)\s+[\w$]+\s*:\s*(?:MantineThemeOverride|Partial<MantineTheme>)\s*=/g;
+var RESOLVER = /\b(?:const|let|var)\s+[\w$]+\s*:\s*CSSVariablesResolver\s*=/g;
+var hasMantineTheme = (text2) => /\b(?:createTheme|mergeMantineTheme|mergeThemeOverrides)\s*\(|\bMantineThemeOverride\b|\bCSSVariablesResolver\b|\bcssVariablesResolver\s*=\s*\{|<\w*Provider\b[^>]*\btheme=\{/.test(text2);
+function mantineDeclarations(file, text2, read) {
+  if (!hasMantineTheme(text2))
+    return [];
+  const source = { file, text: withoutComments2(text2), read, depth: 0 };
+  const reading = new Reading(source);
+  const found = [];
+  const themes = [];
+  const seen = /* @__PURE__ */ new Set();
+  const once = (value) => {
+    const key2 = value.kind === "function" ? `${value.source.file}:${value.at}` : `${value.kind}:${value.at}`;
+    if (seen.has(key2))
+      return false;
+    seen.add(key2);
+    return true;
+  };
+  const addTheme = (value) => {
+    if (value.kind !== "object" || !once(value))
+      return;
+    themes.push(value);
+    found.push(...themeDeclarations(value));
+  };
+  const addResolver = (value, theme, at2) => {
+    if (value.kind !== "function" || !once(value))
+      return;
+    found.push(...resolverDeclarations(returned(value, [theme ?? unknown(at2)], at2, source)));
+  };
+  for (const match of source.text.matchAll(THEME)) {
+    const start = match[0].endsWith("=") ? match.index + match[0].length : match.index;
+    addTheme(reading.expression(start).value);
+  }
+  for (const tag of source.text.matchAll(/<(\w*Provider)\b/g)) {
+    const end = tagEnd(source.text, tag.index + tag[0].length);
+    const inside = source.text.slice(tag.index, end);
+    let theme;
+    for (const attribute of inside.matchAll(/\b(theme|cssVariablesResolver)=\{/g)) {
+      const at2 = tag.index + attribute.index + attribute[0].length;
+      const { value } = reading.expression(at2);
+      if (attribute[1] === "theme") {
+        theme = value;
+        addTheme(value);
+      } else
+        addResolver(value, theme ?? themes[0], at2);
+    }
+  }
+  for (const match of source.text.matchAll(RESOLVER)) {
+    addResolver(reading.expression(match.index + match[0].length).value, themes[0], match.index);
+  }
+  return found;
+}
+function tagEnd(text2, index) {
+  for (; index < text2.length; index++) {
+    const char = text2[index];
+    if (char === "{")
+      index = closing2(text2, index) - 1;
+    else if (char === '"' || char === "'")
+      index = stringEnd(text2, index) - 1;
+    else if (char === ">")
+      return index + 1;
+  }
+  return text2.length;
+}
+var SELECTORS = {
+  all: ":root",
+  light: ":root[data-mantine-color-scheme='light']",
+  dark: ":root[data-mantine-color-scheme='dark']"
+};
+function withMantineCss(file, text2, css, read) {
+  const declarations = mantineDeclarations(file, text2, read);
+  if (declarations.length === 0)
+    return css;
+  const lineOf = (offset) => text2.slice(0, offset).split("\n").length - 1;
+  const byLine = /* @__PURE__ */ new Map();
+  for (const declaration of declarations) {
+    const line = lineOf(declaration.at);
+    byLine.set(line, [...byLine.get(line) ?? [], declaration]);
+  }
+  const lines = css.split("\n");
+  while (lines.length < text2.split("\n").length)
+    lines.push("");
+  const extra = [];
+  for (const [line, here] of [...byLine].sort(([a], [b]) => a - b)) {
+    const rules = ["all", "light", "dark"].flatMap((scheme) => {
+      const known = here.filter((one) => one.scheme === scheme && one.value !== void 0);
+      return known.length ? [`${SELECTORS[scheme]} { ${known.map(({ name, value }) => `${name}: ${value};`).join(" ")} }`] : [];
+    });
+    for (const { name } of here.filter(({ value }) => value === void 0))
+      rules.push(`@property ${name} {}`);
+    const rule2 = rules.join(" ");
+    if (line < lines.length && lines[line].trim() === "")
+      lines[line] = rule2;
+    else
+      extra.push(rule2);
+  }
+  return [...lines, ...extra].join("\n");
+}
+
 // packages/core/dist/css-vars.js
 var normalize = (selector) => selector.replace(/\s+/g, " ").replace(/\[\s*([\w|-]+)\s*([~|^$*]?=)\s*(?:"([^"\]]*)"|'([^'\]]*)'|([^\s"'\]]+))\s*\]/g, (_, name, sign, ...values) => {
   const value = values.slice(0, 3).find((part) => part !== void 0) ?? "";
@@ -7611,8 +9379,22 @@ function specificity(selector) {
   const classes = seen.match(/\.[\w-]+|\[[^\]]*\]|(?<!:):[\w-]+/g)?.length ?? 0;
   return classes * 10 + (seen.match(/(?:^|[\s>+~])[a-z][\w-]*/gi)?.length ?? 0);
 }
-var IMPORT = /^(?:url\()?\s*['"]?([^'")\s]+)['"]?\s*\)?/;
-var cssOf = (path, view) => path.endsWith(".css") ? view.read(path) : cssIn(path, view.read(path));
+var IMPORT2 = /^(?:url\()?\s*['"]?([^'")\s]+)['"]?\s*\)?/;
+function cssOf(path, view) {
+  if (path.endsWith(".css"))
+    return view.read(path);
+  const text2 = view.read(path);
+  const css = cssIn(path, text2);
+  if (!/\.[cm]?[jt]sx?$/.test(path))
+    return css;
+  return withMantineCss(path, text2, css, (file) => {
+    try {
+      return view.exists(file) ? view.read(file) : void 0;
+    } catch {
+      return void 0;
+    }
+  });
+}
 var mediaKey = (query) => query.toLowerCase().replace(/^@media\s*/, "").replace(/\s+/g, "");
 var isSupported = (query) => !/^\s*not\b|-(?:moz|ms|webkit|apple|o)-/i.test(query);
 function conditions(rule2) {
@@ -7651,15 +9433,15 @@ function readAll(files, view) {
   const names = /* @__PURE__ */ new Set();
   const visited = /* @__PURE__ */ new Set();
   const visit2 = (file) => {
-    const path = (0, import_node_path4.resolve)(file);
+    const path = (0, import_node_path5.resolve)(file);
     if (visited.has(path) || !view.exists(path))
       return;
     visited.add(path);
     const root2 = postcss_default.parse(cssOf(path, view), { from: path });
     root2.walkAtRules("import", (rule2) => {
-      const target = rule2.params.match(IMPORT)?.[1];
+      const target = rule2.params.match(IMPORT2)?.[1];
       if (target && !/^[a-z]+:/i.test(target))
-        visit2((0, import_node_path4.resolve)((0, import_node_path4.dirname)(path), target));
+        visit2((0, import_node_path5.resolve)((0, import_node_path5.dirname)(path), target));
     });
     root2.walkAtRules(/^(?:property|mixin|include|apply)$/, (rule2) => {
       for (const name of namesIn(rule2))
@@ -7695,7 +9477,7 @@ function loadThemeLayers(files, themes, view = disk) {
     return index === -1 || other.media !== void 0 ? selector : [...other.selectors][0] ?? selector;
   };
   const visit2 = (file) => {
-    const path = (0, import_node_path4.resolve)(file);
+    const path = (0, import_node_path5.resolve)(file);
     if (visited.has(path))
       return;
     visited.add(path);
@@ -7703,10 +9485,10 @@ function loadThemeLayers(files, themes, view = disk) {
       throw new Error(`CSS file not found: ${path}`);
     const root2 = postcss_default.parse(cssOf(path, view), { from: path });
     root2.walkAtRules("import", (rule2) => {
-      const target = rule2.params.match(IMPORT)?.[1];
+      const target = rule2.params.match(IMPORT2)?.[1];
       if (!target || /^[a-z]+:/i.test(target))
         return;
-      const imported = (0, import_node_path4.resolve)((0, import_node_path4.dirname)(path), target);
+      const imported = (0, import_node_path5.resolve)((0, import_node_path5.dirname)(path), target);
       if (view.exists(imported))
         visit2(imported);
     });
@@ -7765,7 +9547,7 @@ function loadThemeLayers(files, themes, view = disk) {
 }
 
 // packages/core/dist/rules/styles.js
-var import_node_path5 = require("node:path");
+var import_node_path6 = require("node:path");
 var import_postcss_value_parser2 = __toESM(require_lib(), 1);
 
 // packages/core/dist/match.js
@@ -8332,9 +10114,9 @@ var Scales = class {
       const isOnKebab = (name) => !/-trim(?:-|$)/.test(name) && isOn(kebab2(name));
       const isOnWithout = (name) => isOnKebab(name.replace(prefix, "--"));
       const byName = configured[scale] ? isOn : !prefix || all.some(isOnKebab) ? isOnKebab : isOnWithout;
-      const member = scale === "lineHeight" && !configured[scale] ? (name) => byName(name) && !multipliers.has(name) : byName;
-      this.members.set(scale, member);
-      const tokens = all.filter(member).map((name) => {
+      const member2 = scale === "lineHeight" && !configured[scale] ? (name) => byName(name) && !multipliers.has(name) : byName;
+      this.members.set(scale, member2);
+      const tokens = all.filter(member2).map((name) => {
         const { value } = resolver.resolve(name, baseTheme);
         return { name, value, measure: measure(value, rem) };
       });
@@ -8667,7 +10449,7 @@ function checkStyles(styles, layers, config, project) {
   const stats = { checked: 0, errors: 0, warnings: 0, allowed: 0 };
   const checkOne = (declaration) => {
     const { property, value, file, line, endLine, context } = declaration;
-    const path = (0, import_node_path5.relative)(config.root ?? process.cwd(), file).split(import_node_path5.sep).join("/");
+    const path = (0, import_node_path6.relative)(config.root ?? process.cwd(), file).split(import_node_path6.sep).join("/");
     const parsed = (0, import_postcss_value_parser2.default)(value);
     let checked = false;
     let worst;
@@ -8831,8 +10613,8 @@ function checkStyles(styles, layers, config, project) {
       if (switched && themes.length > 1 && config.themes.some((theme) => isDark(theme)) && config.themes.some((theme) => !isDark(theme))) {
         const role = roleOfProperty(property);
         const picked = config.themes.map((theme) => ({ theme: theme.name, text: tidy(pickScheme(switched, isDark(theme))) }));
-        const same = [...names].filter((name) => picked.every(({ theme, text }) => tidy(resolver.declaration(name, theme)?.value ?? "") === text)).filter((name) => suits(name, role) >= 0 && name !== property && !stateOfToken(name) && !/-(?:code|placeholder|backdrop|skeleton)(?:-|$)/.test(name)).sort((a, b) => rank(b, role) - rank(a, role)).slice(0, 3);
-        if (same.length && new Set(picked.map(({ text }) => text)).size > 1) {
+        const same = [...names].filter((name) => picked.every(({ theme, text: text2 }) => tidy(resolver.declaration(name, theme)?.value ?? "") === text2)).filter((name) => suits(name, role) >= 0 && name !== property && !stateOfToken(name) && !/-(?:code|placeholder|backdrop|skeleton)(?:-|$)/.test(name)).sort((a, b) => rank(b, role) - rank(a, role)).slice(0, 3);
+        if (same.length && new Set(picked.map(({ text: text2 }) => text2)).size > 1) {
           report(RAW_COLOR, "warning", switched, `${property} writes out what ${either(same)} is in each theme, so it won't change with it. Use the token.`, { suggestions: same });
         }
       }
@@ -9060,7 +10842,7 @@ function distance(a, b) {
 }
 
 // packages/core/dist/rules/contrast.js
-var import_node_path6 = require("node:path");
+var import_node_path7 = require("node:path");
 var THEME_CONTRAST = "theme-contrast";
 var READABLE2 = 3;
 var LEGIBLE2 = 4.5;
@@ -9129,7 +10911,7 @@ function checkThemeContrast(styles, layers, config) {
   }
   let inDoubt = false;
   const fill = (value, theme, depth = 0) => {
-    let unknown = depth > 6;
+    let unknown2 = depth > 6;
     const filled = value.replace(/var\(\s*(--[\w-]+)\s*(,(?:[^()]|\([^()]*\))*)?\)/g, (whole, name, fallback) => {
       if (tokens.has(name)) {
         if (ambiguous.has(name))
@@ -9140,16 +10922,16 @@ function checkThemeContrast(styles, layers, config) {
       if (own !== void 0) {
         const inner = fill(own, theme, depth + 1);
         if (inner === void 0)
-          unknown = true;
+          unknown2 = true;
         return inner ?? whole;
       }
       if (ambiguous.has(name) || styles.declared.has(name) || !fallback || [...styles.prefixes].some((prefix) => name.startsWith(prefix))) {
-        unknown = true;
+        unknown2 = true;
         return whole;
       }
       return fallback.slice(1).trim();
     });
-    return unknown ? void 0 : filled;
+    return unknown2 ? void 0 : filled;
   };
   const lightness = (value, theme) => {
     const filled = fill(value, theme);
@@ -9235,8 +11017,8 @@ function checkThemeContrast(styles, layers, config) {
     if (own.declaration.disabled || own.declaration.siblings.some(({ property: property2 }) => /^background/.test(property2)))
       return;
     const inTheme = themes.map((theme) => {
-      const text = element.color.get(theme);
-      const light = text && lightness(text.value, theme);
+      const text2 = element.color.get(theme);
+      const light = text2 && lightness(text2.value, theme);
       const ratios = light === void 0 ? [] : surfaces.map((name) => contrast(light, luminance(resolver.resolve(name, theme).value)));
       return { theme, ratios };
     });
@@ -9305,9 +11087,9 @@ function checkThemeContrast(styles, layers, config) {
     inDoubt = false;
     const side = (which, theme) => all.map((each) => each[which].get(theme)).find(Boolean);
     const ratios = themes.map((theme) => {
-      const [text, surface] = [side("color", theme), side("background", theme)];
-      const [a, b] = [text && lightness(text.value, theme), surface && lightness(surface.value, theme)];
-      return { theme, text, surface, ratio: a === void 0 || b === void 0 ? NaN : contrast(a, b) };
+      const [text2, surface] = [side("color", theme), side("background", theme)];
+      const [a, b] = [text2 && lightness(text2.value, theme), surface && lightness(surface.value, theme)];
+      return { theme, text: text2, surface, ratio: a === void 0 || b === void 0 ? NaN : contrast(a, b) };
     });
     if (ratios.some(({ ratio }) => Number.isNaN(ratio))) {
       onPages(element, file, all);
@@ -9321,7 +11103,7 @@ function checkThemeContrast(styles, layers, config) {
     const { property, value, line, endLine } = own;
     if (seen.has(`${file}:${line}`))
       continue;
-    const path = (0, import_node_path6.relative)(config.root ?? process.cwd(), file).split(import_node_path6.sep).join("/");
+    const path = (0, import_node_path7.relative)(config.root ?? process.cwd(), file).split(import_node_path7.sep).join("/");
     if (own.disabled || isAllowed(config.allow ?? [], { rule: THEME_CONTRAST, file: path, value }))
       continue;
     seen.add(`${file}:${line}`);
@@ -9347,7 +11129,7 @@ function checkThemeContrast(styles, layers, config) {
 }
 
 // packages/core/dist/rules/invalid-color.js
-var import_node_path7 = require("node:path");
+var import_node_path8 = require("node:path");
 var INVALID_COLOR = "invalid-color";
 var COLOR_PROPERTY2 = /^(?:color|background-color|border(?:-\w+)*-color|outline-color|fill|stroke|caret-color|accent-color|text-decoration-color)$/;
 function checkInvalidColors(styles, layers, config) {
@@ -9402,7 +11184,7 @@ function checkInvalidColors(styles, layers, config) {
   return found.flatMap(({ declaration, written, message, suggestion }) => {
     const { property, file, line, endLine } = declaration;
     const key2 = `${file}:${line}:${property}`;
-    const path = (0, import_node_path7.relative)(config.root ?? process.cwd(), file).split(import_node_path7.sep).join("/");
+    const path = (0, import_node_path8.relative)(config.root ?? process.cwd(), file).split(import_node_path8.sep).join("/");
     if (seen.has(key2) || /[\\/]node_modules[\\/]/.test(file))
       return [];
     seen.add(key2);
@@ -9890,963 +11672,7 @@ function checkThemeStatic(layers, config) {
 }
 
 // packages/core/dist/tokens.js
-var import_node_path8 = require("node:path");
-
-// node_modules/jsonc-parser/lib/esm/impl/scanner.js
-function createScanner(text, ignoreTrivia = false) {
-  const len = text.length;
-  let pos = 0, value = "", tokenOffset = 0, token = 16, lineNumber = 0, lineStartOffset = 0, tokenLineStartOffset = 0, prevTokenLineStartOffset = 0, scanError = 0;
-  function scanHexDigits(count2, exact) {
-    let digits = 0;
-    let value2 = 0;
-    while (digits < count2 || !exact) {
-      let ch = text.charCodeAt(pos);
-      if (ch >= 48 && ch <= 57) {
-        value2 = value2 * 16 + ch - 48;
-      } else if (ch >= 65 && ch <= 70) {
-        value2 = value2 * 16 + ch - 65 + 10;
-      } else if (ch >= 97 && ch <= 102) {
-        value2 = value2 * 16 + ch - 97 + 10;
-      } else {
-        break;
-      }
-      pos++;
-      digits++;
-    }
-    if (digits < count2) {
-      value2 = -1;
-    }
-    return value2;
-  }
-  function setPosition(newPosition) {
-    pos = newPosition;
-    value = "";
-    tokenOffset = 0;
-    token = 16;
-    scanError = 0;
-  }
-  function scanNumber() {
-    let start = pos;
-    if (text.charCodeAt(pos) === 48) {
-      pos++;
-    } else {
-      pos++;
-      while (pos < text.length && isDigit(text.charCodeAt(pos))) {
-        pos++;
-      }
-    }
-    if (pos < text.length && text.charCodeAt(pos) === 46) {
-      pos++;
-      if (pos < text.length && isDigit(text.charCodeAt(pos))) {
-        pos++;
-        while (pos < text.length && isDigit(text.charCodeAt(pos))) {
-          pos++;
-        }
-      } else {
-        scanError = 3;
-        return text.substring(start, pos);
-      }
-    }
-    let end = pos;
-    if (pos < text.length && (text.charCodeAt(pos) === 69 || text.charCodeAt(pos) === 101)) {
-      pos++;
-      if (pos < text.length && text.charCodeAt(pos) === 43 || text.charCodeAt(pos) === 45) {
-        pos++;
-      }
-      if (pos < text.length && isDigit(text.charCodeAt(pos))) {
-        pos++;
-        while (pos < text.length && isDigit(text.charCodeAt(pos))) {
-          pos++;
-        }
-        end = pos;
-      } else {
-        scanError = 3;
-      }
-    }
-    return text.substring(start, end);
-  }
-  function scanString() {
-    let result = "", start = pos;
-    while (true) {
-      if (pos >= len) {
-        result += text.substring(start, pos);
-        scanError = 2;
-        break;
-      }
-      const ch = text.charCodeAt(pos);
-      if (ch === 34) {
-        result += text.substring(start, pos);
-        pos++;
-        break;
-      }
-      if (ch === 92) {
-        result += text.substring(start, pos);
-        pos++;
-        if (pos >= len) {
-          scanError = 2;
-          break;
-        }
-        const ch2 = text.charCodeAt(pos++);
-        switch (ch2) {
-          case 34:
-            result += '"';
-            break;
-          case 92:
-            result += "\\";
-            break;
-          case 47:
-            result += "/";
-            break;
-          case 98:
-            result += "\b";
-            break;
-          case 102:
-            result += "\f";
-            break;
-          case 110:
-            result += "\n";
-            break;
-          case 114:
-            result += "\r";
-            break;
-          case 116:
-            result += "	";
-            break;
-          case 117:
-            const ch3 = scanHexDigits(4, true);
-            if (ch3 >= 0) {
-              result += String.fromCharCode(ch3);
-            } else {
-              scanError = 4;
-            }
-            break;
-          default:
-            scanError = 5;
-        }
-        start = pos;
-        continue;
-      }
-      if (ch >= 0 && ch <= 31) {
-        if (isLineBreak(ch)) {
-          result += text.substring(start, pos);
-          scanError = 2;
-          break;
-        } else {
-          scanError = 6;
-        }
-      }
-      pos++;
-    }
-    return result;
-  }
-  function scanNext() {
-    value = "";
-    scanError = 0;
-    tokenOffset = pos;
-    lineStartOffset = lineNumber;
-    prevTokenLineStartOffset = tokenLineStartOffset;
-    if (pos >= len) {
-      tokenOffset = len;
-      return token = 17;
-    }
-    let code = text.charCodeAt(pos);
-    if (isWhiteSpace(code)) {
-      do {
-        pos++;
-        value += String.fromCharCode(code);
-        code = text.charCodeAt(pos);
-      } while (isWhiteSpace(code));
-      return token = 15;
-    }
-    if (isLineBreak(code)) {
-      pos++;
-      value += String.fromCharCode(code);
-      if (code === 13 && text.charCodeAt(pos) === 10) {
-        pos++;
-        value += "\n";
-      }
-      lineNumber++;
-      tokenLineStartOffset = pos;
-      return token = 14;
-    }
-    switch (code) {
-      // tokens: []{}:,
-      case 123:
-        pos++;
-        return token = 1;
-      case 125:
-        pos++;
-        return token = 2;
-      case 91:
-        pos++;
-        return token = 3;
-      case 93:
-        pos++;
-        return token = 4;
-      case 58:
-        pos++;
-        return token = 6;
-      case 44:
-        pos++;
-        return token = 5;
-      // strings
-      case 34:
-        pos++;
-        value = scanString();
-        return token = 10;
-      // comments
-      case 47:
-        const start = pos - 1;
-        if (text.charCodeAt(pos + 1) === 47) {
-          pos += 2;
-          while (pos < len) {
-            if (isLineBreak(text.charCodeAt(pos))) {
-              break;
-            }
-            pos++;
-          }
-          value = text.substring(start, pos);
-          return token = 12;
-        }
-        if (text.charCodeAt(pos + 1) === 42) {
-          pos += 2;
-          const safeLength = len - 1;
-          let commentClosed = false;
-          while (pos < safeLength) {
-            const ch = text.charCodeAt(pos);
-            if (ch === 42 && text.charCodeAt(pos + 1) === 47) {
-              pos += 2;
-              commentClosed = true;
-              break;
-            }
-            pos++;
-            if (isLineBreak(ch)) {
-              if (ch === 13 && text.charCodeAt(pos) === 10) {
-                pos++;
-              }
-              lineNumber++;
-              tokenLineStartOffset = pos;
-            }
-          }
-          if (!commentClosed) {
-            pos++;
-            scanError = 1;
-          }
-          value = text.substring(start, pos);
-          return token = 13;
-        }
-        value += String.fromCharCode(code);
-        pos++;
-        return token = 16;
-      // numbers
-      case 45:
-        value += String.fromCharCode(code);
-        pos++;
-        if (pos === len || !isDigit(text.charCodeAt(pos))) {
-          return token = 16;
-        }
-      // found a minus, followed by a number so
-      // we fall through to proceed with scanning
-      // numbers
-      case 48:
-      case 49:
-      case 50:
-      case 51:
-      case 52:
-      case 53:
-      case 54:
-      case 55:
-      case 56:
-      case 57:
-        value += scanNumber();
-        return token = 11;
-      // literals and unknown symbols
-      default:
-        while (pos < len && isUnknownContentCharacter(code)) {
-          pos++;
-          code = text.charCodeAt(pos);
-        }
-        if (tokenOffset !== pos) {
-          value = text.substring(tokenOffset, pos);
-          switch (value) {
-            case "true":
-              return token = 8;
-            case "false":
-              return token = 9;
-            case "null":
-              return token = 7;
-          }
-          return token = 16;
-        }
-        value += String.fromCharCode(code);
-        pos++;
-        return token = 16;
-    }
-  }
-  function isUnknownContentCharacter(code) {
-    if (isWhiteSpace(code) || isLineBreak(code)) {
-      return false;
-    }
-    switch (code) {
-      case 125:
-      case 93:
-      case 123:
-      case 91:
-      case 34:
-      case 58:
-      case 44:
-      case 47:
-        return false;
-    }
-    return true;
-  }
-  function scanNextNonTrivia() {
-    let result;
-    do {
-      result = scanNext();
-    } while (result >= 12 && result <= 15);
-    return result;
-  }
-  return {
-    setPosition,
-    getPosition: () => pos,
-    scan: ignoreTrivia ? scanNextNonTrivia : scanNext,
-    getToken: () => token,
-    getTokenValue: () => value,
-    getTokenOffset: () => tokenOffset,
-    getTokenLength: () => pos - tokenOffset,
-    getTokenStartLine: () => lineStartOffset,
-    getTokenStartCharacter: () => tokenOffset - prevTokenLineStartOffset,
-    getTokenError: () => scanError
-  };
-}
-function isWhiteSpace(ch) {
-  return ch === 32 || ch === 9;
-}
-function isLineBreak(ch) {
-  return ch === 10 || ch === 13;
-}
-function isDigit(ch) {
-  return ch >= 48 && ch <= 57;
-}
-var CharacterCodes;
-(function(CharacterCodes2) {
-  CharacterCodes2[CharacterCodes2["lineFeed"] = 10] = "lineFeed";
-  CharacterCodes2[CharacterCodes2["carriageReturn"] = 13] = "carriageReturn";
-  CharacterCodes2[CharacterCodes2["space"] = 32] = "space";
-  CharacterCodes2[CharacterCodes2["_0"] = 48] = "_0";
-  CharacterCodes2[CharacterCodes2["_1"] = 49] = "_1";
-  CharacterCodes2[CharacterCodes2["_2"] = 50] = "_2";
-  CharacterCodes2[CharacterCodes2["_3"] = 51] = "_3";
-  CharacterCodes2[CharacterCodes2["_4"] = 52] = "_4";
-  CharacterCodes2[CharacterCodes2["_5"] = 53] = "_5";
-  CharacterCodes2[CharacterCodes2["_6"] = 54] = "_6";
-  CharacterCodes2[CharacterCodes2["_7"] = 55] = "_7";
-  CharacterCodes2[CharacterCodes2["_8"] = 56] = "_8";
-  CharacterCodes2[CharacterCodes2["_9"] = 57] = "_9";
-  CharacterCodes2[CharacterCodes2["a"] = 97] = "a";
-  CharacterCodes2[CharacterCodes2["b"] = 98] = "b";
-  CharacterCodes2[CharacterCodes2["c"] = 99] = "c";
-  CharacterCodes2[CharacterCodes2["d"] = 100] = "d";
-  CharacterCodes2[CharacterCodes2["e"] = 101] = "e";
-  CharacterCodes2[CharacterCodes2["f"] = 102] = "f";
-  CharacterCodes2[CharacterCodes2["g"] = 103] = "g";
-  CharacterCodes2[CharacterCodes2["h"] = 104] = "h";
-  CharacterCodes2[CharacterCodes2["i"] = 105] = "i";
-  CharacterCodes2[CharacterCodes2["j"] = 106] = "j";
-  CharacterCodes2[CharacterCodes2["k"] = 107] = "k";
-  CharacterCodes2[CharacterCodes2["l"] = 108] = "l";
-  CharacterCodes2[CharacterCodes2["m"] = 109] = "m";
-  CharacterCodes2[CharacterCodes2["n"] = 110] = "n";
-  CharacterCodes2[CharacterCodes2["o"] = 111] = "o";
-  CharacterCodes2[CharacterCodes2["p"] = 112] = "p";
-  CharacterCodes2[CharacterCodes2["q"] = 113] = "q";
-  CharacterCodes2[CharacterCodes2["r"] = 114] = "r";
-  CharacterCodes2[CharacterCodes2["s"] = 115] = "s";
-  CharacterCodes2[CharacterCodes2["t"] = 116] = "t";
-  CharacterCodes2[CharacterCodes2["u"] = 117] = "u";
-  CharacterCodes2[CharacterCodes2["v"] = 118] = "v";
-  CharacterCodes2[CharacterCodes2["w"] = 119] = "w";
-  CharacterCodes2[CharacterCodes2["x"] = 120] = "x";
-  CharacterCodes2[CharacterCodes2["y"] = 121] = "y";
-  CharacterCodes2[CharacterCodes2["z"] = 122] = "z";
-  CharacterCodes2[CharacterCodes2["A"] = 65] = "A";
-  CharacterCodes2[CharacterCodes2["B"] = 66] = "B";
-  CharacterCodes2[CharacterCodes2["C"] = 67] = "C";
-  CharacterCodes2[CharacterCodes2["D"] = 68] = "D";
-  CharacterCodes2[CharacterCodes2["E"] = 69] = "E";
-  CharacterCodes2[CharacterCodes2["F"] = 70] = "F";
-  CharacterCodes2[CharacterCodes2["G"] = 71] = "G";
-  CharacterCodes2[CharacterCodes2["H"] = 72] = "H";
-  CharacterCodes2[CharacterCodes2["I"] = 73] = "I";
-  CharacterCodes2[CharacterCodes2["J"] = 74] = "J";
-  CharacterCodes2[CharacterCodes2["K"] = 75] = "K";
-  CharacterCodes2[CharacterCodes2["L"] = 76] = "L";
-  CharacterCodes2[CharacterCodes2["M"] = 77] = "M";
-  CharacterCodes2[CharacterCodes2["N"] = 78] = "N";
-  CharacterCodes2[CharacterCodes2["O"] = 79] = "O";
-  CharacterCodes2[CharacterCodes2["P"] = 80] = "P";
-  CharacterCodes2[CharacterCodes2["Q"] = 81] = "Q";
-  CharacterCodes2[CharacterCodes2["R"] = 82] = "R";
-  CharacterCodes2[CharacterCodes2["S"] = 83] = "S";
-  CharacterCodes2[CharacterCodes2["T"] = 84] = "T";
-  CharacterCodes2[CharacterCodes2["U"] = 85] = "U";
-  CharacterCodes2[CharacterCodes2["V"] = 86] = "V";
-  CharacterCodes2[CharacterCodes2["W"] = 87] = "W";
-  CharacterCodes2[CharacterCodes2["X"] = 88] = "X";
-  CharacterCodes2[CharacterCodes2["Y"] = 89] = "Y";
-  CharacterCodes2[CharacterCodes2["Z"] = 90] = "Z";
-  CharacterCodes2[CharacterCodes2["asterisk"] = 42] = "asterisk";
-  CharacterCodes2[CharacterCodes2["backslash"] = 92] = "backslash";
-  CharacterCodes2[CharacterCodes2["closeBrace"] = 125] = "closeBrace";
-  CharacterCodes2[CharacterCodes2["closeBracket"] = 93] = "closeBracket";
-  CharacterCodes2[CharacterCodes2["colon"] = 58] = "colon";
-  CharacterCodes2[CharacterCodes2["comma"] = 44] = "comma";
-  CharacterCodes2[CharacterCodes2["dot"] = 46] = "dot";
-  CharacterCodes2[CharacterCodes2["doubleQuote"] = 34] = "doubleQuote";
-  CharacterCodes2[CharacterCodes2["minus"] = 45] = "minus";
-  CharacterCodes2[CharacterCodes2["openBrace"] = 123] = "openBrace";
-  CharacterCodes2[CharacterCodes2["openBracket"] = 91] = "openBracket";
-  CharacterCodes2[CharacterCodes2["plus"] = 43] = "plus";
-  CharacterCodes2[CharacterCodes2["slash"] = 47] = "slash";
-  CharacterCodes2[CharacterCodes2["formFeed"] = 12] = "formFeed";
-  CharacterCodes2[CharacterCodes2["tab"] = 9] = "tab";
-})(CharacterCodes || (CharacterCodes = {}));
-
-// node_modules/jsonc-parser/lib/esm/impl/string-intern.js
-var cachedSpaces = new Array(20).fill(0).map((_, index) => {
-  return " ".repeat(index);
-});
-var maxCachedValues = 200;
-var cachedBreakLinesWithSpaces = {
-  " ": {
-    "\n": new Array(maxCachedValues).fill(0).map((_, index) => {
-      return "\n" + " ".repeat(index);
-    }),
-    "\r": new Array(maxCachedValues).fill(0).map((_, index) => {
-      return "\r" + " ".repeat(index);
-    }),
-    "\r\n": new Array(maxCachedValues).fill(0).map((_, index) => {
-      return "\r\n" + " ".repeat(index);
-    })
-  },
-  "	": {
-    "\n": new Array(maxCachedValues).fill(0).map((_, index) => {
-      return "\n" + "	".repeat(index);
-    }),
-    "\r": new Array(maxCachedValues).fill(0).map((_, index) => {
-      return "\r" + "	".repeat(index);
-    }),
-    "\r\n": new Array(maxCachedValues).fill(0).map((_, index) => {
-      return "\r\n" + "	".repeat(index);
-    })
-  }
-};
-
-// node_modules/jsonc-parser/lib/esm/impl/parser.js
-var ParseOptions;
-(function(ParseOptions2) {
-  ParseOptions2.DEFAULT = {
-    allowTrailingComma: false
-  };
-})(ParseOptions || (ParseOptions = {}));
-function parseTree(text, errors = [], options = ParseOptions.DEFAULT) {
-  let currentParent = { type: "array", offset: -1, length: -1, children: [], parent: void 0 };
-  function ensurePropertyComplete(endOffset) {
-    if (currentParent.type === "property") {
-      currentParent.length = endOffset - currentParent.offset;
-      currentParent = currentParent.parent;
-    }
-  }
-  function onValue(valueNode) {
-    currentParent.children.push(valueNode);
-    return valueNode;
-  }
-  const visitor = {
-    onObjectBegin: (offset) => {
-      currentParent = onValue({ type: "object", offset, length: -1, parent: currentParent, children: [] });
-    },
-    onObjectProperty: (name, offset, length) => {
-      currentParent = onValue({ type: "property", offset, length: -1, parent: currentParent, children: [] });
-      currentParent.children.push({ type: "string", value: name, offset, length, parent: currentParent });
-    },
-    onObjectEnd: (offset, length) => {
-      ensurePropertyComplete(offset + length);
-      currentParent.length = offset + length - currentParent.offset;
-      currentParent = currentParent.parent;
-      ensurePropertyComplete(offset + length);
-    },
-    onArrayBegin: (offset, length) => {
-      currentParent = onValue({ type: "array", offset, length: -1, parent: currentParent, children: [] });
-    },
-    onArrayEnd: (offset, length) => {
-      currentParent.length = offset + length - currentParent.offset;
-      currentParent = currentParent.parent;
-      ensurePropertyComplete(offset + length);
-    },
-    onLiteralValue: (value, offset, length) => {
-      onValue({ type: getNodeType(value), offset, length, parent: currentParent, value });
-      ensurePropertyComplete(offset + length);
-    },
-    onSeparator: (sep6, offset, length) => {
-      if (currentParent.type === "property") {
-        if (sep6 === ":") {
-          currentParent.colonOffset = offset;
-        } else if (sep6 === ",") {
-          ensurePropertyComplete(offset);
-        }
-      }
-    },
-    onError: (error, offset, length) => {
-      errors.push({ error, offset, length });
-    }
-  };
-  visit(text, visitor, options);
-  const result = currentParent.children[0];
-  if (result) {
-    delete result.parent;
-  }
-  return result;
-}
-function getNodeValue(node) {
-  switch (node.type) {
-    case "array":
-      return node.children.map(getNodeValue);
-    case "object":
-      const obj = /* @__PURE__ */ Object.create(null);
-      for (let prop of node.children) {
-        const valueNode = prop.children[1];
-        if (valueNode) {
-          obj[prop.children[0].value] = getNodeValue(valueNode);
-        }
-      }
-      return obj;
-    case "null":
-    case "string":
-    case "number":
-    case "boolean":
-      return node.value;
-    default:
-      return void 0;
-  }
-}
-function visit(text, visitor, options = ParseOptions.DEFAULT) {
-  const _scanner = createScanner(text, false);
-  const _jsonPath = [];
-  let suppressedCallbacks = 0;
-  function toNoArgVisit(visitFunction) {
-    return visitFunction ? () => suppressedCallbacks === 0 && visitFunction(_scanner.getTokenOffset(), _scanner.getTokenLength(), _scanner.getTokenStartLine(), _scanner.getTokenStartCharacter()) : () => true;
-  }
-  function toOneArgVisit(visitFunction) {
-    return visitFunction ? (arg) => suppressedCallbacks === 0 && visitFunction(arg, _scanner.getTokenOffset(), _scanner.getTokenLength(), _scanner.getTokenStartLine(), _scanner.getTokenStartCharacter()) : () => true;
-  }
-  function toOneArgVisitWithPath(visitFunction) {
-    return visitFunction ? (arg) => suppressedCallbacks === 0 && visitFunction(arg, _scanner.getTokenOffset(), _scanner.getTokenLength(), _scanner.getTokenStartLine(), _scanner.getTokenStartCharacter(), () => _jsonPath.slice()) : () => true;
-  }
-  function toBeginVisit(visitFunction) {
-    return visitFunction ? () => {
-      if (suppressedCallbacks > 0) {
-        suppressedCallbacks++;
-      } else {
-        let cbReturn = visitFunction(_scanner.getTokenOffset(), _scanner.getTokenLength(), _scanner.getTokenStartLine(), _scanner.getTokenStartCharacter(), () => _jsonPath.slice());
-        if (cbReturn === false) {
-          suppressedCallbacks = 1;
-        }
-      }
-    } : () => true;
-  }
-  function toEndVisit(visitFunction) {
-    return visitFunction ? () => {
-      if (suppressedCallbacks > 0) {
-        suppressedCallbacks--;
-      }
-      if (suppressedCallbacks === 0) {
-        visitFunction(_scanner.getTokenOffset(), _scanner.getTokenLength(), _scanner.getTokenStartLine(), _scanner.getTokenStartCharacter());
-      }
-    } : () => true;
-  }
-  const onObjectBegin = toBeginVisit(visitor.onObjectBegin), onObjectProperty = toOneArgVisitWithPath(visitor.onObjectProperty), onObjectEnd = toEndVisit(visitor.onObjectEnd), onArrayBegin = toBeginVisit(visitor.onArrayBegin), onArrayEnd = toEndVisit(visitor.onArrayEnd), onLiteralValue = toOneArgVisitWithPath(visitor.onLiteralValue), onSeparator = toOneArgVisit(visitor.onSeparator), onComment = toNoArgVisit(visitor.onComment), onError = toOneArgVisit(visitor.onError);
-  const disallowComments = options && options.disallowComments;
-  const allowTrailingComma = options && options.allowTrailingComma;
-  function scanNext() {
-    while (true) {
-      const token = _scanner.scan();
-      switch (_scanner.getTokenError()) {
-        case 4:
-          handleError(
-            14
-            /* ParseErrorCode.InvalidUnicode */
-          );
-          break;
-        case 5:
-          handleError(
-            15
-            /* ParseErrorCode.InvalidEscapeCharacter */
-          );
-          break;
-        case 3:
-          handleError(
-            13
-            /* ParseErrorCode.UnexpectedEndOfNumber */
-          );
-          break;
-        case 1:
-          if (!disallowComments) {
-            handleError(
-              11
-              /* ParseErrorCode.UnexpectedEndOfComment */
-            );
-          }
-          break;
-        case 2:
-          handleError(
-            12
-            /* ParseErrorCode.UnexpectedEndOfString */
-          );
-          break;
-        case 6:
-          handleError(
-            16
-            /* ParseErrorCode.InvalidCharacter */
-          );
-          break;
-      }
-      switch (token) {
-        case 12:
-        case 13:
-          if (disallowComments) {
-            handleError(
-              10
-              /* ParseErrorCode.InvalidCommentToken */
-            );
-          } else {
-            onComment();
-          }
-          break;
-        case 16:
-          handleError(
-            1
-            /* ParseErrorCode.InvalidSymbol */
-          );
-          break;
-        case 15:
-        case 14:
-          break;
-        default:
-          return token;
-      }
-    }
-  }
-  function handleError(error, skipUntilAfter = [], skipUntil = []) {
-    onError(error);
-    if (skipUntilAfter.length + skipUntil.length > 0) {
-      let token = _scanner.getToken();
-      while (token !== 17) {
-        if (skipUntilAfter.indexOf(token) !== -1) {
-          scanNext();
-          break;
-        } else if (skipUntil.indexOf(token) !== -1) {
-          break;
-        }
-        token = scanNext();
-      }
-    }
-  }
-  function parseString(isValue) {
-    const value = _scanner.getTokenValue();
-    if (isValue) {
-      onLiteralValue(value);
-    } else {
-      onObjectProperty(value);
-      _jsonPath.push(value);
-    }
-    scanNext();
-    return true;
-  }
-  function parseLiteral() {
-    switch (_scanner.getToken()) {
-      case 11:
-        const tokenValue = _scanner.getTokenValue();
-        let value = Number(tokenValue);
-        if (isNaN(value)) {
-          handleError(
-            2
-            /* ParseErrorCode.InvalidNumberFormat */
-          );
-          value = 0;
-        }
-        onLiteralValue(value);
-        break;
-      case 7:
-        onLiteralValue(null);
-        break;
-      case 8:
-        onLiteralValue(true);
-        break;
-      case 9:
-        onLiteralValue(false);
-        break;
-      default:
-        return false;
-    }
-    scanNext();
-    return true;
-  }
-  function parseProperty() {
-    if (_scanner.getToken() !== 10) {
-      handleError(3, [], [
-        2,
-        5
-        /* SyntaxKind.CommaToken */
-      ]);
-      return false;
-    }
-    parseString(false);
-    if (_scanner.getToken() === 6) {
-      onSeparator(":");
-      scanNext();
-      if (!parseValue()) {
-        handleError(4, [], [
-          2,
-          5
-          /* SyntaxKind.CommaToken */
-        ]);
-      }
-    } else {
-      handleError(5, [], [
-        2,
-        5
-        /* SyntaxKind.CommaToken */
-      ]);
-    }
-    _jsonPath.pop();
-    return true;
-  }
-  function parseObject() {
-    onObjectBegin();
-    scanNext();
-    let needsComma = false;
-    while (_scanner.getToken() !== 2 && _scanner.getToken() !== 17) {
-      if (_scanner.getToken() === 5) {
-        if (!needsComma) {
-          handleError(4, [], []);
-        }
-        onSeparator(",");
-        scanNext();
-        if (_scanner.getToken() === 2 && allowTrailingComma) {
-          break;
-        }
-      } else if (needsComma) {
-        handleError(6, [], []);
-      }
-      if (!parseProperty()) {
-        handleError(4, [], [
-          2,
-          5
-          /* SyntaxKind.CommaToken */
-        ]);
-      }
-      needsComma = true;
-    }
-    onObjectEnd();
-    if (_scanner.getToken() !== 2) {
-      handleError(7, [
-        2
-        /* SyntaxKind.CloseBraceToken */
-      ], []);
-    } else {
-      scanNext();
-    }
-    return true;
-  }
-  function parseArray() {
-    onArrayBegin();
-    scanNext();
-    let isFirstElement = true;
-    let needsComma = false;
-    while (_scanner.getToken() !== 4 && _scanner.getToken() !== 17) {
-      if (_scanner.getToken() === 5) {
-        if (!needsComma) {
-          handleError(4, [], []);
-        }
-        onSeparator(",");
-        scanNext();
-        if (_scanner.getToken() === 4 && allowTrailingComma) {
-          break;
-        }
-      } else if (needsComma) {
-        handleError(6, [], []);
-      }
-      if (isFirstElement) {
-        _jsonPath.push(0);
-        isFirstElement = false;
-      } else {
-        _jsonPath[_jsonPath.length - 1]++;
-      }
-      if (!parseValue()) {
-        handleError(4, [], [
-          4,
-          5
-          /* SyntaxKind.CommaToken */
-        ]);
-      }
-      needsComma = true;
-    }
-    onArrayEnd();
-    if (!isFirstElement) {
-      _jsonPath.pop();
-    }
-    if (_scanner.getToken() !== 4) {
-      handleError(8, [
-        4
-        /* SyntaxKind.CloseBracketToken */
-      ], []);
-    } else {
-      scanNext();
-    }
-    return true;
-  }
-  function parseValue() {
-    switch (_scanner.getToken()) {
-      case 3:
-        return parseArray();
-      case 1:
-        return parseObject();
-      case 10:
-        return parseString(true);
-      default:
-        return parseLiteral();
-    }
-  }
-  scanNext();
-  if (_scanner.getToken() === 17) {
-    if (options.allowEmptyContent) {
-      return true;
-    }
-    handleError(4, [], []);
-    return false;
-  }
-  if (!parseValue()) {
-    handleError(4, [], []);
-    return false;
-  }
-  if (_scanner.getToken() !== 17) {
-    handleError(9, [], []);
-  }
-  return true;
-}
-function getNodeType(value) {
-  switch (typeof value) {
-    case "boolean":
-      return "boolean";
-    case "number":
-      return "number";
-    case "string":
-      return "string";
-    case "object": {
-      if (!value) {
-        return "null";
-      } else if (Array.isArray(value)) {
-        return "array";
-      }
-      return "object";
-    }
-    default:
-      return "null";
-  }
-}
-
-// node_modules/jsonc-parser/lib/esm/main.js
-var ScanError;
-(function(ScanError2) {
-  ScanError2[ScanError2["None"] = 0] = "None";
-  ScanError2[ScanError2["UnexpectedEndOfComment"] = 1] = "UnexpectedEndOfComment";
-  ScanError2[ScanError2["UnexpectedEndOfString"] = 2] = "UnexpectedEndOfString";
-  ScanError2[ScanError2["UnexpectedEndOfNumber"] = 3] = "UnexpectedEndOfNumber";
-  ScanError2[ScanError2["InvalidUnicode"] = 4] = "InvalidUnicode";
-  ScanError2[ScanError2["InvalidEscapeCharacter"] = 5] = "InvalidEscapeCharacter";
-  ScanError2[ScanError2["InvalidCharacter"] = 6] = "InvalidCharacter";
-})(ScanError || (ScanError = {}));
-var SyntaxKind;
-(function(SyntaxKind2) {
-  SyntaxKind2[SyntaxKind2["OpenBraceToken"] = 1] = "OpenBraceToken";
-  SyntaxKind2[SyntaxKind2["CloseBraceToken"] = 2] = "CloseBraceToken";
-  SyntaxKind2[SyntaxKind2["OpenBracketToken"] = 3] = "OpenBracketToken";
-  SyntaxKind2[SyntaxKind2["CloseBracketToken"] = 4] = "CloseBracketToken";
-  SyntaxKind2[SyntaxKind2["CommaToken"] = 5] = "CommaToken";
-  SyntaxKind2[SyntaxKind2["ColonToken"] = 6] = "ColonToken";
-  SyntaxKind2[SyntaxKind2["NullKeyword"] = 7] = "NullKeyword";
-  SyntaxKind2[SyntaxKind2["TrueKeyword"] = 8] = "TrueKeyword";
-  SyntaxKind2[SyntaxKind2["FalseKeyword"] = 9] = "FalseKeyword";
-  SyntaxKind2[SyntaxKind2["StringLiteral"] = 10] = "StringLiteral";
-  SyntaxKind2[SyntaxKind2["NumericLiteral"] = 11] = "NumericLiteral";
-  SyntaxKind2[SyntaxKind2["LineCommentTrivia"] = 12] = "LineCommentTrivia";
-  SyntaxKind2[SyntaxKind2["BlockCommentTrivia"] = 13] = "BlockCommentTrivia";
-  SyntaxKind2[SyntaxKind2["LineBreakTrivia"] = 14] = "LineBreakTrivia";
-  SyntaxKind2[SyntaxKind2["Trivia"] = 15] = "Trivia";
-  SyntaxKind2[SyntaxKind2["Unknown"] = 16] = "Unknown";
-  SyntaxKind2[SyntaxKind2["EOF"] = 17] = "EOF";
-})(SyntaxKind || (SyntaxKind = {}));
-var parseTree2 = parseTree;
-var getNodeValue2 = getNodeValue;
-var ParseErrorCode;
-(function(ParseErrorCode2) {
-  ParseErrorCode2[ParseErrorCode2["InvalidSymbol"] = 1] = "InvalidSymbol";
-  ParseErrorCode2[ParseErrorCode2["InvalidNumberFormat"] = 2] = "InvalidNumberFormat";
-  ParseErrorCode2[ParseErrorCode2["PropertyNameExpected"] = 3] = "PropertyNameExpected";
-  ParseErrorCode2[ParseErrorCode2["ValueExpected"] = 4] = "ValueExpected";
-  ParseErrorCode2[ParseErrorCode2["ColonExpected"] = 5] = "ColonExpected";
-  ParseErrorCode2[ParseErrorCode2["CommaExpected"] = 6] = "CommaExpected";
-  ParseErrorCode2[ParseErrorCode2["CloseBraceExpected"] = 7] = "CloseBraceExpected";
-  ParseErrorCode2[ParseErrorCode2["CloseBracketExpected"] = 8] = "CloseBracketExpected";
-  ParseErrorCode2[ParseErrorCode2["EndOfFileExpected"] = 9] = "EndOfFileExpected";
-  ParseErrorCode2[ParseErrorCode2["InvalidCommentToken"] = 10] = "InvalidCommentToken";
-  ParseErrorCode2[ParseErrorCode2["UnexpectedEndOfComment"] = 11] = "UnexpectedEndOfComment";
-  ParseErrorCode2[ParseErrorCode2["UnexpectedEndOfString"] = 12] = "UnexpectedEndOfString";
-  ParseErrorCode2[ParseErrorCode2["UnexpectedEndOfNumber"] = 13] = "UnexpectedEndOfNumber";
-  ParseErrorCode2[ParseErrorCode2["InvalidUnicode"] = 14] = "InvalidUnicode";
-  ParseErrorCode2[ParseErrorCode2["InvalidEscapeCharacter"] = 15] = "InvalidEscapeCharacter";
-  ParseErrorCode2[ParseErrorCode2["InvalidCharacter"] = 16] = "InvalidCharacter";
-})(ParseErrorCode || (ParseErrorCode = {}));
-function printParseErrorCode(code) {
-  switch (code) {
-    case 1:
-      return "InvalidSymbol";
-    case 2:
-      return "InvalidNumberFormat";
-    case 3:
-      return "PropertyNameExpected";
-    case 4:
-      return "ValueExpected";
-    case 5:
-      return "ColonExpected";
-    case 6:
-      return "CommaExpected";
-    case 7:
-      return "CloseBraceExpected";
-    case 8:
-      return "CloseBracketExpected";
-    case 9:
-      return "EndOfFileExpected";
-    case 10:
-      return "InvalidCommentToken";
-    case 11:
-      return "UnexpectedEndOfComment";
-    case 12:
-      return "UnexpectedEndOfString";
-    case 13:
-      return "UnexpectedEndOfNumber";
-    case 14:
-      return "InvalidUnicode";
-    case 15:
-      return "InvalidEscapeCharacter";
-    case 16:
-      return "InvalidCharacter";
-  }
-  return "<unknown ParseErrorCode>";
-}
-
-// packages/core/dist/tokens.js
+var import_node_path9 = require("node:path");
 var at = (place) => `${place.file}:${place.line}`;
 var isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function cssName(path, prefix) {
@@ -10856,33 +11682,33 @@ function cssName(path, prefix) {
 }
 function expand2(paths, view) {
   return paths.flatMap((given) => {
-    const path = (0, import_node_path8.resolve)(given);
+    const path = (0, import_node_path9.resolve)(given);
     const files = view.list(path);
     if (!files)
       throw new Error(`Token file not found: ${path}`);
     if (files.length === 1 && files[0] === path)
       return files;
     return files.filter((file) => {
-      const name = (0, import_node_path8.basename)(file);
+      const name = (0, import_node_path9.basename)(file);
       return /\.jsonc?$/.test(name) && !/^\$|\.resolver\.json$/.test(name);
     });
   });
 }
 function readFile(file, view) {
-  if ((0, import_node_path8.basename)(file).endsWith(".resolver.json")) {
+  if ((0, import_node_path9.basename)(file).endsWith(".resolver.json")) {
     throw new Error(`${file}: resolver documents aren't supported yet. List the token files themselves.`);
   }
-  const text = view.read(file);
+  const text2 = view.read(file);
   const errors = [];
-  const tree = parseTree2(text, errors, { allowTrailingComma: true });
-  const lineAt = (offset) => text.slice(0, offset).split("\n").length;
+  const tree = parseTree2(text2, errors, { allowTrailingComma: true });
+  const lineAt = (offset) => text2.slice(0, offset).split("\n").length;
   const [error] = errors;
   if (error)
     throw new Error(`${file}:${lineAt(error.offset)}: ${printParseErrorCode(error.error)}`);
   if (tree?.type !== "object")
     throw new Error(`${file}: a token file must be a JSON object.`);
   const document2 = getNodeValue2(tree);
-  const valueKey = /"\$(?:value|ref)"\s*:/.test(text) ? "$value" : "value";
+  const valueKey = /"\$(?:value|ref)"\s*:/.test(text2) ? "$value" : "value";
   const property = (node, key2) => node.children?.find((child) => child.children?.[0]?.value === key2)?.children?.[1];
   const isToken = (node) => property(node, valueKey) !== void 0 || valueKey === "$value" && typeof property(node, "$ref")?.value === "string";
   const readGroup = (node) => {
@@ -11103,37 +11929,37 @@ function loadTokenLayers(files, themes, prefix, view = disk) {
 // packages/core/dist/packages.js
 var import_node_crypto = require("node:crypto");
 var import_node_fs4 = require("node:fs");
-var import_node_path9 = require("node:path");
+var import_node_path10 = require("node:path");
 var READ = /* @__PURE__ */ new Set([".css", ".scss", ".js", ".mjs", ".cjs", ".jsx", ".astro", ".vue", ".svelte"]);
 var MAX_SIZE = 4 * 1024 * 1024;
 var SKIPPED = /* @__PURE__ */ new Set(["node_modules", ".cache", ".bin", "test", "tests", "__tests__"]);
 function manifest(dir) {
   try {
-    return JSON.parse((0, import_node_fs4.readFileSync)((0, import_node_path9.join)(dir, "package.json"), "utf8"));
+    return JSON.parse((0, import_node_fs4.readFileSync)((0, import_node_path10.join)(dir, "package.json"), "utf8"));
   } catch {
     return void 0;
   }
 }
 function installed(name, from) {
-  for (let dir = from; ; dir = (0, import_node_path9.dirname)(dir)) {
-    const path = (0, import_node_path9.join)(dir, "node_modules", name);
-    if ((0, import_node_fs4.existsSync)((0, import_node_path9.join)(path, "package.json"))) {
+  for (let dir = from; ; dir = (0, import_node_path10.dirname)(dir)) {
+    const path = (0, import_node_path10.join)(dir, "node_modules", name);
+    if ((0, import_node_fs4.existsSync)((0, import_node_path10.join)(path, "package.json"))) {
       try {
         return (0, import_node_fs4.realpathSync)(path);
       } catch {
         return void 0;
       }
     }
-    if ((0, import_node_path9.dirname)(dir) === dir)
+    if ((0, import_node_path10.dirname)(dir) === dir)
       return void 0;
   }
 }
 function dependenciesOf(root2) {
-  let project = (0, import_node_path9.resolve)(root2);
-  while (!(0, import_node_fs4.existsSync)((0, import_node_path9.join)(project, "package.json"))) {
-    if ((0, import_node_path9.dirname)(project) === project)
+  let project = (0, import_node_path10.resolve)(root2);
+  while (!(0, import_node_fs4.existsSync)((0, import_node_path10.join)(project, "package.json"))) {
+    if ((0, import_node_path10.dirname)(project) === project)
       return { dirs: [], key: "" };
-    project = (0, import_node_path9.dirname)(project);
+    project = (0, import_node_path10.dirname)(project);
   }
   const found = /* @__PURE__ */ new Map();
   const queue = [];
@@ -11158,7 +11984,7 @@ function dependenciesOf(root2) {
 }
 var remembered = /* @__PURE__ */ new Map();
 function cacheFile(project) {
-  return (0, import_node_path9.join)(project, "node_modules", ".cache", "offplumb", "packages.json");
+  return (0, import_node_path10.join)(project, "node_modules", ".cache", "offplumb", "packages.json");
 }
 function recall(project, key2) {
   const inMemory = remembered.get(key2);
@@ -11177,17 +12003,17 @@ function recall(project, key2) {
 }
 function save(project, key2, known) {
   try {
-    if (!(0, import_node_fs4.existsSync)((0, import_node_path9.join)(project, "node_modules")))
+    if (!(0, import_node_fs4.existsSync)((0, import_node_path10.join)(project, "node_modules")))
       return;
-    (0, import_node_fs4.mkdirSync)((0, import_node_path9.dirname)(cacheFile(project)), { recursive: true });
+    (0, import_node_fs4.mkdirSync)((0, import_node_path10.dirname)(cacheFile(project)), { recursive: true });
     (0, import_node_fs4.writeFileSync)(cacheFile(project), JSON.stringify({ key: key2, names: Object.fromEntries(known) }));
   } catch {
   }
 }
-function sets(text, name) {
-  for (let at2 = text.indexOf(name); at2 !== -1; at2 = text.indexOf(name, at2 + 1)) {
-    const before = text[at2 - 1] ?? "";
-    const after = text.slice(at2 + name.length, at2 + name.length + 8);
+function sets(text2, name) {
+  for (let at2 = text2.indexOf(name); at2 !== -1; at2 = text2.indexOf(name, at2 + 1)) {
+    const before = text2[at2 - 1] ?? "";
+    const after = text2.slice(at2 + name.length, at2 + name.length + 8);
     if (/[\w-]/.test(before) || /^[\w-]/.test(after))
       continue;
     if (/^['"`]?\s*:/.test(after) || /['"`]/.test(before) && /^['"`]/.test(after))
@@ -11195,9 +12021,9 @@ function sets(text, name) {
   }
   return false;
 }
-function passedIn(text) {
+function passedIn(text2) {
   const names = [];
-  for (const [, inside] of text.matchAll(/define:vars=\{\{([^}]*)\}\}/g)) {
+  for (const [, inside] of text2.matchAll(/define:vars=\{\{([^}]*)\}\}/g)) {
     for (const part of inside.split(",")) {
       const key2 = part.split(":")[0].trim().replace(/^['"`]|['"`]$/g, "");
       if (/^[\w-]+$/.test(key2))
@@ -11226,17 +12052,17 @@ function setByPackages(root2, wanted) {
     } catch {
       return;
     }
-    let text;
+    let text2;
     if (path.endsWith(".astro") && bytes.includes("define:vars")) {
-      text = bytes.toString("utf8");
-      for (const name of passedIn(text))
+      text2 = bytes.toString("utf8");
+      for (const name of passedIn(text2))
         left.delete(name);
     }
     for (const name of left) {
       if (!bytes.includes(name))
         continue;
-      text ??= bytes.toString("utf8");
-      if (sets(text, name))
+      text2 ??= bytes.toString("utf8");
+      if (sets(text2, name))
         left.delete(name);
     }
   };
@@ -11250,11 +12076,11 @@ function setByPackages(root2, wanted) {
     for (const entry of entries) {
       if (left.size === 0)
         return;
-      const path = (0, import_node_path9.join)(dir, entry.name);
+      const path = (0, import_node_path10.join)(dir, entry.name);
       if (entry.isDirectory()) {
         if (!SKIPPED.has(entry.name))
           walk(path);
-      } else if (entry.isFile() && READ.has((0, import_node_path9.extname)(entry.name)) && !/\.(?:d\.ts|map)$/.test(entry.name)) {
+      } else if (entry.isFile() && READ.has((0, import_node_path10.extname)(entry.name)) && !/\.(?:d\.ts|map)$/.test(entry.name)) {
         readFile2(path);
       }
     }
@@ -11425,7 +12251,7 @@ function loadLayers(config, view = disk) {
   return layers;
 }
 function loadConfig(path) {
-  const absolute = (0, import_node_path10.resolve)(path);
+  const absolute = (0, import_node_path11.resolve)(path);
   const raw = JSON.parse((0, import_node_fs5.readFileSync)(absolute, "utf8"));
   for (const key2 of ["css", "tokens", "styles", "reads"]) {
     if (raw[key2] !== void 0 && !Array.isArray(raw[key2])) {
@@ -11456,14 +12282,14 @@ function loadConfig(path) {
       throw new Error(`${path}: the pair background ${pair.background} must be one property, not a pattern.`);
     }
   }
-  const files = (list2) => list2?.map((file) => (0, import_node_path10.resolve)((0, import_node_path10.dirname)(absolute), file));
+  const files = (list2) => list2?.map((file) => (0, import_node_path11.resolve)((0, import_node_path11.dirname)(absolute), file));
   return {
     ...raw,
     css: files(raw.css),
     tokens: files(raw.tokens),
     styles: files(raw.styles),
     reads: files(raw.reads),
-    root: (0, import_node_path10.dirname)(absolute),
+    root: (0, import_node_path11.dirname)(absolute),
     themes: raw.themes.map((theme) => ({ ...theme, css: files(theme.css), tokens: files(theme.tokens) }))
   };
 }
@@ -11506,14 +12332,14 @@ function chooseBase(given, event, directory) {
 }
 
 // packages/action/src/commands.ts
-var escapeData = (text) => text.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
-var escapeProperty = (text) => escapeData(text).replace(/:/g, "%3A").replace(/,/g, "%2C");
+var escapeData = (text2) => text2.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+var escapeProperty = (text2) => escapeData(text2).replace(/:/g, "%3A").replace(/,/g, "%2C");
 function annotation(level, message, place = {}) {
   const properties = Object.entries(place).filter(([, value]) => value !== void 0).map(([name, value]) => `${name}=${escapeProperty(String(value))}`).join(",");
   return `::${level}${properties ? ` ${properties}` : ""}::${escapeData(message)}`;
 }
-function cell(text) {
-  return text.replace(/\s+/g, " ").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/[\\`*_{}[\]()#+!|~@]/g, (character) => `&#${character.charCodeAt(0)};`);
+function cell(text2) {
+  return text2.replace(/\s+/g, " ").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/[\\`*_{}[\]()#+!|~@]/g, (character) => `&#${character.charCodeAt(0)};`);
 }
 
 // packages/action/src/run.ts
@@ -11561,7 +12387,7 @@ function summary(report, pathOf, headline) {
 }
 function run(env, print) {
   const workspace = real2(env.GITHUB_WORKSPACE || process.cwd());
-  const directory = (0, import_node_path11.resolve)(workspace, input(env, "working-directory", "."));
+  const directory = (0, import_node_path12.resolve)(workspace, input(env, "working-directory", "."));
   const failOn = input(env, "fail-on", "error");
   if (!["error", "warning", "never"].includes(failOn)) {
     print(annotation("error", `fail-on is "${failOn}". It can be error, warning or never.`));
@@ -11570,7 +12396,7 @@ function run(env, print) {
   let report;
   let base;
   try {
-    const config = loadConfig((0, import_node_path11.resolve)(directory, input(env, "config", "offplumb.config.json")));
+    const config = loadConfig((0, import_node_path12.resolve)(directory, input(env, "config", "offplumb.config.json")));
     base = chooseBase(input(env, "base"), readEvent(env), config.root);
     report = check(config, { diff: base });
   } catch (error) {
@@ -11582,8 +12408,8 @@ function run(env, print) {
   const errors = report.findings.filter((finding) => finding.severity === "error");
   const warnings = report.findings.filter((finding) => finding.severity === "warning");
   const inside = (file) => {
-    const path = (0, import_node_path11.relative)(workspace, file);
-    return path && !path.startsWith("..") && !(0, import_node_path11.isAbsolute)(path) ? path.split(import_node_path11.sep).join("/") : void 0;
+    const path = (0, import_node_path12.relative)(workspace, file);
+    return path && !path.startsWith("..") && !(0, import_node_path12.isAbsolute)(path) ? path.split(import_node_path12.sep).join("/") : void 0;
   };
   const pathOf = (file) => inside(file) ?? file;
   const annotate = (findings) => {

@@ -53,7 +53,10 @@ export interface AllowEntry {
 }
 
 export interface OffplumbConfig {
-  /** CSS files that declare the tokens and aliases. `@import`s are followed. */
+  /**
+   * CSS files that declare the tokens and aliases. `@import`s are followed. A script is read for its css`` templates
+   * and for what a Mantine theme in it makes Mantine set.
+   */
   css?: string[];
   /**
    * Design-token JSON, as files or directories: DTCG or Style Dictionary. Where `css`

@@ -4,6 +4,8 @@ Until 1.0, a minor version can add rules, so it can find things the one before d
 
 ## Unreleased
 
+- **A Mantine theme written in JavaScript is read.** The colors a theme adds, its spacing steps, and the font sizes, line heights and radii it changes are custom properties Mantine sets when the page runs, from `createTheme`, a theme on `MantineProvider`, or a `cssVariablesResolver`. They're read the way Mantine writes them, through `rem()`, `colorsTuple()`, `virtualColor()`, names from the file or the project's own modules, and `paths` aliases in tsconfig.json. `offplumb init` lists the files after Mantine's stylesheet, and says when part of a theme is worked out as the page runs, like generated colors, whose names are known and not their values. In the fresh round before it, 23 of the errors judged wrong were names a theme adds or sizes it changes; with the theme read, none are errors, and the 11 judged right are unchanged ([accuracy](accuracy/README.md#sizes-on-a-scale-of-their-own-on-twenty-one-more)).
+
 - **A pale gray border or outline on a page that turns dark is an error,** whether written in or from the palette. It stays a pale line on the dark page. Readers judged every one drawn from the first three rounds a bug, and one of two in the fresh round after ([accuracy](accuracy/README.md#082-and-the-pale-line-rule-on-ten-more)). White isn't, since a white border is usually meant to stand out.
 
 From the rounds on projects it hadn't seen, a value that matched a token for some other job was wrong almost every time, so a match is an error only where the token is for that job ([accuracy](accuracy/README.md#value-matches-for-the-same-job-on-twenty-more)):

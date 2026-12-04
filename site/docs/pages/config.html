@@ -4,7 +4,7 @@
 
 <h2 id="where">Where things are</h2>
 <dl class="terms">
-  <div id="css"><dt><code>css</code></dt><dd>Files that declare your tokens and aliases: CSS, a script’s <code>css`…`</code> template, or a component’s <code>&lt;style&gt;</code>. Relative imports are followed.</dd></div>
+  <div id="css"><dt><code>css</code></dt><dd>Files that declare your tokens and aliases: CSS, a script’s <code>css`…`</code> template, or a component’s <code>&lt;style&gt;</code>. Relative imports are followed. A script that hands Mantine a theme, with <code>createTheme</code>, on <code>MantineProvider</code> or in a <code>cssVariablesResolver</code>, declares what Mantine sets from it: <code>colors: { ink: [...] }</code> is <code>--mantine-color-ink-0</code> to <code>-9</code>. List it after Mantine’s stylesheet.</dd></div>
   <div id="tokens"><dt><code>tokens</code></dt><dd>Design-token JSON, as files or directories: DTCG or Style Dictionary. Use it with <code>css</code> or instead of it. Where both declare a name, the CSS wins.</dd></div>
   <div id="token-prefix"><dt><code>tokenPrefix</code></dt><dd>The prefix your build puts on every token’s name.</dd></div>
   <div id="styles"><dt><code>styles</code></dt><dd>Components to check, as files or directories. Tests, stories, <code>dist</code> and <code>node_modules</code> are skipped. A file can be under <code>css</code> as well, and then both its tokens and its styles are checked.</dd></div>

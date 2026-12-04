@@ -99,10 +99,11 @@ describe('init', () => {
     ]);
   });
 
-  it("writes one config for a project's Mantine apps, and says when a theme is set in code", () => {
+  it("writes one config for a project's Mantine apps, with the theme it sets in code", () => {
     const root = project({
       'packages/app/package.json': JSON.stringify({ dependencies: { '@mantine/core': '^8.3.0' } }),
-      'packages/app/src/main.tsx': 'const theme = createTheme({ fontSizes: { xs: "0.6875rem" } });',
+      'packages/app/src/main.tsx': 'const theme = createTheme({ fontSizes: { xs: "0.6875rem" }, colors: { brand: generateColors("#fa9549") } });',
+      'packages/app/src/main.test.tsx': 'const theme = createTheme({ fontSizes: { xs: "1rem" } });',
       'packages/app/src/App.module.css': '.a { padding: 16px }',
       'packages/ui/package.json': JSON.stringify({ peerDependencies: { '@mantine/core': '^8.3.0' } }),
       'packages/ui/src/Card.module.css': '.b { color: var(--mantine-color-text) }',
@@ -113,7 +114,8 @@ describe('init', () => {
     const [found] = detect(root);
     expect(found!.system).toBe('Mantine');
     expect(found!.config!.styles).toEqual(['packages/app/src', 'packages/ui/src']);
-    expect(found!.notes[0]).toContain('packages/app/src/main.tsx passes Mantine a theme');
+    expect(found!.config!.css).toEqual(['node_modules/@mantine/core/styles/default-css-variables.css', 'packages/app/src/main.tsx']);
+    expect(found!.notes[0]).toContain('Mantine theme in packages/app/src/main.tsx sets is worked out when the page runs');
   });
 
   it("reads Mantine 7.1's stylesheet where it was kept then, and says Mantine 5 has none", () => {

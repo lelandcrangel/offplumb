@@ -2,6 +2,7 @@ import { dirname, resolve } from 'node:path';
 import postcss, { type AtRule, type ChildNode, type Container, type Document, type Rule } from 'postcss';
 import { disk, type FileView } from './files.js';
 import { cssIn } from './styles.js';
+import { withMantineCss } from './mantine.js';
 import type { ThemeConfig } from './types.js';
 
 export interface Declaration {
@@ -45,7 +46,20 @@ function specificity(selector: string): number {
 const IMPORT = /^(?:url\()?\s*['"]?([^'")\s]+)['"]?\s*\)?/;
 
 /** A file's CSS. Tokens may be kept in a script's css`` or in a component's <style>. */
-const cssOf = (path: string, view: FileView) => (path.endsWith('.css') ? view.read(path) : cssIn(path, view.read(path)));
+function cssOf(path: string, view: FileView): string {
+  if (path.endsWith('.css')) return view.read(path);
+  const text = view.read(path);
+  const css = cssIn(path, text);
+  if (!/\.[cm]?[jt]sx?$/.test(path)) return css;
+  // And what the Mantine theme a script holds makes Mantine set.
+  return withMantineCss(path, text, css, (file) => {
+    try {
+      return view.exists(file) ? view.read(file) : undefined;
+    } catch {
+      return undefined;
+    }
+  });
+}
 
 const mediaKey = (query: string) => query.toLowerCase().replace(/^@media\s*/, '').replace(/\s+/g, '');
 

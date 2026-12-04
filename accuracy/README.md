@@ -239,6 +239,8 @@ But the round was the worst yet, and most of it was one thing the rules don't kn
 
 Leaving those out, errors were 16 of 35. The rest: sizes in files that keep a pixel rhythm without crossing the two-to-one line (Chicory, 4; Satisfactory Logistics, 4), palette grays in apps that are only ever light (Eagle, 2), and colors in Astro's docs that are the values of tokens the config doesn't read (3).
 
+So the check now reads a Mantine theme written in JavaScript (see the changelog). Run again on the ten Mantine apps, with configs from the new `init`, the sample's errors went from 11 right of 54 to 11 of 31: the 12 Trophy Hunt names, Eagle's 2 steps and VisaWhen's 6 names are no longer errors, and three of VisaWhen's sizes are warnings that name the theme's value as the nearest. Two of its line heights are still errors, now naming the theme's own `lg` and `xs`, which are what 1.4 and 1.45 are. That is a re-count on projects the change was made for, not evidence; the next fresh round is.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.

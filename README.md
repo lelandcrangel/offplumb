@@ -80,7 +80,7 @@ npm install -g offplumb
 
 Or run it once without installing: `npx offplumb check`.
 
-On Docusaurus, VitePress, Starlight or Mantine, `offplumb init` writes the config. It reads your framework's own config for the stylesheets and the theme selectors, and the tokens from the version you have installed. It writes one config for each site it finds, and says what it couldn't see.
+On Docusaurus, VitePress, Starlight or Mantine, `offplumb init` writes the config. It reads your framework's own config for the stylesheets and the theme selectors, and the tokens from the version you have installed. On Mantine it lists the files that hand Mantine a theme in JavaScript too, so the check knows the colors, spacing steps and sizes Mantine sets from it when the page runs. It writes one config for each site it finds, and says what it couldn't see.
 
 Otherwise, write `offplumb.config.json` yourself:
 
@@ -101,7 +101,7 @@ Otherwise, write `offplumb.config.json` yourself:
 }
 ```
 
-- `css` — the files that declare your tokens: CSS, or a script's `` css`…` `` or a component's `<style>`. Imports are followed.
+- `css` — the files that declare your tokens: CSS, or a script's `` css`…` `` or a component's `<style>`. Imports are followed. A script that hands Mantine a theme, with `createTheme`, on `MantineProvider` or in a `cssVariablesResolver`, declares what Mantine sets from it: `colors: { ink: [...] }` is `--mantine-color-ink-0` to `-9`. List it after Mantine's stylesheet. Values worked out when the page runs, like generated colors, declare their names only.
 - `tokens` — design-token JSON, as files or directories. Use it with `css`, or instead of it. Where both declare a name, the CSS wins.
 - `tokenPrefix` — the prefix your build puts on token names.
 - `themes` — the first is the base; the rest override it. A theme is dark if its name says so; otherwise set `"scheme": "dark"`.

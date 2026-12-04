@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'n
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import postcss from 'postcss';
 import { normalize, ROOT } from './css-vars.js';
+import { hasMantineTheme, mantineDeclarations } from './mantine.js';
 import type { OffplumbConfig, ThemeConfig } from './types.js';
 
 /** A site or app whose design system Offplumb knows, and the config that checks it. */
@@ -319,27 +320,39 @@ export function detect(root: string): Found[] {
     } else {
       const styles = apps.map((app) => (existsSync(join(app, 'src')) ? join(app, 'src') : app));
       const notes: string[] = [];
-      const themed = styles.flatMap((dir) => filesWith(dir, /\bcreateTheme\s*\(/));
-      if (themed.length) {
-        const [first] = [...themed].sort((a, b) => Number(/[\\/]examples?[\\/]/.test(a)) - Number(/[\\/]examples?[\\/]/.test(b)));
+      // The themes the apps hand Mantine in JavaScript, read for the custom properties Mantine sets from them.
+      // A test's or an example's theme isn't the app's.
+      const read = (file: string) => (existsSync(file) && statSync(file).isFile() ? readFileSync(file, 'utf8') : undefined);
+      // A Next app keeps its theme in `pages` or `app`, beside its `src`.
+      const themed = apps
+        .flatMap((dir) => filesWith(dir, hasMantineTheme, apps.filter((other) => other !== dir && other.startsWith(dir + sep))))
+        .filter((file) => !/[\\/](?:examples?|__tests__|tests?|stories)[\\/]|\.(?:test|spec|stories)\.[cm]?[jt]sx?$/.test(file))
+        .map((file) => ({ file, set: mantineDeclarations(file, readFileSync(file, 'utf8'), read) }))
+        .filter(({ set }) => set.length > 0);
+      const unread = themed.filter(({ set }) => set.some(({ value }) => value === undefined));
+      if (unread.length) {
+        const [first] = unread;
         notes.push(
-          `${posix(relative(root, first!))}${themed.length > 1 ? ` and ${themed.length - 1} more pass` : ' passes'} Mantine a theme. ` +
-            `Values a theme changes, such as a font size, are set when the page runs, so they're compared with Mantine's own.`,
+          `Some of what the Mantine theme in ${posix(relative(root, first!.file))}${unread.length > 1 ? ` and ${unread.length - 1} more` : ''} sets is worked out ` +
+            `when the page runs, such as generated colors, so the check knows those names and not their values.`,
         );
       }
       const own = tokenFiles(styles.flatMap(cssUnder), MANTINE.themes);
-      found.push({ system: 'Mantine', dir: root, config: configFor(root, tokens, own, [], MANTINE.themes, styles), notes });
+      const config = configFor(root, tokens, own, [], MANTINE.themes, styles);
+      // After Mantine's own tokens, which a theme changes, and before the app's stylesheets.
+      config.css!.splice(1, 0, ...themed.map(({ file }) => posix(relative(root, file))));
+      found.push({ system: 'Mantine', dir: root, config, notes });
     }
   }
   return found.map(({ styles: _, ...site }) => site);
 }
 
-/** Script files under `dir` whose text matches. */
-function filesWith(dir: string, pattern: RegExp): string[] {
-  if (!existsSync(dir)) return [];
+/** Script files under `dir`, but not under `skip`, whose text passes a test. */
+function filesWith(dir: string, test: (text: string) => boolean, skip: string[] = []): string[] {
+  if (!existsSync(dir) || !statSync(dir).isDirectory() || skip.includes(dir)) return [];
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) return SKIP.test(entry.name) ? [] : filesWith(path, pattern);
-    return /\.[cm]?[jt]sx?$/.test(entry.name) && pattern.test(readFileSync(path, 'utf8')) ? [path] : [];
+    if (entry.isDirectory()) return SKIP.test(entry.name) || entry.name.startsWith('.') ? [] : filesWith(path, test, skip);
+    return /\.[cm]?[jt]sx?$/.test(entry.name) && !/\.d\.ts$/.test(entry.name) && test(readFileSync(path, 'utf8')) ? [path] : [];
   });
 }
