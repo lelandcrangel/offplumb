@@ -2,7 +2,7 @@
 
 Until 1.0, a minor version can add rules, so it can find things the one before didn't.
 
-## Unreleased
+## 0.8.3 (2026-12-04)
 
 - **`offplumb check --html report.html` writes the report as a page,** to open in a browser, as well as printing it. Problems come first and warnings are folded, grouped by cause as the text report groups them. Each shows its value in every theme as a swatch, the token to use, and every place as a link that opens VS Code, Cursor or Zed at the line. Search it, or narrow it to a rule or a file. Where something is meant, Not a problem asks why, and the page collects an `allow` entry for each, with its reason, to copy into the config: a token by its name, a style by its value, and by its file when it's in one. It's one file, with nothing to install, no server and no network.
 
@@ -38,6 +38,8 @@ Then on twenty-three more projects none of the rounds had seen, errors were righ
 - **A size in a file that keeps a scale of its own is a warning,** where at least twice as many of the file's sizes are ones no token has as are on the scale. There, a 12px that equals a token is most likely chance, not a stray. On the last fresh round, 25 of 36 size errors were judged taste or false, most of them in two apps that size their widgets by the pixel; with this, 10 of those and 2 right ones become warnings. Over every round judged so far, size errors go from 50 of 78 right to 48 of 66. That's a re-count, so a fresh round has to bear it out.
 
 On twenty-one projects none of the rounds had seen, ten of them Mantine apps, errors were right 16 times in 62, against 20 of 79 for the rules before. The 17 errors the change made warnings were 13 taste and 4 drift. Most of the wrong errors, 27 of 46, came from Mantine themes written in JavaScript, which add colors and spacing steps and change sizes when the page runs; the check doesn't read those yet.
+
+Expect fewer errors than 0.8.2 on the same code, above all in Mantine apps and wherever a package sets names, except for a pale gray border or outline on a page that turns dark, which is now one. To stay put, use `@v0.8.2`.
 
 ## 0.8.2 (2026-12-03)
 
