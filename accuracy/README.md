@@ -164,6 +164,31 @@ That is better than the two fresh rounds before, 13 of 26 and 17 of 35, but not 
 - Rolldown's `--vt-c-*` names are in a component copied from Vue's docs that seems never to be shown. The reader called them bugs, since they do nothing, and its theme package was checked: it doesn't declare them.
 - A `z-index` that a token has is now right 1 time in 6, over the rounds.
 
+#### Installed packages, on eighteen more
+
+Then names a package sets stopped being reported (see the changelog), and the rules were tried on eighteen projects none of the rounds had seen, this time with everything they depend on installed, not only the system's package: DevLake, OpenRefine, Fiber, Ignite, JHipster, Geyser and Web3Auth (on Docusaurus), Endo, Swagger and ATLauncher (on Starlight), Altair, Pinia Colada, Gate and Terramate (on VitePress), and MakoTools, Qdrant and Prosperity (on Mantine). Gate has no system to read, and MakoTools is on Mantine 5, which keeps its theme in JavaScript. A nineteenth, Aptos, wouldn't install on the Node it was tried on. The configs came from `offplumb init`, and the sample was drawn and judged as before.
+
+| Errors | Right |
+| --- | --- |
+| A size written in where a token has it | 11 of 12 |
+| A name nothing declares (`unknown-token`) | 6 of 8 |
+| A color written in (`raw-color`) | 4 of 13 |
+| A color that stays the same in every theme (`theme-static-color`) | 0 of 2 |
+| Two backgrounds that become one color in a theme (`theme-collapse`) | 0 of 1 |
+| Contrast in a theme (`theme-contrast`) | 0 of 1 |
+| All | 21 of 37 |
+
+Warnings were right 6 times in 53. The rules from before the change had the same errors and 4 more, the same two names reported twice in Terramate, both set by VitePress's own components and both judged false.
+
+That is the worst round since the first, and most of it was the configs, not the rules:
+
+- Ignite turns Docusaurus's color switch off, so its site is only ever light. `init` gave it a dark theme anyway, and five colors were reported because the dark page lacked them. Readers called all five taste.
+- Swagger's docs set their dark colors under `:root[data-theme=dark]`, which `init` didn't count as Starlight's dark theme, so two names set there were reported as declared nowhere.
+- Altair's theme loads its stylesheets in an order `init` didn't follow, so its own brand color lost to the one it replaces. That made a contrast error, a static-color error and a white on the brand reported wrongly.
+- The rest were a logo's fills in an inline SVG (2), rules nothing renders (2: a search box Docusaurus doesn't show and a leftover variable), a border that a dark rule replaces (1) and a line height on code that matches a token by chance (1).
+
+The first three were fixed in `init`, and the base theme's own rules were made to stop leaking into the other themes, which the Swagger case also needed. A re-count of the same sample under the fixed build has 21 of 29 errors right, but a re-count isn't evidence; the next fresh round is. Still missed: logo art, dead rules, and a token Swagger sets only for dark and reads only inside dark rules, which is reported as set in one theme.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.

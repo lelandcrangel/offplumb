@@ -22,7 +22,7 @@ Of the names reported as declared nowhere that were warnings, readers judged 37 
 - **`offplumb init` finds Infima where pnpm keeps it,** inside Docusaurus's theme, instead of saying it isn't installed.
 - **`offplumb init` reads Mantine 7.0 to 7.2,** which kept the stylesheet in `esm/index.css`, and says that Mantine 6 and before have no CSS tokens to read instead of saying it isn't installed.
 
-On eighteen more projects none of the rounds had seen, errors were right 21 times in 37, and the rules before had the same, plus 4 more that were wrong. The wrong ones were mostly configs that `init` got wrong, so it got fixed:
+On eighteen more projects none of the rounds had seen, errors were right 21 times in 37, and the rules before had the same, plus 4 more that were wrong. The wrong ones were mostly configs that `init` got wrong, so `init` was fixed (the round is in [accuracy](accuracy/README.md)):
 
 - **A VitePress theme's stylesheets are listed in the order it imports them,** following its `index.ts` and the modules it re-exports, since the later one wins. Read in the wrong order, a site's own colors lost to the ones it replaces.
 - **Starlight's dark theme takes the site's own `:root[data-theme=dark]` rules,** not only `:root`. A token set there for dark was reported as declared nowhere.
