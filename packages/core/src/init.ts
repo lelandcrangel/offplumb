@@ -123,6 +123,29 @@ function namedCss(configFile: string): string[] {
   return files;
 }
 
+/** The stylesheets a theme's entry imports, in the order it loads them, following its own modules. */
+function importedCss(entry: string, seen = new Set<string>()): string[] {
+  if (seen.has(entry)) return [];
+  seen.add(entry);
+  let text: string;
+  try {
+    text = readFileSync(entry, 'utf8');
+  } catch {
+    return [];
+  }
+  const found: string[] = [];
+  for (const [, path] of text.matchAll(/^\s*(?:import|export)\b[^'"`;]*?['"`](\.{1,2}\/[^'"`]+)['"`]/gm)) {
+    const base = resolve(dirname(entry), path!);
+    if (base.endsWith('.css')) {
+      if (existsSync(base) && !found.includes(base)) found.push(base);
+      continue;
+    }
+    const module = ['', '.ts', '.mts', '.js', '.mjs', '/index.ts', '/index.js'].map((end) => base + end).find((file) => existsSync(file) && statSync(file).isFile());
+    if (module && !/\.vue$/.test(module)) for (const file of importedCss(module, seen)) if (!found.includes(file)) found.push(file);
+  }
+  return found;
+}
+
 interface System {
   name: string;
   /** The file that says a folder is one of these, or a test of the folder. */
@@ -134,9 +157,16 @@ interface System {
   themes: Theme[];
   /** Where the site's own styles are, from its folder. */
   styles(dir: string): string[];
-  /** The site's own stylesheets the config file names. */
+  /** The site's own stylesheets the config file names, or its theme loads, in the order they're loaded. */
   named?(dir: string, marker: string): string[];
+  /** The themes a site has, where it can turn some off. */
+  themesFor?(marker: string): Theme[];
 }
+
+const DOCUSAURUS_THEMES: Theme[] = [
+  { name: 'light', selector: [':root', "[data-theme='light']"], marker: /\[data-theme='light'\]/ },
+  { name: 'dark', selector: ["[data-theme='dark']"], marker: /\[data-theme='dark'\]/ },
+];
 
 const SYSTEMS: System[] = [
   {
@@ -144,12 +174,15 @@ const SYSTEMS: System[] = [
     is: (dir) => firstOf(dir, ['docusaurus.config.js', 'docusaurus.config.mjs', 'docusaurus.config.ts', 'docusaurus.config.cjs', 'docusaurus.config.mts']),
     package: ['infima', ['dist/css/default/default.css']],
     through: ['@docusaurus/preset-classic', '@docusaurus/theme-classic'],
-    themes: [
-      { name: 'light', selector: [':root', "[data-theme='light']"], marker: /\[data-theme='light'\]/ },
-      { name: 'dark', selector: ["[data-theme='dark']"], marker: /\[data-theme='dark'\]/ },
-    ],
+    themes: DOCUSAURUS_THEMES,
     styles: (dir) => [join(dir, 'src')],
     named: (_, marker) => namedCss(marker),
+    // With the switch off and the system's setting ignored, a site has the one mode it starts in.
+    themesFor: (marker) => {
+      const text = readFileSync(marker, 'utf8');
+      if (!/disableSwitch\s*:\s*true/.test(text) || /respectPrefersColorScheme\s*:\s*true/.test(text)) return DOCUSAURUS_THEMES;
+      return /defaultMode\s*:\s*['"`]dark/.test(text) ? [DOCUSAURUS_THEMES[1]!] : [DOCUSAURUS_THEMES[0]!];
+    },
   },
   {
     name: 'VitePress',
@@ -161,6 +194,11 @@ const SYSTEMS: System[] = [
       { name: 'dark', selector: ['.dark'], marker: /\.dark(?![\w-])/ },
     ],
     styles: (dir) => [join(dir, '.vitepress')],
+    // A later stylesheet wins, so they're listed as the theme imports them: Altair's custom.css comes after its vars.css.
+    named: (dir) => {
+      const entry = ['ts', 'mts', 'js', 'mjs'].map((ext) => join(dir, `.vitepress/theme/index.${ext}`)).find((file) => existsSync(file));
+      return entry ? importedCss(entry) : [];
+    },
   },
   {
     name: 'Starlight',
@@ -170,7 +208,8 @@ const SYSTEMS: System[] = [
     },
     package: ['@astrojs/starlight', ['dist/style/props.css', 'style/props.css']],
     themes: [
-      { name: 'dark', selector: [':root'] },
+      // Dark is the page's own, and a site may set more for it under `:root[data-theme='dark']`.
+      { name: 'dark', selector: [':root'], marker: /\[data-theme='dark'\]/ },
       { name: 'light', selector: ["[data-theme='light']"], marker: /\[data-theme='light'\]/ },
     ],
     styles: (dir) => [join(dir, 'src')],
@@ -252,8 +291,9 @@ export function detect(root: string): Found[] {
         continue;
       }
       const named = system.named?.(dir, marker).filter((file) => !/[\\/]node_modules[\\/]/.test(file)) ?? [];
-      const own = tokenFiles([...named, ...styles.flatMap(cssUnder)], system.themes);
-      found.push({ system: system.name, dir, config: configFor(dir, tokens, own, named, system.themes, styles), notes: [], styles });
+      const themes = system.themesFor?.(marker) ?? system.themes;
+      const own = tokenFiles([...named, ...styles.flatMap(cssUnder)], themes);
+      found.push({ system: system.name, dir, config: configFor(dir, tokens, own, named, themes, styles), notes: [], styles });
     }
   }
   // Mantine is a package an app depends on, so one config for every app in the project that does.

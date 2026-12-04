@@ -54,6 +54,37 @@ describe('init', () => {
     ]);
   });
 
+  it("lists a VitePress theme's stylesheets in the order it imports them, since the later one wins", () => {
+    const root = project({
+      '.vitepress/config.ts': 'export default {}',
+      '.vitepress/theme/index.ts': "import './fonts.css';\nexport * from './base';\nimport './custom.css';",
+      '.vitepress/theme/base.ts': "import './styles/vars.css';\nexport default {};",
+      '.vitepress/theme/custom.css': ':root { --vp-c-brand-1: #64cb29 }',
+      '.vitepress/theme/styles/vars.css': ':root { --vp-c-brand-1: #5672cd }',
+      'node_modules/vitepress/dist/client/theme-default/styles/vars.css': ':root { --vp-c-bg: #fff } .dark { --vp-c-bg: #1b1b1f }',
+    });
+    expect(detect(root)[0]!.config!.css).toEqual([
+      'node_modules/vitepress/dist/client/theme-default/styles/vars.css',
+      '.vitepress/theme/styles/vars.css',
+      '.vitepress/theme/custom.css',
+    ]);
+  });
+
+  it("takes a Starlight site's own rules for dark, and one theme where a Docusaurus site turns the switch off", () => {
+    const starlight = project({
+      'astro.config.mjs': "import starlight from '@astrojs/starlight'; export default { integrations: [starlight({ customCss: ['./src/custom.css'] })] };",
+      'node_modules/@astrojs/starlight/dist/style/props.css': ":root { --sl-color-text: #ddd } :root[data-theme='light'] { --sl-color-text: #222 }",
+      'src/custom.css': ':root[data-theme=dark] { --sl-color-header-bg: #2b3239 }',
+    });
+    expect(detect(starlight)[0]!.config!.themes[0]).toEqual({ name: 'dark', selector: [':root', ':root[data-theme=dark]'] });
+    const docusaurus = project({
+      'docusaurus.config.js': "module.exports = { themeConfig: { colorMode: { defaultMode: 'light', disableSwitch: true } } }",
+      'node_modules/infima/dist/css/default/default.css': INFIMA,
+      'src/css/custom.css': ':root { --brand: #45ba4b }',
+    });
+    expect(detect(docusaurus)[0]!.config!.themes).toEqual([{ name: 'light', selector: [':root', "[data-theme='light']"] }]);
+  });
+
   it("doesn't take a page's own variant of a theme for the theme", () => {
     const root = project({
       'astro.config.mjs': "import starlight from '@astrojs/starlight'; export default { integrations: [starlight({ customCss: ['./src/custom.css'] })] };",

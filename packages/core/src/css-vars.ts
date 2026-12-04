@@ -145,6 +145,8 @@ export function loadThemeLayers(
     };
   });
   const visited = new Set<string>();
+  /** What the base theme's rules for the whole page set, before any rule for that theme alone. */
+  const shared = new Map<string, Declaration>();
   /** With two themes, `html:not(.dark)` is the other one: VitePress sites write their light theme that way. */
   const otherThan = (selector: string) => {
     const not = selector.match(/^:root:not\(([^()]+)\)$/)?.[1];
@@ -180,6 +182,10 @@ export function loadThemeLayers(
         return [{ layer: layers.get(name)!, weights: strength.get(name)!, weight: Math.max(...matching.map(({ weight }) => weight)) }];
       });
       if (declaring.length === 0) return;
+      // The base theme's rule for the whole page, as against one for that theme alone, like Starlight's
+      // `:root[data-theme='dark']` beside its `:root`: what the others take from the base is the page's.
+      const base = places[0];
+      const isShared = !!base && base.media === undefined && written.some(({ is }) => /^(?::root|:host|body|\*)$/.test(is) && base.selectors.has(is));
       const read = (node: ChildNode) => {
         if (node.type === 'atrule' && (node.name === 'layer' || (node.name === 'supports' && isSupported(node.params)))) node.each(read);
         if (node.type !== 'decl' || !node.prop.startsWith('--')) return;
@@ -196,11 +202,21 @@ export function loadThemeLayers(
           weights.set(node.prop, weight);
           layer.set(node.prop, declaration);
         }
+        if (isShared) shared.set(node.prop, declaration);
       };
       rule.each(read);
     });
   };
 
   for (const file of files) visit(file);
+  // Where the base theme's own rule replaced the page's value, the other themes still have the page's.
+  const baseLayer = themes[0] ? layers.get(themes[0].name)! : undefined;
+  for (const [name, declaration] of shared) {
+    if (baseLayer?.get(name) === declaration) continue;
+    for (const theme of themes.slice(1)) {
+      const layer = layers.get(theme.name)!;
+      if (!layer.has(name)) layer.set(name, declaration);
+    }
+  }
   return layers;
 }

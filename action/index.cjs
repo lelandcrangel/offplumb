@@ -7684,6 +7684,7 @@ function loadThemeLayers(files, themes, view = disk) {
     };
   });
   const visited = /* @__PURE__ */ new Set();
+  const shared = /* @__PURE__ */ new Map();
   const otherThan = (selector) => {
     const not = selector.match(/^:root:not\(([^()]+)\)$/)?.[1];
     if (!not || places.length !== 2)
@@ -7722,6 +7723,8 @@ function loadThemeLayers(files, themes, view = disk) {
       });
       if (declaring.length === 0)
         return;
+      const base = places[0];
+      const isShared = !!base && base.media === void 0 && written.some(({ is }) => /^(?::root|:host|body|\*)$/.test(is) && base.selectors.has(is));
       const read = (node) => {
         if (node.type === "atrule" && (node.name === "layer" || node.name === "supports" && isSupported(node.params)))
           node.each(read);
@@ -7740,12 +7743,24 @@ function loadThemeLayers(files, themes, view = disk) {
           weights.set(node.prop, weight);
           layer.set(node.prop, declaration);
         }
+        if (isShared)
+          shared.set(node.prop, declaration);
       };
       rule2.each(read);
     });
   };
   for (const file of files)
     visit2(file);
+  const baseLayer = themes[0] ? layers.get(themes[0].name) : void 0;
+  for (const [name, declaration] of shared) {
+    if (baseLayer?.get(name) === declaration)
+      continue;
+    for (const theme of themes.slice(1)) {
+      const layer = layers.get(theme.name);
+      if (!layer.has(name))
+        layer.set(name, declaration);
+    }
+  }
   return layers;
 }
 

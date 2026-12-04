@@ -46,6 +46,20 @@ describe('themes', () => {
     expect(found({ 'tokens.css': tokens }, { themes })).toEqual(['theme-static-color --badge']);
   });
 
+  it("gives the other themes the page's value where the base theme's own rule sets another (Starlight)", () => {
+    // Dark is the page's own, and the site sets more for it under `:root[data-theme='dark']`: light still has `:root`'s.
+    const tokens = `
+      :root { --gray-2: #eee; --text: var(--gray-2); --bg: var(--gray-9); --gray-9: #111; }
+      :root[data-theme='light'] { --gray-2: #222; --gray-9: #fafafa; }
+      :root { --neutral-3: #f0f3f5; }
+      :root[data-theme=dark] { --text: var(--neutral-3); }`;
+    const themes = [
+      { name: 'dark', selector: [':root', ':root[data-theme=dark]'] },
+      { name: 'light', selector: "[data-theme='light']" },
+    ];
+    expect(found({ 'tokens.css': tokens }, { themes })).toEqual([]);
+  });
+
   it('do not set a token again in a rule they share', () => {
     const tokens = `
       :root { --gray-100: #f1f5f9; --gray-800: #1e293b; --surface: var(--gray-100); --text: var(--gray-800); }

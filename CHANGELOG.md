@@ -22,6 +22,13 @@ Of the names reported as declared nowhere that were warnings, readers judged 37 
 - **`offplumb init` finds Infima where pnpm keeps it,** inside Docusaurus's theme, instead of saying it isn't installed.
 - **`offplumb init` reads Mantine 7.0 to 7.2,** which kept the stylesheet in `esm/index.css`, and says that Mantine 6 and before have no CSS tokens to read instead of saying it isn't installed.
 
+On eighteen more projects none of the rounds had seen, errors were right 21 times in 37, and the rules before had the same, plus 4 more that were wrong. The wrong ones were mostly configs that `init` got wrong, so it got fixed:
+
+- **A VitePress theme's stylesheets are listed in the order it imports them,** following its `index.ts` and the modules it re-exports, since the later one wins. Read in the wrong order, a site's own colors lost to the ones it replaces.
+- **Starlight's dark theme takes the site's own `:root[data-theme=dark]` rules,** not only `:root`. A token set there for dark was reported as declared nowhere.
+- **A Docusaurus site with the color switch turned off has one theme,** light unless `defaultMode` is dark. Colors that only the theme it never shows would lack were reported.
+- **A theme other than the base keeps the page's value where the base theme's own rule overrides it.** Starlight sets its dark colors on `:root` and changes some in `:root[data-theme=dark]`; light got the dark-only value instead of the page's.
+
 ## 0.8.2 (2026-12-03)
 
 - **`offplumb init`** writes the config for a Docusaurus, VitePress or Starlight site, or for a project's Mantine apps. It reads the framework's config for the stylesheets and the theme selectors, and the tokens from the installed version. On ten of the apps it was tried on, it found what a config written by hand did, and left out an app that doesn't use the system.
