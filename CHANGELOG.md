@@ -20,6 +20,7 @@ Of the names reported as declared nowhere that were warnings, readers judged 37 
 - **A name a package sets isn't unknown.** The packages the project depends on, and theirs in turn, are read for custom properties they declare or set: DocSearch's `--docsearch-text-color` in its stylesheet, Mantine's `--table-vertical-spacing` and Radix's `--radix-toast-swipe-move-x` from their scripts, Starlight's `--depth` from a component's `define:vars`. A name a slip of the keys away from a token is still reported. A big install takes a few seconds to read the first time; what was found is kept in `node_modules/.cache/offplumb`.
 - **`html:not(.dark)` is the light theme** where `.dark` is the dark one, as VitePress sites write it. A token set there was reported as set only in dark.
 - **`offplumb init` finds Infima where pnpm keeps it,** inside Docusaurus's theme, instead of saying it isn't installed.
+- **`offplumb init` reads Mantine 7.0 to 7.2,** which kept the stylesheet in `esm/index.css`, and says that Mantine 6 and before have no CSS tokens to read instead of saying it isn't installed.
 
 ## 0.8.2 (2026-12-03)
 

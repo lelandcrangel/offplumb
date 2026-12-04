@@ -179,7 +179,8 @@ const SYSTEMS: System[] = [
 ];
 
 const MANTINE = {
-  package: ['@mantine/core', ['styles/default-css-variables.css', 'styles.css']] as [string, string[]],
+  // 7.0 to 7.2 kept the stylesheet in `esm/index.css`.
+  package: ['@mantine/core', ['styles/default-css-variables.css', 'styles.css', 'esm/index.css']] as [string, string[]],
   themes: [
     { name: 'light', selector: [':root', "[data-mantine-color-scheme='light']"], marker: /\[data-mantine-color-scheme='light'\]/ },
     { name: 'dark', selector: ["[data-mantine-color-scheme='dark']"], marker: /\[data-mantine-color-scheme='dark'\]/ },
@@ -268,7 +269,12 @@ export function detect(root: string): Found[] {
   });
   if (apps.length) {
     const tokens = apps.map((app) => installed(app, ...MANTINE.package)).find(Boolean);
-    if (!tokens) {
+    const version = apps.map((app) => installed(app, '@mantine/core', ['package.json'])).find(Boolean);
+    const major = version ? Number(String(JSON.parse(readFileSync(version, 'utf8')).version).split('.')[0]) : undefined;
+    if (!tokens && major !== undefined && major < 7) {
+      // Before 7, Mantine set its theme from JavaScript, with no stylesheet of tokens to read.
+      found.push({ system: 'Mantine', dir: root, notes: [`@mantine/core ${major} keeps its theme in JavaScript, with no CSS tokens to read. Mantine 7 and later have them.`] });
+    } else if (!tokens) {
       found.push({ system: 'Mantine', dir: root, notes: ["@mantine/core isn't installed, so its tokens can't be read. Install the project's packages and run this again."] });
     } else {
       const styles = apps.map((app) => (existsSync(join(app, 'src')) ? join(app, 'src') : app));

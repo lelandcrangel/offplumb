@@ -85,6 +85,24 @@ describe('init', () => {
     expect(found!.notes[0]).toContain('packages/app/src/main.tsx passes Mantine a theme');
   });
 
+  it("reads Mantine 7.1's stylesheet where it was kept then, and says Mantine 5 has none", () => {
+    const seven = project({
+      'package.json': JSON.stringify({ dependencies: { '@mantine/core': '7.1.0' } }),
+      'src/App.module.css': '.a { padding: 16px }',
+      'node_modules/@mantine/core/package.json': JSON.stringify({ version: '7.1.0' }),
+      'node_modules/@mantine/core/esm/index.css': ":root { --mantine-spacing-md: 16px } [data-mantine-color-scheme='dark'] { --mantine-color-text: #c9c9c9 }",
+    });
+    expect(detect(seven)[0]!.config!.css).toEqual(['node_modules/@mantine/core/esm/index.css']);
+    const five = project({
+      'package.json': JSON.stringify({ dependencies: { '@mantine/core': '5.10.5' } }),
+      'src/App.tsx': 'export const App = () => null;',
+      'node_modules/@mantine/core/package.json': JSON.stringify({ version: '5.10.5' }),
+    });
+    const [found] = detect(five);
+    expect(found!.config).toBeUndefined();
+    expect(found!.notes[0]).toContain('@mantine/core 5 keeps its theme in JavaScript');
+  });
+
   it('finds Infima where pnpm keeps it, inside the theme that depends on it', () => {
     const root = project({
       'docusaurus.config.js': 'module.exports = {}',
