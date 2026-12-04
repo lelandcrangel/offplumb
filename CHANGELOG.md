@@ -29,6 +29,8 @@ On eighteen more projects none of the rounds had seen, errors were right 21 time
 - **A Docusaurus site with the color switch turned off has one theme,** light unless `defaultMode` is dark. Colors that only the theme it never shows would lack were reported.
 - **A theme other than the base keeps the page's value where the base theme's own rule overrides it.** Starlight sets its dark colors on `:root` and changes some in `:root[data-theme=dark]`; light got the dark-only value instead of the page's.
 
+Then on twenty-three more projects none of the rounds had seen, errors were right 35 times in 73, the same as the rules before them except one more that was right. Names nothing declares were right 20 of 20; sizes on two apps with pixel scales of their own were mostly taste.
+
 ## 0.8.2 (2026-12-03)
 
 - **`offplumb init`** writes the config for a Docusaurus, VitePress or Starlight site, or for a project's Mantine apps. It reads the framework's config for the stylesheets and the theme selectors, and the tokens from the installed version. On ten of the apps it was tried on, it found what a config written by hand did, and left out an app that doesn't use the system.

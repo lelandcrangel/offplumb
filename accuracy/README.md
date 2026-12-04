@@ -189,6 +189,30 @@ That is the worst round since the first, and most of it was the configs, not the
 
 The first three were fixed in `init`, and the base theme's own rules were made to stop leaking into the other themes, which the Swagger case also needed. A re-count of the same sample under the fixed build has 21 of 29 errors right, but a re-count isn't evidence; the next fresh round is. Still missed: logo art, dead rules, and a token Swagger sets only for dark and reads only inside dark rules, which is reported as set in one theme.
 
+#### The configs fixed, on twenty-three more
+
+Then the configs `init` got wrong were fixed (see the changelog), and the new build and the one before it were tried on twenty-three projects none of the rounds had seen, again with everything installed: Stencil, Socket.IO, Apache APISIX, MetaMask and WebdriverIO (on Docusaurus), Tauri, Expressive Code, Hey API and Starlight Blog (on Starlight), Vitest, mise, Rollup, Elysia, Faker, ESLint Stylistic, Oxc and Vue Test Utils (on VitePress), and Homarr, Remnawave, Mantine DataTable and Mantine React Table (on Mantine). Two had nothing to check. Starlight's own repository builds its stylesheet from source, so a clone has none. Effect's site has moved off Starlight, and `init` took an alias to its own stand-in for Starlight's components as Starlight and said it wasn't installed. Rollup, Starlight Blog and Vue Test Utils had no findings. Each build wrote its own config with `init`, and the sample was drawn and judged as before.
+
+The fixes hardly came up. Three Docusaurus sites set `disableSwitch`, all to `false`. Tauri writes its dark rules in SCSS, which isn't read for tokens. Only Elysia's config changed: its theme imports `tailwind.css` from outside `.vitepress`, which the build before missed. That added three errors, one easing curve written by hand in three places where the project has a token for it, judged drift. It also added warnings, two of which readers called bugs: an easing name declared nowhere, and inline code left on a pale chip in dark tips. Everywhere else the two builds reported the same findings.
+
+| Errors | Right |
+| --- | --- |
+| A name nothing declares (`unknown-token`) | 20 of 20 |
+| A size written in where a token has it | 12 of 37 |
+| A color written in (`raw-color`) | 3 of 15 |
+| A color that stays the same in every theme (`theme-static-color`) | 0 of 1 |
+| All | 35 of 73 |
+
+Warnings were right 18 times in 107.
+
+Missing names have now been right 47 times in 50 over the last four fresh rounds, and the two wrong in the round before were the Swagger config, since fixed. Sizes were the opposite of the round before (11 of 12 then):
+
+- 36 of the 37 were on Mantine, and 11 were right. Most of the rest are in two apps that keep pixel scales of their own: Homarr's control-center widget and Remnawave's recap page, where 4px, 10px, 12px or a line height of 1.4 equals a Mantine token only by chance. Readers called them taste. Over the three rounds before, Mantine sizes were right 17 times in 20, so it's these apps rather than Mantine.
+- Three were in Homarr's docs app. It depends on `@mantine/core`, so `init` checks it, but its pages are on another system and never load Mantine's CSS. Five of the wrong colors and the one static-color error were there too, most of them in a mock of a Homarr screen colored with Mantine's palette.
+- The other wrong colors were examples showing a reader how to pass a style (2), a stylesheet nothing imports (1), the inside of a mock browser and phone that are light in both themes (2), a color passed to a third-party widget (1) and white text in an app that is only dark (1).
+
+What it says: a size equal to a token is drift only where the project uses that scale. An app that writes most of its sizes by hand isn't straying when one of them lands on a token. And a package's dependencies don't say which stylesheets its pages load.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.
