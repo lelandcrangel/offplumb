@@ -40,6 +40,8 @@ export interface Styles {
   optional: Set<string>;
   /** Scripts or markup were read too, so a name nothing sets really isn't set. */
   scripts: boolean;
+  /** Custom properties that a package the project depends on declares or sets. */
+  packaged?: Set<string>;
   /** Places that couldn't be read, so a clean result isn't taken to cover them. */
   unreadable: { file: string; line: number; reason: string }[];
 }

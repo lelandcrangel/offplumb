@@ -340,7 +340,7 @@ export function checkStyles(
   /** The names that are read with nothing to use instead, and that nothing sets. */
   const missing = new Set(
     styles.declarations.flatMap(({ value }) =>
-      [...value.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)].map((match) => match[1]!).filter((name) => !known(name)),
+      [...value.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)].map((match) => match[1]!).filter((name) => !known(name) && !styles.packaged?.has(name)),
     ),
   );
 
@@ -474,6 +474,11 @@ export function checkStyles(
         checked = true;
       } else if (!hasFallback) {
         const near = closest(name, names, tokenPrefix);
+        // A package sets it, unless it's a slip of the keys away from a token, which is what was meant.
+        if (styles.packaged?.has(name) && !near) {
+          checked = true;
+          continue;
+        }
         const handsOn = property.startsWith('--') && parsed.nodes.length === 1 && whole;
         if (handsOn && !near) {
           // Handing on a setting that isn't there is the same as not handing it on.

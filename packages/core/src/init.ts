@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import postcss from 'postcss';
 import { normalize, ROOT } from './css-vars.js';
@@ -52,6 +52,22 @@ function installed(from: string, name: string, files: string[]): string | undefi
     if (found) return found;
     if (dirname(dir) === dir) return undefined;
   }
+}
+
+/**
+ * A file of a package that comes in through others, like Infima through Docusaurus's theme. pnpm keeps a package
+ * where only those that depend on it can find it, so it's looked for from each of them in turn.
+ */
+function installedThrough(from: string, through: string[], name: string, files: string[]): string | undefined {
+  let dir = from;
+  for (const step of through) {
+    const manifest = installed(dir, step, ['package.json']);
+    if (!manifest) return undefined;
+    dir = realpathSync(dirname(manifest));
+  }
+  const found = installed(dir, name, files);
+  // Its own place in the store, not the way through the theme, written from the site's folder as it was given.
+  return found && join(from, relative(realpathSync(from), realpathSync(found)));
 }
 
 function cssUnder(dir: string): string[] {
@@ -113,6 +129,8 @@ interface System {
   is(dir: string): string | undefined;
   /** The package with the tokens, and where in it they are, newest first. */
   package: [string, string[]];
+  /** The packages it comes in through, when the site doesn't depend on it itself. */
+  through?: string[];
   themes: Theme[];
   /** Where the site's own styles are, from its folder. */
   styles(dir: string): string[];
@@ -125,6 +143,7 @@ const SYSTEMS: System[] = [
     name: 'Docusaurus',
     is: (dir) => firstOf(dir, ['docusaurus.config.js', 'docusaurus.config.mjs', 'docusaurus.config.ts', 'docusaurus.config.cjs', 'docusaurus.config.mts']),
     package: ['infima', ['dist/css/default/default.css']],
+    through: ['@docusaurus/preset-classic', '@docusaurus/theme-classic'],
     themes: [
       { name: 'light', selector: [':root', "[data-theme='light']"], marker: /\[data-theme='light'\]/ },
       { name: 'dark', selector: ["[data-theme='dark']"], marker: /\[data-theme='dark'\]/ },
@@ -209,7 +228,10 @@ export function detect(root: string): Found[] {
       if (!marker || [...taken].some((site) => dir === site || dir.startsWith(site + sep))) continue;
       taken.add(dir);
       const [name, files] = system.package;
-      const tokens = installed(dir, name, files);
+      const tokens =
+        installed(dir, name, files) ??
+        (system.through &&
+          (installedThrough(dir, system.through, name, files) ?? installedThrough(dir, system.through.slice(1), name, files)));
       if (!tokens) {
         found.push({ system: system.name, dir, notes: [`${name} isn't installed, so its tokens can't be read. Install the project's packages and run this again.`] });
         continue;

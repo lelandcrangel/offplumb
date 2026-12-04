@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -83,6 +83,23 @@ describe('init', () => {
     expect(found!.system).toBe('Mantine');
     expect(found!.config!.styles).toEqual(['packages/app/src', 'packages/ui/src']);
     expect(found!.notes[0]).toContain('packages/app/src/main.tsx passes Mantine a theme');
+  });
+
+  it('finds Infima where pnpm keeps it, inside the theme that depends on it', () => {
+    const root = project({
+      'docusaurus.config.js': 'module.exports = {}',
+      'src/css/custom.css': ':root { --brand: #45ba4b }',
+      'node_modules/.pnpm/preset@3/node_modules/@docusaurus/preset-classic/package.json': '{}',
+      'node_modules/.pnpm/theme@3/node_modules/@docusaurus/theme-classic/package.json': '{}',
+      'node_modules/.pnpm/infima@0.2/node_modules/infima/dist/css/default/default.css': INFIMA,
+    });
+    const store = join(root, 'node_modules/.pnpm');
+    mkdirSync(join(root, 'node_modules/@docusaurus'));
+    symlinkSync(join(store, 'preset@3/node_modules/@docusaurus/preset-classic'), join(root, 'node_modules/@docusaurus/preset-classic'));
+    symlinkSync(join(store, 'theme@3/node_modules/@docusaurus/theme-classic'), join(store, 'preset@3/node_modules/@docusaurus/theme-classic'));
+    symlinkSync(join(store, 'infima@0.2/node_modules/infima'), join(store, 'theme@3/node_modules/infima'));
+    const [site] = detect(root);
+    expect(site!.config!.css).toEqual(['node_modules/.pnpm/infima@0.2/node_modules/infima/dist/css/default/default.css', 'src/css/custom.css']);
   });
 
   it("says what to install when the system's package isn't there", () => {

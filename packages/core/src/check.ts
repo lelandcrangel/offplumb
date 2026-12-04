@@ -11,6 +11,7 @@ import { checkStaleTwins } from './rules/stale-twin.js';
 import { checkThemeStatic } from './rules/theme-static.js';
 import { readStyles, readStyleText, type StyleDeclaration, type Styles } from './styles.js';
 import { loadTokenLayers } from './tokens.js';
+import { setByPackages } from './packages.js';
 import { hasLightDark, isDark, pickScheme } from './scheme.js';
 import type { Finding, OffplumbConfig, Report, ThemeConfig } from './types.js';
 
@@ -134,7 +135,19 @@ function projectStyles(config: OffplumbConfig, before?: { view: FileView; remove
   const css = [...cssOf(config), ...paths.filter((path) => path.endsWith('.css'))];
   for (const name of declaredIn(css, before?.view)) styles.declared.add(name);
   for (const name of before?.removed ?? []) styles.declared.add(name);
+  styles.packaged = setByPackages(config.root ?? process.cwd(), unsetIn(styles));
   return styles;
+}
+
+/** The custom properties the styles read that nothing in the project declares or sets. */
+function unsetIn(styles: Styles): Set<string> {
+  const unset = new Set<string>();
+  for (const { value } of styles.declarations) {
+    for (const [, name] of value.matchAll(/var\(\s*(--[\w-]+)/g)) {
+      if (!styles.declared.has(name!) && ![...styles.prefixes].some((prefix) => name!.startsWith(prefix))) unset.add(name!);
+    }
+  }
+  return unset;
 }
 
 /** Checks component code that may not be written to disk yet. */
@@ -148,6 +161,7 @@ export function checkCode(config: OffplumbConfig, file: string, code: string): R
   for (const prefix of project.readPrefixes) styles.readPrefixes.add(prefix);
   for (const name of project.optional) styles.optional.add(name);
   styles.scripts = project.scripts;
+  styles.packaged = project.packaged;
   styles.alongside = project.alongside;
   styles.declarations = withoutTokens(styles.declarations, config);
   const { findings: own, stats } = checkStyles(styles, layers, config, project);

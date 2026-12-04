@@ -145,6 +145,15 @@ export function loadThemeLayers(
     };
   });
   const visited = new Set<string>();
+  /** With two themes, `html:not(.dark)` is the other one: VitePress sites write their light theme that way. */
+  const otherThan = (selector: string) => {
+    const not = selector.match(/^:root:not\(([^()]+)\)$/)?.[1];
+    if (!not || places.length !== 2) return selector;
+    const inner = canonical(not);
+    const index = places.findIndex(({ media, selectors }) => media === undefined && selectors.has(inner));
+    const other = places[1 - index];
+    return index === -1 || other!.media !== undefined ? selector : ([...other!.selectors][0] ?? selector);
+  };
 
   const visit = (file: string) => {
     const path = resolve(file);
@@ -164,7 +173,7 @@ export function loadThemeLayers(
     root.walkRules((rule: Rule) => {
       const around = conditions(rule);
       if (around.length > 1 || around.some((query) => query === undefined)) return;
-      const written = selectorsIn(rule).map((selector) => ({ is: canonical(selector), weight: specificity(selector) }));
+      const written = selectorsIn(rule).map((selector) => ({ is: otherThan(canonical(selector)), weight: specificity(selector) }));
       const declaring = places.flatMap(({ name, media, selectors }) => {
         const matching = written.filter(({ is }) => selectors.has(is));
         if (media !== around[0] || matching.length === 0) return [];
