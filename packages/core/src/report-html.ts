@@ -4,7 +4,7 @@
 // after the browser has said they are colors.
 import { basename, dirname, isAbsolute, relative, sep } from 'node:path';
 import { healthScore } from './check.js';
-import type { Finding, Report } from './types.js';
+import type { AllowEntry, Finding, Report } from './types.js';
 
 export interface HtmlOptions {
   /** Where paths are shown from: the folder the command ran in. Files outside it are shown from the folder they share. */
@@ -15,6 +15,21 @@ export interface HtmlOptions {
   version?: string;
   /** When it was checked, as it should read. */
   date?: string;
+  /** The config's directory, which `allow`'s file paths start from. The root by default. */
+  configRoot?: string;
+  /** The config's path as the reader knows it, for saying where exceptions go. */
+  config?: string;
+}
+
+/**
+ * The `allow` entry, without its reason, that leaves out every finding of a group, written the way the rules
+ * compare one: a token by its name, a style by its value, and by its file when the group is all in one.
+ */
+export function exceptionFor(configRoot: string, findings: Finding[]): Omit<AllowEntry, 'reason'> {
+  const [{ rule, property, value }] = findings as [Finding, ...Finding[]];
+  if (value === undefined) return { rule, name: property };
+  const files = [...new Set(findings.map(({ file }) => relative(configRoot, file).split(sep).join('/')))];
+  return files.length === 1 ? { rule, value, file: files[0] } : { rule, value };
 }
 
 /** Findings with one cause, together, in the order they come. */
@@ -81,7 +96,7 @@ function tokens(label: string, names: string[], copy: boolean): string {
   return `<p class="tokens"><span class="label">${label}</span> ${items.join(copy ? ' ' : ' <span class="arrow">→</span> ')}</p>`;
 }
 
-function group(root: string, [finding, ...others]: [Finding, ...Finding[]]): string {
+function group(root: string, configRoot: string, [finding, ...others]: [Finding, ...Finding[]]): string {
   const all = [finding, ...others];
   const files = [...new Set(all.map(({ file }) => shown(root, file)))];
   const what = finding.value === undefined ? finding.property : `${finding.property}: ${finding.value}`;
@@ -108,6 +123,12 @@ function group(root: string, [finding, ...others]: [Finding, ...Finding[]]): str
     tokens('Set again, to the same thing, in', finding.restated, false),
     `<ol class="places">${places.slice(0, SHOWN).join('')}</ol>`,
     more > 0 ? `<details class="more"><summary>${plural(more, 'more place')}</summary><ol class="places">${places.slice(SHOWN).join('')}</ol></details>` : '',
+    `<div class="allow" data-allow="${escape(JSON.stringify(exceptionFor(configRoot, all)))}">`,
+    '<button type="button" class="allow-open">Not a problem</button>',
+    '<form class="allow-form" hidden><label>Why it\'s meant <input name="reason" required autocomplete="off" placeholder="It overshoots, and no easing token does"></label>',
+    '<button type="submit">Allow it</button> <button type="button" class="allow-cancel">Cancel</button></form>',
+    '<p class="allow-done" hidden><span class="label">Allowed</span> <span class="allow-reason"></span> <button type="button" class="allow-undo">Undo</button></p>',
+    '</div>',
     '</article>',
   ].join('');
 }
@@ -142,6 +163,8 @@ function sharedFolder(root: string, files: string[]): string {
 export function reportHtml(report: Report, options: HtmlOptions): string {
   const root = sharedFolder(options.root, [...report.findings.map(({ file }) => file), ...report.unreadable.map(({ file }) => file)]);
   const project = options.project ?? basename(options.root);
+  const configRoot = options.configRoot ?? options.root;
+  const config = options.config ?? 'offplumb.config.json';
   const errors = report.findings.filter((finding) => finding.severity === 'error');
   const warnings = report.findings.filter((finding) => finding.severity === 'warning');
   const errorGroups = byCause(errors);
@@ -231,18 +254,29 @@ ${
 <main class="wrap">
 ${
   errorGroups.length
-    ? `<section class="list" id="problems"><h2>Problems <span class="count" data-of="error">${errors.length}</span></h2>${errorGroups.map((one) => group(root, one)).join('\n')}</section>`
+    ? `<section class="list" id="problems"><h2>Problems <span class="count" data-of="error">${errors.length}</span></h2>${errorGroups.map((one) => group(root, configRoot, one)).join('\n')}</section>`
     : `<section class="clean"><h2>No problems.</h2><p>Every color and size checked is the system's own, or allowed with a reason.</p></section>`
 }
 ${
   warningGroups.length
-    ? `<details class="list warnings-list" id="warnings"${errorGroups.length ? '' : ' open'}><summary><h2>Warnings <span class="count" data-of="warning">${warnings.length}</span></h2><span class="hint">Often meant. Worth a look in what you've just written.</span></summary>${warningGroups.map((one) => group(root, one)).join('\n')}</details>`
+    ? `<details class="list warnings-list" id="warnings"${errorGroups.length ? '' : ' open'}><summary><h2>Warnings <span class="count" data-of="warning">${warnings.length}</span></h2><span class="hint">Often meant. Worth a look in what you've just written.</span></summary>${warningGroups.map((one) => group(root, configRoot, one)).join('\n')}</details>`
     : ''
 }
 <p class="none" id="none" hidden>Nothing matches. <button type="button" id="clear">Clear the filters</button></p>
 ${unreadable}
 </main>
-<footer class="wrap foot">
+${
+  report.findings.length
+    ? `<aside class="tray" id="tray" data-key="${escape(`offplumb-allow ${configRoot}`)}" hidden>
+<div class="wrap tray-row">
+<p class="tray-text" aria-live="polite"><strong id="tray-count"></strong> to paste into <code>"allow": [ ]</code> in <code>${escape(config)}</code>, after a comma if it has some already. The next check leaves them out.</p>
+<div class="tray-buttons"><button type="button" id="tray-copy" class="primary">Copy</button> <button type="button" id="tray-show" aria-expanded="false">Show</button> <button type="button" id="tray-clear">Clear</button></div>
+</div>
+<div class="wrap"><pre id="tray-json" hidden></pre></div>
+</aside>`
+    : ''
+}
+<footer class="wrap foot" id="foot">
 <p>Checked${options.date ? ` ${escape(options.date)}` : ''} by Offplumb${options.version ? ` ${escape(options.version)}` : ''}. What each rule means, with a mistake and its fix: <a href="https://offplumb.com/docs/rules/" target="_blank" rel="noopener">offplumb.com/docs/rules</a>. An exception goes in <code>allow</code>, with a reason.</p>
 </footer>
 <script>${SCRIPT}</script>
@@ -379,6 +413,29 @@ button.token.copied { border-color: var(--text); }
 .unreadable li { margin-bottom: 0.3rem; overflow-wrap: anywhere; }
 .foot { padding-block: 1.5rem 3rem; color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--border); }
 .foot p { margin: 0; max-width: 46rem; }
+/* Saying a finding is meant: a reason, then an entry for allow in the tray. */
+.allow { margin-top: 0.75rem; padding-top: 0.6rem; border-top: 1px dashed var(--border); font-size: 0.85rem; }
+.allow button, .tray button { font: inherit; color: var(--text); background: var(--raised); border: 1px solid var(--border); border-radius: 6px; padding: 0.3rem 0.65rem; cursor: pointer; }
+.allow button:hover, .tray button:hover { border-color: var(--strong); }
+.allow-open { color: var(--muted) !important; }
+.allow-form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.allow-form label { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; flex: 1 1 22rem; min-width: 0; color: var(--muted); }
+.allow-form input { flex: 1 1 14rem; min-width: 0; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--strong); border-radius: 6px; padding: 0.35rem 0.6rem; }
+.allow-form button[type='submit'] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.allow-done { margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; }
+.allow-reason { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.finding.is-allowed { border-left-style: dashed; }
+.finding.is-allowed > :not(.allow):not(header) { opacity: 0.45; }
+.finding.is-allowed h3 { text-decoration: line-through; text-decoration-color: var(--muted); }
+.tray { position: sticky; bottom: 0; z-index: 3; background: var(--ink); color: var(--snow); border-top: 4px solid var(--yellow); padding-block: 0.8rem calc(0.8rem + env(safe-area-inset-bottom, 0px)); }
+.tray code { color: var(--yellow); }
+.tray-row { display: flex; flex-wrap: wrap; gap: 0.6rem 1.5rem; align-items: center; justify-content: space-between; }
+.tray-text { margin: 0; flex: 1 1 26rem; min-width: 0; font-size: 0.9rem; }
+.tray-text strong { font: 850 1.35rem/1 var(--display); font-stretch: condensed; text-transform: uppercase; color: var(--yellow); margin-right: 0.3rem; }
+.tray-buttons { display: flex; gap: 0.5rem; }
+.tray button { background: var(--night); color: var(--snow); border-color: var(--fog); }
+.tray .primary { background: var(--yellow); color: var(--ink); border-color: var(--yellow); font-weight: 600; }
+.tray pre { margin: 0.75rem 0 0; max-height: 40vh; overflow: auto; padding: 0.75rem; background: var(--night); border: 1px solid var(--fog); border-radius: 4px; font: 0.8rem/1.5 var(--mono); color: var(--snow); white-space: pre; }
 [hidden] { display: none !important; }
 `;
 
@@ -482,6 +539,65 @@ const SCRIPT = `
     for (const chip of chips) chip.setAttribute('aria-pressed', 'false');
     apply();
   });
+  // Exceptions: each card's entry for allow with the reason given, kept in this browser until they're pasted.
+  const tray = $('#tray');
+  if (tray) {
+    let chosen = {};
+    try { chosen = JSON.parse(store.get(tray.dataset.key) || '{}') || {}; } catch {}
+    // What a check since has left out was pasted already, so it isn't offered again.
+    const here = new Set($$('.allow').map((allow) => allow.dataset.allow));
+    chosen = Object.fromEntries(Object.entries(chosen).filter(([key]) => here.has(key)));
+    const json = $('#tray-json');
+    const line = (entry) => '{ ' + Object.entries(entry).map(([key, value]) => JSON.stringify(key) + ': ' + JSON.stringify(value)).join(', ') + ' }';
+    const text = () => Object.values(chosen).map(line).join(',\\n');
+    const show = () => {
+      const count = Object.keys(chosen).length;
+      tray.hidden = !count;
+      $('#tray-count').textContent = count + (count === 1 ? ' exception' : ' exceptions');
+      json.textContent = text();
+      store.set(tray.dataset.key, JSON.stringify(chosen));
+      for (const allow of $$('.allow')) {
+        const entry = chosen[allow.dataset.allow];
+        allow.closest('.finding').classList.toggle('is-allowed', Boolean(entry));
+        allow.querySelector('.allow-open').hidden = Boolean(entry) || !allow.querySelector('.allow-form').hidden;
+        allow.querySelector('.allow-done').hidden = !entry;
+        allow.querySelector('.allow-reason').textContent = entry ? entry.reason : '';
+      }
+    };
+    for (const allow of $$('.allow')) {
+      const form = allow.querySelector('.allow-form');
+      const input = form.querySelector('input');
+      allow.querySelector('.allow-open').addEventListener('click', () => { form.hidden = false; show(); input.focus(); });
+      allow.querySelector('.allow-cancel').addEventListener('click', () => { form.hidden = true; show(); });
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const reason = input.value.trim();
+        if (!reason) return input.focus();
+        chosen[allow.dataset.allow] = { ...JSON.parse(allow.dataset.allow), reason };
+        form.hidden = true;
+        input.value = '';
+        show();
+      });
+      input.addEventListener('keydown', (event) => { if (event.key === 'Escape') { form.hidden = true; show(); } });
+      allow.querySelector('.allow-undo').addEventListener('click', () => {
+        chosen = Object.fromEntries(Object.entries(chosen).filter(([key]) => key !== allow.dataset.allow));
+        show();
+      });
+    }
+    const reveal = (open) => { json.hidden = !open; $('#tray-show').setAttribute('aria-expanded', String(open)); $('#tray-show').textContent = open ? 'Hide' : 'Show'; };
+    $('#tray-show').addEventListener('click', () => reveal(json.hidden));
+    $('#tray-clear').addEventListener('click', () => { chosen = {}; reveal(false); show(); });
+    $('#tray-copy').addEventListener('click', () => {
+      const button = $('#tray-copy');
+      const done = () => { button.textContent = 'Copied'; setTimeout(() => { button.textContent = 'Copy'; }, 1500); };
+      // Where the clipboard is refused, the entries are shown and selected, to copy by hand.
+      const select = () => { reveal(true); const range = document.createRange(); range.selectNodeContents(json); getSelection().removeAllRanges(); getSelection().addRange(range); };
+      if (navigator.clipboard) navigator.clipboard.writeText(text()).then(done, select);
+      else select();
+    });
+    show();
+  }
+
   document.addEventListener('keydown', (event) => {
     if (event.key === '/' && search && document.activeElement !== search && !/input|select|textarea/i.test(document.activeElement?.tagName || '')) {
       event.preventDefault();

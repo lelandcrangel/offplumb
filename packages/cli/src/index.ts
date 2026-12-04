@@ -185,7 +185,7 @@ async function main(argv: string[]): Promise<number | undefined> {
   }
   if (html) {
     const date = new Date().toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
-    writeFileSync(html, reportHtml(report, { root: process.cwd(), project: basename(config.root ?? process.cwd()), version: OFFPLUMB_VERSION, date }));
+    writeFileSync(html, reportHtml(report, { root: process.cwd(), project: basename(config.root ?? process.cwd()), configRoot: config.root, config: configPath, version: OFFPLUMB_VERSION, date }));
     // With --json, what's printed has to stay JSON.
     (json ? console.error : console.log)(`\nThe report, to open in a browser: ${resolve(html)}`);
   }
