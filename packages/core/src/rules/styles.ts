@@ -104,6 +104,8 @@ const DEEP = 0.1;
 
 /** How many times as many tokens as values written in make one that's written in a slip. */
 const MOSTLY = 3;
+/** How many times as many sizes of a file's own as sizes on the scale make the file's scale its own. */
+const OWN = 2;
 
 /** A dark theme's page. */
 const DARK_PAGE = 0.006;
@@ -361,11 +363,20 @@ export function checkStyles(
   const isUsual = ({ tokens, written }: { tokens: number; written: number }, times = 1) =>
     tokens + written < ENOUGH || tokens >= written * (tokens + written < PLENTY ? 1 : times);
   /** The same in each file, where a size that isn't a token's counts too: the file has a way of its own. */
-  const habitsIn = new Map<string, { tokens: number; written: number }>();
-  const addIn = (file: string, scale: ScaleName, how: 'tokens' | 'written') => {
+  const habitsIn = new Map<string, { tokens: number; written: number; own: number }>();
+  const addIn = (file: string, scale: ScaleName, how: 'tokens' | 'written' | 'own') => {
     const key = `${file} ${scale}`;
-    if (!habitsIn.has(key)) habitsIn.set(key, { ...NONE });
+    if (!habitsIn.has(key)) habitsIn.set(key, { ...NONE, own: 0 });
     habitsIn.get(key)![how]++;
+  };
+  /**
+   * A file whose sizes are mostly its own, none of them a token's, keeps a scale of its own, and one of them that
+   * lands on a token's value does so by chance. Size errors were wrong 25 times in 36 on projects it hadn't seen,
+   * most of them in two apps that size their pages by the pixel (accuracy/README.md).
+   */
+  const keepsOwnScale = (file: string, scale: ScaleName) => {
+    const { tokens, written, own } = habitsIn.get(`${file} ${scale}`) ?? { ...NONE, own: 0 };
+    return own >= ENOUGH && own >= OWN * (tokens + written - own);
   };
   for (const { property, value, disabled, file, context } of (project ?? styles).declarations) {
     const on = scalesOf(property).filter((scale) => scales.isScale(scale));
@@ -387,6 +398,7 @@ export function checkStyles(
       const scale = on.find((candidate) => size?.kind === KIND[candidate] && size && !isTrivial(candidate, size.amount));
       if (scale) addIn(file, scale, 'written');
       if (scale && scales.matching(scale, node.value).length) add(scale, 'written');
+      else if (scale) addIn(file, scale, 'own');
       return undefined;
     });
   }
@@ -840,13 +852,15 @@ export function checkStyles(
         // dropdown's or a modal's was wrong 3 times in 3 on projects it hadn't seen. And a scroll offset isn't the
         // space between things that the spacing scale is for (accuracy/README.md).
         const isOtherJob = first === 'zIndex' || property.startsWith('scroll-');
+        const isOwnScale = keepsOwnScale(file, first);
         report(
           OFF_SCALE,
-          isInside || isPaired || isWeight || isOtherJob || property.startsWith('--') ? 'warning' : 'error',
+          isInside || isPaired || isWeight || isOtherJob || isOwnScale || property.startsWith('--') ? 'warning' : 'error',
           written,
           `${property} has ${written} written in, which is the value of ${either(same)}. ` +
             `It won't move when the token does. Use ${either(same)}${pick}.` +
             (isPaired ? ` It's beside ${ownSize}, which no token has, so the two may have been chosen together.` : '') +
+            (isOwnScale && !isPaired ? ` Most ${SCALE_LABEL[first]} values in this file are sizes no token has, so it may be on a scale of its own and match by chance.` : '') +
             (isHabit
               ? ''
               : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written ` +

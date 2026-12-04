@@ -213,6 +213,8 @@ Missing names have now been right 47 times in 50 over the last four fresh rounds
 
 What it says: a size equal to a token is drift only where the project uses that scale. An app that writes most of its sizes by hand isn't straying when one of them lands on a token. And a package's dependencies don't say which stylesheets its pages load.
 
+So a size in a file that keeps a scale of its own became a warning: where at least twice as many of the file's sizes are ones no token has as are on the scale. On this round, that makes 10 of the wrong size errors warnings, and none of the right ones. Over every round judged so far, it makes 12 of 78 size errors warnings, 2 of them right (a `padding: 10px` in Medplum's chat and in Qdrant's file tree, both files that mostly write sizes of their own), so size errors go from 50 of 78 right to 48 of 66. That is a re-count; the next fresh round is what counts. The docs app was left alone: it does load Mantine's stylesheet, for one widget's preview, so what system a page is on can't be told from what the app imports.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.

@@ -47,7 +47,7 @@ export const RULES = [
   {
     id: 'off-scale',
     title: 'A size written out',
-    severity: 'Error when a token has that value, except a font weight, a z-index or a scroll offset. Warning for those, and when none has.',
+    severity: 'Error when a token has that value, except a font weight, a z-index, a scroll offset, or a size in a file whose sizes are mostly ones no token has. Warning for those, and when none has.',
     where: 'card.css',
     bad: `.card {
   padding: var(--space-4);

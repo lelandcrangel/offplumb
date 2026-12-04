@@ -31,6 +31,8 @@ On eighteen more projects none of the rounds had seen, errors were right 21 time
 
 Then on twenty-three more projects none of the rounds had seen, errors were right 35 times in 73, the same as the rules before them except one more that was right. Names nothing declares were right 20 of 20; sizes on two apps with pixel scales of their own were mostly taste.
 
+- **A size in a file that keeps a scale of its own is a warning,** where at least twice as many of the file's sizes are ones no token has as are on the scale. There, a 12px that equals a token is most likely chance, not a stray. On the last fresh round, 25 of 36 size errors were judged taste or false, most of them in two apps that size their widgets by the pixel; with this, 10 of those and 2 right ones become warnings. Over every round judged so far, size errors go from 50 of 78 right to 48 of 66. That's a re-count, so a fresh round has to bear it out.
+
 ## 0.8.2 (2026-12-03)
 
 - **`offplumb init`** writes the config for a Docusaurus, VitePress or Starlight site, or for a project's Mantine apps. It reads the framework's config for the stylesheets and the theme selectors, and the tokens from the installed version. On ten of the apps it was tried on, it found what a config written by hand did, and left out an app that doesn't use the system.

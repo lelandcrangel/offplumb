@@ -305,6 +305,18 @@ describe('where strays hide', () => {
   ])('but not as %s', (_, css) => expect(found({ 'tokens.css': tokens, 'src/a.css': css })).toEqual([]));
 });
 
+// From Homarr and Remnawave, whose widgets keep pixel scales of their own (accuracy/README.md).
+describe('a size on a scale of its own', () => {
+  const own = '.a { gap: 10px } .b { padding: 12px } .c { margin: 6px } .d { padding: 14px } .e { margin: 18px } .f { padding: 16px }';
+  it("is a warning where most of a file's sizes are ones no token has", () => {
+    expect(inStyles(own)).toContain('warning off-scale 16px');
+    expect(inStyles(own)).not.toContain('error off-scale 16px');
+  });
+  it('is still an error where the file mostly writes the scale by hand', () => {
+    expect(inStyles('.a { gap: 8px } .b { padding: 16px } .c { margin: 8px } .d { padding: 14px } .e { margin: 16px }')).toContain('error off-scale 16px');
+  });
+});
+
 // From five apps the rules hadn't seen (tldraw, qBittorrent, Docmost, VueUse's docs, Biome's site),
 // judged by readers who didn't see the severities.
 describe('what readers judged wrong on unseen apps', () => {

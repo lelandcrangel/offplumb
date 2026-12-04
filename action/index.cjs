@@ -8439,6 +8439,7 @@ var LEGIBLE = 4.5;
 var PALE = 0.7;
 var DEEP = 0.1;
 var MOSTLY = 3;
+var OWN2 = 2;
 var DARK_PAGE2 = 6e-3;
 var BUNDLE = 5e3;
 var NONE = { tokens: 0, written: 0 };
@@ -8627,8 +8628,12 @@ function checkStyles(styles, layers, config, project) {
   const addIn = (file, scale, how) => {
     const key2 = `${file} ${scale}`;
     if (!habitsIn.has(key2))
-      habitsIn.set(key2, { ...NONE });
+      habitsIn.set(key2, { ...NONE, own: 0 });
     habitsIn.get(key2)[how]++;
+  };
+  const keepsOwnScale = (file, scale) => {
+    const { tokens, written, own: own2 } = habitsIn.get(`${file} ${scale}`) ?? { ...NONE, own: 0 };
+    return own2 >= ENOUGH && own2 >= OWN2 * (tokens + written - own2);
   };
   for (const { property, value, disabled, file, context } of (project ?? styles).declarations) {
     const on = scalesOf(property).filter((scale) => scales.isScale(scale));
@@ -8653,6 +8658,8 @@ function checkStyles(styles, layers, config, project) {
         addIn(file, scale, "written");
       if (scale && scales.matching(scale, node.value).length)
         add(scale, "written");
+      else if (scale)
+        addIn(file, scale, "own");
       return void 0;
     });
   }
@@ -8985,7 +8992,8 @@ function checkStyles(styles, layers, config, project) {
         const isPaired = !isInside && !!ownSize && ownSize !== written;
         const isWeight = first === "fontWeight";
         const isOtherJob = first === "zIndex" || property.startsWith("scroll-");
-        report(OFF_SCALE, isInside || isPaired || isWeight || isOtherJob || property.startsWith("--") ? "warning" : "error", written, `${property} has ${written} written in, which is the value of ${either(same)}. It won't move when the token does. Use ${either(same)}${pick}.` + (isPaired ? ` It's beside ${ownSize}, which no token has, so the two may have been chosen together.` : "") + (isHabit ? "" : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written in like this, so it's one decision to make rather than a slip.`), { suggestions: same, ...!isHabit && { cause: `${OFF_SCALE} ${first}` } });
+        const isOwnScale = keepsOwnScale(file, first);
+        report(OFF_SCALE, isInside || isPaired || isWeight || isOtherJob || isOwnScale || property.startsWith("--") ? "warning" : "error", written, `${property} has ${written} written in, which is the value of ${either(same)}. It won't move when the token does. Use ${either(same)}${pick}.` + (isPaired ? ` It's beside ${ownSize}, which no token has, so the two may have been chosen together.` : "") + (isOwnScale && !isPaired ? ` Most ${SCALE_LABEL[first]} values in this file are sizes no token has, so it may be on a scale of its own and match by chance.` : "") + (isHabit ? "" : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written in like this, so it's one decision to make rather than a slip.`), { suggestions: same, ...!isHabit && { cause: `${OFF_SCALE} ${first}` } });
         return;
       }
       const near = first === "zIndex" ? void 0 : scales.almost(first, amount);
