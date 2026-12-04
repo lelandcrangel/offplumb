@@ -311,7 +311,10 @@ h1 { margin: 0.4rem 0 0; font: 850 clamp(3.5rem, 2rem + 6vw, 7rem)/0.88 var(--di
 .tools-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .tools input, .tools select, .tools button, .none button { font: inherit; font-size: 0.9rem; color: var(--text); background: var(--raised); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0.6rem; }
 .tools input { flex: 1 1 16rem; min-width: 0; }
-.tools select { max-width: 100%; min-width: 0; }
+/* The browser's own arrow sits against the edge, whatever the padding, so the select draws its own inside it. */
+.tools select { max-width: 100%; min-width: 0; appearance: none; -webkit-appearance: none; padding-right: 2.1rem; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 1.05rem) 55%, calc(100% - 0.75rem) 55%; background-size: 0.3rem 0.3rem; background-repeat: no-repeat; }
 #file { flex: 0 1 18rem; }
 .editor { display: flex; gap: 0.4rem; align-items: center; color: var(--muted); font-size: 0.85rem; }
 .theme-switch { cursor: pointer; }
