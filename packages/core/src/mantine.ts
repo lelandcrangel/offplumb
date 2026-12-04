@@ -557,6 +557,8 @@ export interface MantineDeclaration {
   name: string;
   /** Undefined when it can't be read without running the code. */
   value?: string;
+  /** Left without a value on purpose: Mantine works it out differently in each version. */
+  versioned?: boolean;
   /** The offset in the file. */
   at: number;
 }
@@ -585,8 +587,8 @@ const text = (value: Value | undefined): string | undefined => {
 function themeDeclarations(theme: Value): MantineDeclaration[] {
   if (theme.kind !== 'object') return [];
   const found: MantineDeclaration[] = [];
-  const set = (scheme: MantineDeclaration['scheme'], name: string, value: string | undefined, at: number) =>
-    found.push({ scheme, name, value, at });
+  const set = (scheme: MantineDeclaration['scheme'], name: string, value: string | undefined, at: number, versioned = false) =>
+    found.push({ scheme, name, value, at, ...(versioned ? { versioned } : {}) });
   const get = (key: string) => theme.entries.get(key);
 
   for (const [key, suffix] of SIZES) {
@@ -654,7 +656,7 @@ function themeDeclarations(theme: Value): MantineDeclaration[] {
     set(scheme, `--mantine-color-${name}-filled`, color(primary), at);
     set(scheme, `--mantine-color-${name}-filled-hover`, color(primary === 9 ? 8 : primary + 1), at);
     set(scheme, `--mantine-color-${name}-outline`, color(scheme === 'light' ? primary : Math.max(primary - 4, 0)), at);
-    for (const variant of ['light', 'light-hover', 'light-color', 'outline-hover']) set(scheme, `--mantine-color-${name}-${variant}`, undefined, at);
+    for (const variant of ['light', 'light-hover', 'light-color', 'outline-hover']) set(scheme, `--mantine-color-${name}-${variant}`, undefined, at, true);
   };
   const shades = (value: Value | undefined) =>
     Array.from({ length: 10 }, (_, index) => (value?.kind === 'array' ? value.items[index] : undefined));

@@ -65,7 +65,9 @@ function init(force: boolean): number {
     written++;
     const styles = config.styles!;
     const folders = styles.length > 3 ? `${styles.length} places, such as ${styles.slice(0, 3).join(', ')}` : styles.join(', ');
-    console.log(`  Wrote ${name}: the tokens in ${config.css![0]}, themes ${config.themes.map((theme) => theme.name).join(' and ')}, and the styles in ${folders}.`);
+    const scripts = config.css!.filter((file) => /\.[cm]?[jt]sx?$/.test(file));
+    const theme = scripts.length ? `, the Mantine theme in ${scripts.join(' and ')}` : '';
+    console.log(`  Wrote ${name}: the tokens in ${config.css![0]}${theme}, themes ${config.themes.map((theme) => theme.name).join(' and ')}, and the styles in ${folders}.`);
     for (const note of notes) console.log(`  ${note}`);
     console.log(`  Run: npx offplumb check${name === 'offplumb.config.json' ? '' : ` --config ${name}`}`);
   }

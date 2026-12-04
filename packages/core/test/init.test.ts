@@ -115,7 +115,9 @@ describe('init', () => {
     expect(found!.system).toBe('Mantine');
     expect(found!.config!.styles).toEqual(['packages/app/src', 'packages/ui/src']);
     expect(found!.config!.css).toEqual(['node_modules/@mantine/core/styles/default-css-variables.css', 'packages/app/src/main.tsx']);
-    expect(found!.notes[0]).toContain('Mantine theme in packages/app/src/main.tsx sets is worked out when the page runs');
+    expect(found!.notes).toEqual([
+      'packages/app/src/main.tsx sets --mantine-color-brand-0, --mantine-color-brand-1, --mantine-color-brand-2 and 7 more as the page runs, so the check knows those names and not their values.',
+    ]);
   });
 
   it("reads Mantine 7.1's stylesheet where it was kept then, and says Mantine 5 has none", () => {

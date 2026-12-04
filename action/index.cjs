@@ -9146,7 +9146,7 @@ function themeDeclarations(theme) {
   if (theme.kind !== "object")
     return [];
   const found = [];
-  const set = (scheme, name, value, at2) => found.push({ scheme, name, value, at: at2 });
+  const set = (scheme, name, value, at2, versioned = false) => found.push({ scheme, name, value, at: at2, ...versioned ? { versioned } : {} });
   const get = (key2) => theme.entries.get(key2);
   for (const [key2, suffix] of SIZES) {
     const sizes = get(key2);
@@ -9215,7 +9215,7 @@ function themeDeclarations(theme) {
     set(scheme, `--mantine-color-${name}-filled-hover`, color(primary2 === 9 ? 8 : primary2 + 1), at2);
     set(scheme, `--mantine-color-${name}-outline`, color(scheme === "light" ? primary2 : Math.max(primary2 - 4, 0)), at2);
     for (const variant of ["light", "light-hover", "light-color", "outline-hover"])
-      set(scheme, `--mantine-color-${name}-${variant}`, void 0, at2);
+      set(scheme, `--mantine-color-${name}-${variant}`, void 0, at2, true);
   };
   const shades = (value) => Array.from({ length: 10 }, (_, index) => value?.kind === "array" ? value.items[index] : void 0);
   for (const [name, value] of own) {

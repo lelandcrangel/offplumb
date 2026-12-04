@@ -329,13 +329,12 @@ export function detect(root: string): Found[] {
         .filter((file) => !/[\\/](?:examples?|__tests__|tests?|stories)[\\/]|\.(?:test|spec|stories)\.[cm]?[jt]sx?$/.test(file))
         .map((file) => ({ file, set: mantineDeclarations(file, readFileSync(file, 'utf8'), read) }))
         .filter(({ set }) => set.length > 0);
-      const unread = themed.filter(({ set }) => set.some(({ value }) => value === undefined));
-      if (unread.length) {
-        const [first] = unread;
-        notes.push(
-          `Some of what the Mantine theme in ${posix(relative(root, first!.file))}${unread.length > 1 ? ` and ${unread.length - 1} more` : ''} sets is worked out ` +
-            `when the page runs, such as generated colors, so the check knows those names and not their values.`,
-        );
+      // What a theme sets that can only be worked out as the page runs, like generated colors or a font from next/font.
+      for (const { file, set } of themed) {
+        const unread = [...new Set(set.filter(({ value, versioned }) => value === undefined && !versioned).map(({ name }) => name))];
+        if (!unread.length) continue;
+        const names = unread.length > 3 ? `${unread.slice(0, 3).join(', ')} and ${unread.length - 3} more` : unread.join(', ');
+        notes.push(`${posix(relative(root, file))} sets ${names} as the page runs, so the check knows ${unread.length > 1 ? 'those names' : 'that name'} and not ${unread.length > 1 ? 'their values' : 'its value'}.`);
       }
       const own = tokenFiles(styles.flatMap(cssUnder), MANTINE.themes);
       const config = configFor(root, tokens, own, [], MANTINE.themes, styles);
