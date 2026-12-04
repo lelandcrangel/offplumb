@@ -215,6 +215,30 @@ What it says: a size equal to a token is drift only where the project uses that 
 
 So a size in a file that keeps a scale of its own became a warning: where at least twice as many of the file's sizes are ones no token has as are on the scale. On this round, that makes 10 of the wrong size errors warnings, and none of the right ones. Over every round judged so far, it makes 12 of 78 size errors warnings, 2 of them right (a `padding: 10px` in Medplum's chat and in Qdrant's file tree, both files that mostly write sizes of their own), so size errors go from 50 of 78 right to 48 of 66. That is a re-count; the next fresh round is what counts. The docs app was left alone: it does load Mantine's stylesheet, for one widget's preview, so what system a page is on can't be told from what the app imports.
 
+#### Sizes on a scale of their own, on twenty-one more
+
+Then a size in a file that keeps a scale of its own became a warning (see the changelog), and the new build and the one before it were tried on twenty-one projects none of the rounds had seen, with everything installed. The round leans on Mantine, where nearly every size error has come from: Mantine ContextMenu, Holoplay, Satisfactory Logistics, Ruffle's site, COH3 Stats, Trophy Hunt, Chicory's data site, Eagle WebUI, Kopia's UI and VisaWhen (on Mantine), Ionic's docs, Home Assistant's Companion docs, Yazi's site and Excalidraw's developer docs (on Docusaurus), Reka UI, WXT, Task and Nolebase (on VitePress), and Astro's docs, TypeSpec and Starlight Links Validator (on Starlight). COH3 Stats and Starlight Links Validator had no findings. The sample was drawn and judged as before.
+
+| Errors | Right |
+| --- | --- |
+| A size written in where a token has it | 9 of 26 |
+| A name nothing declares (`unknown-token`) | 6 of 26 |
+| A color written in (`raw-color`) | 0 of 6 |
+| A palette color where the theme has a token for the job (`primitive-color`) | 0 of 3 |
+| Contrast in a theme (`theme-contrast`) | 1 of 1 |
+| All | 16 of 62 |
+
+Warnings were right 14 times in 113.
+
+The change did what it was for. The build before it had the same findings and 17 more errors, in Satisfactory Logistics and Chicory, which a reader judged separately: 13 taste (map popups and filter chips sized by hand in pixels, and a 4, 8 and 16 pixel grid of the project's own) and 4 drift (two map panels padded `10px 12px` where the project writes that pair as Mantine's tokens elsewhere). On the same projects, that is 20 of 79 errors right before the change and 16 of 62 after it.
+
+But the round was the worst yet, and most of it was one thing the rules don't know: a Mantine theme written in JavaScript. `init` already says when an app passes Mantine a theme, but the check doesn't act on it, and 27 of the 46 wrong errors came from it:
+
+- **Colors and steps a theme adds.** Trophy Hunt adds palettes called `primary-dark`, `accented` and others, VisaWhen adds `ink` and `stamp`, and Eagle adds spacing steps `xxs` and `xxxs`. Mantine writes each as a custom property when the page runs, `--mantine-color-ink-2` and the like, so the 14 names reported as declared nowhere were all there. Before this round, names nothing declares had been right 47 times in 50.
+- **Sizes a theme changes.** VisaWhen's theme sets its own font sizes and line heights, so its 12px and 1.45 match only Mantine's defaults, not what the page uses (6 errors). Ruffle's theme writes `--ruffle-blue-*` the same way (warnings only).
+
+Leaving those out, errors were 16 of 35. The rest: sizes in files that keep a pixel rhythm without crossing the two-to-one line (Chicory, 4; Satisfactory Logistics, 4), palette grays in apps that are only ever light (Eagle, 2), and colors in Astro's docs that are the values of tokens the config doesn't read (3).
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.
