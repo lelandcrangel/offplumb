@@ -17,7 +17,7 @@ jobs:
           fetch-depth: 2
       - uses: lelandcrangel/offplumb@v0</pre>
 <p>It marks the lines in the pull request, writes a summary, and fails if there’s an error. <code>fetch-depth: 2</code> matters: it needs the commit before to compare with.</p>
-<p><code>@v0</code> is the latest 0.x release, and a release can add rules or make them stricter. To stay put, use a version such as <code>@v0.8.3</code>. The <a href="https://github.com/lelandcrangel/offplumb/blob/main/CHANGELOG.md">changelog</a> says what’s in each.</p>
+<p><code>@v0</code> is the latest 0.x release, and a release can add rules or make them stricter. To stay put, use a version such as <code>@v0.8.3</code>. The <a href="/docs/changelog/">changelog</a> says what’s in each.</p>
 <h3 id="inputs">What you can set</h3>
 <dl class="terms">
   <div><dt><code>config</code></dt><dd>The config file. Default: <code>offplumb.config.json</code>.</dd></div>

@@ -1,12 +1,13 @@
 // Makes the docs: the pages in pages/, with what Offplumb says about the examples put in.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { changelogHtml, latestVersion } from './changelog.mjs';
 import { RULES, SETUPS } from './examples.mjs';
 import { runRules, runSetups, runStart } from './run.mjs';
 
 const here = import.meta.dirname;
 /** In the order they're read. The first is /docs/ itself. */
-const ORDER = ['start', 'themes', 'rules', 'results', 'pull-requests', 'agents', 'config', 'help'];
+const ORDER = ['start', 'themes', 'rules', 'results', 'pull-requests', 'agents', 'config', 'help', 'changelog'];
 const KEYS = ['css', 'tokens', 'tokenPrefix', 'themes', 'include', 'reads', 'palette', 'allow', 'styles', 'scales', 'rem', 'pairs'];
 
 const escape = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -86,6 +87,8 @@ export function buildDocs(out) {
       .replace(/<p>(\{\{.*?\}\})<\/p>/g, '$1')
       .replace(/\{\{setup (\w+)\}\}/g, (_, name) => setup(name))
       .replace('{{rules}}', () => rules(said))
+      .replace('{{changelog}}', () => changelogHtml(join(here, '../..')))
+      .replaceAll('{{latest}}', () => latestVersion(join(here, '../..')))
       // A heading can be linked to.
       .replace(/<(h[23]) id="([\w-]+)">([\s\S]*?)<\/\1>/g, (_, tag, id, text) => `<${tag} id="${id}">${text} <a class="anchor" href="#${id}" aria-label="Link to this part">#</a></${tag}>`);
     const parts = [...body.matchAll(/<h2 id="([\w-]+)">([\s\S]*?) <a class="anchor"/g)].map(([, id, text]) => ({

@@ -169,6 +169,11 @@ html {
   max-width: 100%;
 }
 
+/* A command wraps between its words instead. */
+.text :is(p, li, dd) code.words {
+  display: inline;
+}
+
 .steps li {
   padding-left: var(--space-2);
 }
@@ -560,4 +565,12 @@ html {
   .docs #theme {
     display: none;
   }
+}
+
+/* Changelog: each release's date, under its version. */
+
+.released {
+  color: var(--color-semantic-text-muted);
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-sm);
 }
