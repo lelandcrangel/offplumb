@@ -76,8 +76,8 @@ export const RULES = [
   color: var(--text-default);
 }`,
     why: `The browser ignores the line and nothing says so. AI agents invent names like this, and so do people after a rename.`,
-    fix: `Use the name it suggests. If another package or a script sets the token, list that code under <code>reads</code>.`,
-    quiet: `A <code>var()</code> with a fallback, and names set anywhere in <code>styles</code> or <code>reads</code>.`,
+    fix: `Use the name it suggests. If a script sets the token, or a package that isn’t installed, list that code under <code>reads</code>.`,
+    quiet: `A <code>var()</code> with a fallback, names set anywhere in <code>styles</code> or <code>reads</code>, and names an installed package your project depends on sets, unless they’re a slip of the keys away from a token.`,
   },
   {
     id: 'wrong-scale',

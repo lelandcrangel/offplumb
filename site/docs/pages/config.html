@@ -8,7 +8,7 @@
   <div id="tokens"><dt><code>tokens</code></dt><dd>Design-token JSON, as files or directories: DTCG or Style Dictionary. Use it with <code>css</code> or instead of it. Where both declare a name, the CSS wins.</dd></div>
   <div id="token-prefix"><dt><code>tokenPrefix</code></dt><dd>The prefix your build puts on every token’s name.</dd></div>
   <div id="styles"><dt><code>styles</code></dt><dd>Components to check, as files or directories. Tests, stories, <code>dist</code> and <code>node_modules</code> are skipped. A file can be under <code>css</code> as well, and then both its tokens and its styles are checked.</dd></div>
-  <div id="reads"><dt><code>reads</code></dt><dd>Other code that sets custom properties, such as another package’s, or your scripts if <code>styles</code> is only CSS. It’s read for names and not checked. Use it when <code>unknown-token</code> reports a name that does exist.</dd></div>
+  <div id="reads"><dt><code>reads</code></dt><dd>Other code that sets custom properties, such as your scripts if <code>styles</code> is only CSS. It’s read for names and not checked. The installed packages your project depends on are read already. Use it when <code>unknown-token</code> reports a name that does exist.</dd></div>
 </dl>
 
 <h2 id="themes">themes</h2>

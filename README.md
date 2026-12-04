@@ -114,7 +114,7 @@ Otherwise, write `offplumb.config.json` yourself:
 - `include` — properties the theme rule checks. Default: every alias (any property whose value uses `var()`), other than a package's in `node_modules`, which aren't yours to fix.
 - `styles` — component styles to check, as files or directories. Tests, stories, `dist` and `node_modules` are skipped. A file can be under `css` too, as when one stylesheet has everything: its tokens are left alone, and the rest of it is checked. Custom properties in a rule that sets nothing else count as tokens.
 - `scales` — the names of the tokens on a scale, where the usual ones don't fit: `{ "space": ["--gutter-*"] }`. Tokens that all start with one prefix (`--wa-space-s`) are found without it. The scales are `space`, `radius`, `fontSize`, `iconSize`, `fontWeight`, `lineHeight`, `duration`, `easing`, `shadow` and `zIndex`.
-- `reads` — other code that sets custom properties, such as another package's. It's read for their names and not checked. List your scripts here if `styles` is only CSS.
+- `reads` — other code that sets custom properties, such as your scripts if `styles` is only CSS. It's read for their names and not checked. The installed packages your project depends on are read already.
 - `palette` — names or patterns of palette colors that aren't named as `--gray-100` or `--black` are. A component should use a token named for a purpose instead.
 - `rem` — how many pixels a rem is. Default: 16.
 - `pairs` — which background a foreground sits on, where the names don't show it. Replaces the names' answer for the foregrounds it matches.
