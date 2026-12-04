@@ -43,7 +43,7 @@ npx offplumb check                      # everything
 npx offplumb check --diff origin/main   # only what a branch adds
 ```
 
-It exits `1` when there are errors, so it can gate CI. `--json` prints the whole report.
+It exits `1` when there are errors, so it can gate CI. `--json` prints the whole report, and `--html report.html` writes it as a page to open in a browser, with each theme's value as a swatch and every place linked to your editor.
 
 ## What it finds
 

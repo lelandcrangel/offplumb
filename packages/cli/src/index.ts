@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 import { existsSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
-import { check, detect, healthScore, loadConfig, type Finding, type Report } from '@offplumb/core';
+import { basename, join, relative, resolve } from 'node:path';
+import { byCause, check, detect, healthScore, loadConfig, reportHtml, type Finding, type Report } from '@offplumb/core';
 
 const HELP = `offplumb — You built a system. Code strays from it. This finds where.
 
 Usage:
   offplumb init [--force]           Write a config for a Docusaurus, VitePress, Starlight or Mantine project
-  offplumb check [--config <file>] [--diff <base>] [--strict] [--json]
+  offplumb check [--config <file>] [--diff <base>] [--strict] [--json] [--html <file>]
   offplumb mcp [--config <file>]    The MCP server, for a coding agent to start
 
 Options:
@@ -15,6 +15,7 @@ Options:
   --diff <base>    Report only what changed since a branch or commit
   --strict         Report colors that are more often meant than not, too
   --json           Print the report as JSON
+  --html <file>    Write the report as a page to open in a browser, too
   --version        Print the version
   --force          With init, replace a config that's already there
   --help           Show this message
@@ -23,18 +24,6 @@ How to write a config: https://offplumb.com/docs/
 `;
 
 declare const OFFPLUMB_VERSION: string;
-
-/** Findings with one cause, together, in the order they come. */
-function byCause(findings: Finding[]): [Finding, ...Finding[]][] {
-  const groups = new Map<unknown, [Finding, ...Finding[]]>();
-  for (const finding of findings) {
-    const key = finding.cause === undefined || finding.because ? finding : `${finding.severity} ${finding.cause}`;
-    const group = groups.get(key);
-    if (group) group.push(finding);
-    else groups.set(key, [finding]);
-  }
-  return [...groups.values()];
-}
 
 /** Writes a config for each site or app it knows how to read. */
 function init(force: boolean): number {
@@ -154,12 +143,12 @@ async function main(argv: string[]): Promise<number | undefined> {
     return 2;
   }
 
-  const known = new Set(['--config', '--diff', '--strict', '--json']);
+  const known = new Set(['--config', '--diff', '--strict', '--json', '--html']);
   const option = (name: string) => {
     const index = rest.indexOf(name);
     return index === -1 ? undefined : (rest[index + 1] ?? '');
   };
-  const values = new Set([option('--config'), option('--diff')]);
+  const values = new Set([option('--config'), option('--diff'), option('--html')]);
   const unknown = rest.find((arg) => !known.has(arg) && !values.has(arg));
   if (unknown) {
     console.error(`Unknown option: ${unknown}\n\n${HELP}`);
@@ -168,6 +157,11 @@ async function main(argv: string[]): Promise<number | undefined> {
   const diff = option('--diff');
   if (diff !== undefined && (!diff || diff.startsWith('-'))) {
     console.error('--diff needs a branch or commit to compare with, such as origin/main.');
+    return 2;
+  }
+  const html = option('--html');
+  if (html !== undefined && (!html || html.startsWith('-'))) {
+    console.error('--html needs a file to write the page to, such as offplumb-report.html.');
     return 2;
   }
   const configPath = option('--config') ?? 'offplumb.config.json';
@@ -181,11 +175,19 @@ async function main(argv: string[]): Promise<number | undefined> {
     return 2;
   }
 
-  const report = check(loadConfig(configPath), { diff, strict: rest.includes('--strict') });
-  if (rest.includes('--json')) {
+  const config = loadConfig(configPath);
+  const report = check(config, { diff, strict: rest.includes('--strict') });
+  const json = rest.includes('--json');
+  if (json) {
     console.log(JSON.stringify({ ...report, health: healthScore(report) }, null, 2));
   } else {
     printText(report);
+  }
+  if (html) {
+    const date = new Date().toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+    writeFileSync(html, reportHtml(report, { root: process.cwd(), project: basename(config.root ?? process.cwd()), version: OFFPLUMB_VERSION, date }));
+    // With --json, what's printed has to stay JSON.
+    (json ? console.error : console.log)(`\nThe report, to open in a browser: ${resolve(html)}`);
   }
   return report.findings.some((finding) => finding.severity === 'error') ? 1 : 0;
 }

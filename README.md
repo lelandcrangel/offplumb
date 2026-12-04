@@ -120,7 +120,7 @@ Otherwise, write `offplumb.config.json` yourself:
 - `pairs` — which background a foreground sits on, where the names don't show it. Replaces the names' answer for the foregrounds it matches.
 - `allow` — intentional exceptions, by `name` (a token), `rule`, `file`, `value`, or any of them together. Each needs a `reason`, so it explains itself in review.
 
-Exits `1` when there are errors (warnings don't count), so it can gate CI. `--json` prints a machine-readable report with a health score.
+Exits `1` when there are errors (warnings don't count), so it can gate CI. `--json` prints a machine-readable report with a health score. `--html report.html` also writes the report as one page to open in a browser, with each theme's value as a swatch and every place linked to your editor, to search or narrow to a rule or a file.
 
 ### Only what a change adds
 

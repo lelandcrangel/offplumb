@@ -13,5 +13,6 @@ export { readStyles, readStyleText, type StyleDeclaration, type Styles } from '.
 export { DEFAULT_SCALES, measure, scalesOf, SCALE_LABEL } from './scales.js';
 export { findTokens, type TokenMatch, type TokenQuery } from './find.js';
 export { detect, type Found } from './init.js';
+export { byCause, reportHtml, type HtmlOptions } from './report-html.js';
 export { cssName, loadTokenLayers } from './tokens.js';
 export type * from './types.js';

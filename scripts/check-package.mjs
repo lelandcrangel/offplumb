@@ -1,7 +1,7 @@
 // Packs the npm package, installs it somewhere empty with no network, and uses it as a stranger
 // would: what's in the tarball is what runs.
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -60,6 +60,10 @@ writeFileSync(join(app, 'src/components/card.css'), '.card { color: #334155; bac
 const broken = offplumb('check', '--json');
 const rules = JSON.parse(broken.out).findings.map(({ rule }) => rule);
 assert(broken.code === 1 && rules.join() === 'theme-static-color,raw-color,unknown-token', 'the config in the README finds three mistakes');
+const paged = offplumb('check', '--html', 'report.html');
+const page = existsSync(join(app, 'report.html')) ? readFileSync(join(app, 'report.html'), 'utf8') : '';
+assert(paged.code === 1 && page.includes('<h1>2 problems</h1>') && page.includes('data-rule="unknown-token"'), '--html writes the report as a page');
+rmSync(join(app, 'report.html'));
 
 const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: app, stdio: 'pipe' });
 writeFileSync(join(app, '.gitignore'), 'node_modules\n');
