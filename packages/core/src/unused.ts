@@ -32,9 +32,25 @@ const MAX_SIZE = 2 * 1024 * 1024;
 /** More files than this is too big a repository to read on every check; then nothing is called unused. */
 const MAX_FILES = 40_000;
 
+/** What one file does with the CSS modules it imports. */
+interface ModuleUse {
+  /** Properties it reads off objects: `styles.card`, `styles['card-title']`, `const { card } = styles`. */
+  keys: Set<string>;
+  /** Text in quotes, which `styles[kind]` can pick a class by. */
+  strings: Set<string>;
+  /** It hands the module on whole (`classNames={classes}`, `export default styles`), so every class in it can be used. */
+  whole: boolean;
+}
+
 interface Usage {
   /** Every word in the code, hyphens included: class names as markup and `className` write them. */
   words: Set<string>;
+  /** Who imports each CSS module, by its full path, so its classes are looked for only where it's used. */
+  importers: Map<string, ModuleUse[]>;
+  /** Imports through an alias (`@/components/Card.module.css`), by the path after the alias: `components/Card.module.css`. */
+  aliased: { tail: string; use: ModuleUse }[];
+  /** Classes another CSS module takes: `composes: button from './base.module.css'`. */
+  composed: Set<string>;
   /** Properties read off an object, which is how a CSS module's classes are used: `styles.card`, `styles['card-title']`. */
   keys: Set<string>;
   /** The start of class names put together as the code runs: `btn-${variant}`, `'icon-' + name`. */
@@ -79,7 +95,7 @@ function usageIn(folder: string): Usage | undefined {
 }
 
 function readUsage(folder: string): Usage | undefined {
-  const usage: Usage = { words: new Set(), keys: new Set(), prefixes: [], scoped: [], strings: new Set(), whole: new Set(), files: new Set(), builtNames: false };
+  const usage: Usage = { words: new Set(), importers: new Map(), aliased: [], composed: new Set(), keys: new Set(), prefixes: [], scoped: [], strings: new Set(), whole: new Set(), files: new Set(), builtNames: false };
   const prefixes = new Set<string>();
   let files = 0;
   let code = 0;
@@ -96,7 +112,7 @@ function readUsage(folder: string): Usage | undefined {
     if (STYLESHEETS.has(extension)) {
       // A CSS module can take another's classes: `composes: button from './base.module.css'`.
       for (const [, names] of text.matchAll(/composes\s*:\s*([^;}]+)/g)) {
-        for (const [name] of names!.matchAll(/[A-Za-z_][\w-]*/g)) usage.keys.add(name);
+        for (const [name] of names!.matchAll(/[A-Za-z_][\w-]*/g)) usage.composed.add(name);
       }
       return;
     }
@@ -113,6 +129,7 @@ function readUsage(folder: string): Usage | undefined {
       for (const [name] of inside!.matchAll(/[A-Za-z_$][\w$]*/g)) usage.keys.add(name);
     }
     for (const [, , quoted] of plain.matchAll(/(['"`])([\w -]+)\1/g)) for (const word of quoted!.split(' ')) if (word) usage.strings.add(word);
+    readModuleImports(path, plain, usage);
     // `import classes from './Input.module.css'`, then `classNames: classes` or `{...classes}`, where Mantine and others
     // take the classes by their keys, or `styles[variationName('tone', tone)]`, which can be any of them.
     for (const [, name, from] of plain.matchAll(/import\s+(\w+)\s+from\s+['"]([^'"]+\.module\.\w+)['"]/g)) {
@@ -151,6 +168,39 @@ function readUsage(folder: string): Usage | undefined {
   if (!walk(folder) || code === 0) return undefined;
   usage.prefixes = [...prefixes];
   return usage;
+}
+
+/** What a file that imports CSS modules does with them, filed under each module it imports. */
+function readModuleImports(path: string, plain: string, usage: Usage) {
+  const imports = [...plain.matchAll(/(?:\b(import|export)\s+([^;'"]*?)\s*\bfrom|\brequire\(|\bimport\(?)\s*['"]([^'"]+\.module\.\w+)['"]/g)];
+  if (!imports.length) return;
+  const keys = new Set<string>();
+  const strings = new Set<string>();
+  for (const [, key] of plain.matchAll(/\??\.([A-Za-z_$][\w$]*)/g)) keys.add(key!);
+  for (const [, , key] of plain.matchAll(/\[\s*(['"`])([\w-]+)\1\s*\]/g)) keys.add(key!);
+  // `const { card, title } = styles`, and `import { card } from './Card.module.css'`.
+  for (const [, inside] of plain.matchAll(/\{([^{}]*)\}\s*(?:=\s*[\w$.]+|from\b)/g)) {
+    for (const [name] of inside!.matchAll(/[A-Za-z_$][\w$]*/g)) keys.add(name);
+  }
+  for (const [, , quoted] of plain.matchAll(/(['"`])([\w -]+)\1/g)) for (const word of quoted!.split(' ')) if (word) strings.add(word);
+  const rest = plain.replace(/import\s+(?:\*\s+as\s+)?\w+\s+from/g, '');
+  for (const [, keyword, what, specifier] of imports) {
+    // Handed on whole: re-exported, or the object it's imported as used other than to read a class off it.
+    const name = what?.match(/^(?:\*\s+as\s+)?([A-Za-z_$][\w$]*)/)?.[1];
+    const whole =
+      keyword === 'export' ||
+      (!!name && new RegExp(`(?<![\\w.$])${name.replace(/\$/g, '\\$')}(?![\\w$.]|\\s*(?:\\?\\.|\\[\\s*['"\`]))`).test(rest));
+    const use: ModuleUse = { keys, strings, whole };
+    if (specifier!.startsWith('.')) {
+      const target = resolve(dirname(path), specifier!);
+      if (!usage.importers.has(target)) usage.importers.set(target, []);
+      usage.importers.get(target)!.push(use);
+    } else {
+      // An alias's first part (`@`, `~`, `src`) stands for a folder; the rest is the path within it.
+      const parts = specifier!.split('/');
+      usage.aliased.push({ tail: parts.length > 1 ? parts.slice(1).join('/') : specifier!, use });
+    }
+  }
 }
 
 /** The class names a selector needs on some element, leaving out what's inside `:not()`, `:is()` and the like. */
@@ -246,6 +296,11 @@ export function unusedStyles(declarations: StyleDeclaration[], root: string, loa
     if (FROM_A_LIBRARY.test(name) || usage.prefixes.some((start) => name.startsWith(start))) return true;
     if (usage.scoped.some((pattern) => pattern.test(name))) return true;
     if (!isModule(file)) return usage.words.has(name);
+    if (usage.composed.has(name)) return true;
+    // A module's classes are looked for in the files that import it, where the code can tell which ones.
+    const path = resolve(file);
+    const users = [...(usage.importers.get(path) ?? []), ...usage.aliased.filter(({ tail }) => path.endsWith(`/${tail}`)).map(({ use }) => use)];
+    if (users.length) return users.some((use) => use.whole || use.keys.has(name) || use.keys.has(camel(name)) || use.strings.has(name));
     return usage.whole.has(basename(file).toLowerCase()) || usage.keys.has(name) || usage.keys.has(camel(name)) || usage.strings.has(name);
   };
 

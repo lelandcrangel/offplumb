@@ -77,6 +77,29 @@ describe('rules that can never apply', () => {
     expect(verdicts(root, ['src/Card.module.css', 'src/Input.module.css', 'src/Tone.module.css']).aside).toEqual(['unused-thing']);
   });
 
+  it("looks for a CSS module's classes only in the files that import it", () => {
+    const root = project({
+      ...APP,
+      'src/Hint.tsx': "import classes from './Hint.module.css';\nexport const Hint = () => <span className={classes.tooltip} />;",
+      'src/Hint.module.css': '.tooltip { color: #334155 }',
+      // Nothing that imports Score.module.css reads `.tooltip` or `.description` off it.
+      // Handing another module on whole there doesn't make this one whole.
+      'src/Score.tsx':
+        "import classes from './Score.module.css';\nimport fields from './Field.module.css';\nexport const Score = () => <Input classNames={fields} className={classes.total} />;",
+      'src/Field.module.css': '.field { color: #334155 }',
+      'src/Score.module.css': '.total { color: #334155 }\n.tooltip { color: #334155 }\n.description { color: #334155 }',
+      'src/Page.tsx': "export const Page = () => <p className=\"description\" />;",
+      // Through an alias, and by name.
+      'src/Badge.tsx': "import { badge } from '@/ui/Badge.module.css';\nexport const Badge = () => <i className={badge} />;",
+      'src/ui/Badge.module.css': '.badge { color: #334155 }\n.badge-old { color: #334155 }',
+      // Handed on whole, so any of its classes can be used.
+      'src/theme.ts': "export { default as inputClasses } from './Input.module.css';",
+      'src/Input.module.css': '.input { color: #334155 }\n.label { color: #334155 }',
+    });
+    const styles = ['src/Hint.module.css', 'src/Score.module.css', 'src/Field.module.css', 'src/ui/Badge.module.css', 'src/Input.module.css'];
+    expect(verdicts(root, styles).aside).toEqual(['tooltip', 'description', 'badge-old']);
+  });
+
   it("leaves a library's classes alone: ones it puts together, ones a package names or builds, and a build's names for modules", () => {
     const root = project({
       ...APP,

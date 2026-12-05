@@ -12245,7 +12245,7 @@ function usageIn(folder) {
   return remembered2.get(folder);
 }
 function readUsage(folder) {
-  const usage = { words: /* @__PURE__ */ new Set(), keys: /* @__PURE__ */ new Set(), prefixes: [], scoped: [], strings: /* @__PURE__ */ new Set(), whole: /* @__PURE__ */ new Set(), files: /* @__PURE__ */ new Set(), builtNames: false };
+  const usage = { words: /* @__PURE__ */ new Set(), importers: /* @__PURE__ */ new Map(), aliased: [], composed: /* @__PURE__ */ new Set(), keys: /* @__PURE__ */ new Set(), prefixes: [], scoped: [], strings: /* @__PURE__ */ new Set(), whole: /* @__PURE__ */ new Set(), files: /* @__PURE__ */ new Set(), builtNames: false };
   const prefixes = /* @__PURE__ */ new Set();
   let files = 0;
   let code = 0;
@@ -12265,7 +12265,7 @@ function readUsage(folder) {
     if (STYLESHEETS.has(extension)) {
       for (const [, names] of text2.matchAll(/composes\s*:\s*([^;}]+)/g)) {
         for (const [name] of names.matchAll(/[A-Za-z_][\w-]*/g))
-          usage.keys.add(name);
+          usage.composed.add(name);
       }
       return;
     }
@@ -12288,6 +12288,7 @@ function readUsage(folder) {
       for (const word of quoted.split(" "))
         if (word)
           usage.strings.add(word);
+    readModuleImports(path, plain3, usage);
     for (const [, name, from] of plain3.matchAll(/import\s+(\w+)\s+from\s+['"]([^'"]+\.module\.\w+)['"]/g)) {
       if (new RegExp(`(?<![\\w.$])${name}(?![\\w$.]|\\s*(?:\\?\\.|\\[\\s*['"\`]))`, "g").test(plain3.replace(/import\s+\w+\s+from/g, ""))) {
         usage.whole.add((0, import_node_path11.basename)(from).toLowerCase());
@@ -12331,6 +12332,40 @@ function readUsage(folder) {
     return void 0;
   usage.prefixes = [...prefixes];
   return usage;
+}
+function readModuleImports(path, plain3, usage) {
+  const imports = [...plain3.matchAll(/(?:\b(import|export)\s+([^;'"]*?)\s*\bfrom|\brequire\(|\bimport\(?)\s*['"]([^'"]+\.module\.\w+)['"]/g)];
+  if (!imports.length)
+    return;
+  const keys = /* @__PURE__ */ new Set();
+  const strings = /* @__PURE__ */ new Set();
+  for (const [, key2] of plain3.matchAll(/\??\.([A-Za-z_$][\w$]*)/g))
+    keys.add(key2);
+  for (const [, , key2] of plain3.matchAll(/\[\s*(['"`])([\w-]+)\1\s*\]/g))
+    keys.add(key2);
+  for (const [, inside] of plain3.matchAll(/\{([^{}]*)\}\s*(?:=\s*[\w$.]+|from\b)/g)) {
+    for (const [name] of inside.matchAll(/[A-Za-z_$][\w$]*/g))
+      keys.add(name);
+  }
+  for (const [, , quoted] of plain3.matchAll(/(['"`])([\w -]+)\1/g))
+    for (const word of quoted.split(" "))
+      if (word)
+        strings.add(word);
+  const rest = plain3.replace(/import\s+(?:\*\s+as\s+)?\w+\s+from/g, "");
+  for (const [, keyword, what, specifier] of imports) {
+    const name = what?.match(/^(?:\*\s+as\s+)?([A-Za-z_$][\w$]*)/)?.[1];
+    const whole = keyword === "export" || !!name && new RegExp(`(?<![\\w.$])${name.replace(/\$/g, "\\$")}(?![\\w$.]|\\s*(?:\\?\\.|\\[\\s*['"\`]))`).test(rest);
+    const use = { keys, strings, whole };
+    if (specifier.startsWith(".")) {
+      const target = (0, import_node_path11.resolve)((0, import_node_path11.dirname)(path), specifier);
+      if (!usage.importers.has(target))
+        usage.importers.set(target, []);
+      usage.importers.get(target).push(use);
+    } else {
+      const parts = specifier.split("/");
+      usage.aliased.push({ tail: parts.length > 1 ? parts.slice(1).join("/") : specifier, use });
+    }
+  }
 }
 function classesIn(selector) {
   let plain3 = selector.replace(/"[^"]*"|'[^']*'/g, "").replace(/\[[^\]]*\]/g, "");
@@ -12409,6 +12444,12 @@ function unusedStyles(declarations, root2, loaded = []) {
       return true;
     if (!isModule(file))
       return usage.words.has(name);
+    if (usage.composed.has(name))
+      return true;
+    const path = (0, import_node_path11.resolve)(file);
+    const users = [...usage.importers.get(path) ?? [], ...usage.aliased.filter(({ tail }) => path.endsWith(`/${tail}`)).map(({ use }) => use)];
+    if (users.length)
+      return users.some((use) => use.whole || use.keys.has(name) || use.keys.has(camel(name)) || use.strings.has(name));
     return usage.whole.has((0, import_node_path11.basename)(file).toLowerCase()) || usage.keys.has(name) || usage.keys.has(camel(name)) || usage.strings.has(name);
   };
   const classesOf = /* @__PURE__ */ new Map();
