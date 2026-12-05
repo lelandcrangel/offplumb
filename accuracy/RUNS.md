@@ -24,10 +24,11 @@ Projects no round had seen, with the rules left alone and a reader who couldn't 
 | 12 | 2026-12-04 | `unseen9` | [97e9413] | [a821323] | 16 Mantine apps with themes | 102 of 192 | 81 of 203 | 20 of 134 |
 | 13 | 2026-12-04 | `unseen10` | [f1b4515] | [0f8dff5] | 24, 18 with findings | 52 of 92 | same errors | 20 of 116 |
 | 14 | 2026-12-05 | `unseen11` | [596e3cb] | 0.8.4 | 24, 16 with findings | 45 of 73 | 45 of 75 | 14 of 100 |
+| 15 | 2026-12-05 | `unseen12` | [74e64a0] | [c69dd59] | 24, 22 with findings | 57 of 101 | 57 of 101 | 19 of 128 |
 
 Rounds 1 to 3 were judged in groups of the same cause, and their data from before `offplumb-rounds` existed wasn't all kept.
 
-Not yet on a fresh round: [74e64a0] (themes from a package of the project's own).
+In round 15 the build before had 50 more warnings, all names a package sets as the page runs. One reader judged 15 of them, and all 15 were false.
 
 ## Re-counts
 
@@ -93,6 +94,7 @@ On Linux, Windows and macOS, with the history in [GitHub Actions](https://github
 [0f8dff5]: https://github.com/lelandcrangel/offplumb/commit/0f8dff5
 [596e3cb]: https://github.com/lelandcrangel/offplumb/commit/596e3cb
 [74e64a0]: https://github.com/lelandcrangel/offplumb/commit/74e64a0
+[c69dd59]: https://github.com/lelandcrangel/offplumb/commit/c69dd59
 [7bae4da]: https://github.com/lelandcrangel/offplumb/commit/7bae4da
 [b15df85]: https://github.com/lelandcrangel/offplumb/commit/b15df85
 [b917cc9]: https://github.com/lelandcrangel/offplumb/commit/b917cc9

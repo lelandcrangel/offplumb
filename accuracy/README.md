@@ -364,6 +364,31 @@ Pitot's own theme is still unread. `buildTheme()` is a function that checks its 
 
 Data in `offplumb-rounds/pkgtheme`.
 
+#### The fresh round for it: unseen12
+
+Twenty-four projects nobody had checked, with the configs `offplumb init` wrote. Sixteen are Mantine apps, most in a monorepo with the app or its theme in a package of its own: LikeC4, POML, Kurrier, TapCanvas, Pikku, BillManager, Visual Dynamics, Syngrisi, Sunodo, GH Skyline, HydroNext, Gongyu, the GDC data portal, Coveo's Plasma, ParaSpell's XCM tools and Sola MPD. Three are Docusaurus sites (OpenAPI Stack, HHVM's docs, UTCP's specification), three VitePress (Fate, Travellings, MAVLink's guide) and two Starlight (Web Monetization, RoboStack). Twenty-two had findings: `init` found none of the four systems in Pikku, and Kurrier had nothing to report. LikeC4 and Sunodo were checked on their docs sites, the first config `init` wrote, not on their Mantine apps. Seven readers judged 229 drawn as before, from the source alone.
+
+| | Right |
+| --- | --- |
+| Errors | 57 of 101 |
+| Sizes | 38 of 71 |
+| Unknown tokens | 10 of 12 |
+| Colors | 9 of 18 |
+| Warnings | 19 of 128 |
+
+Errors were right 56% of the time, against 62% in unseen11, 57% in unseen10 and 53% in unseen9.
+
+Half the change came up. Every app's theme was in its own source, where `init` already found it, and none came from an installed package's bundle, so following a theme into a package had nothing to do. Looking for the names packages set from each app's own `package.json` did: 50 unknown-token warnings went away in eight apps. All were names Mantine's components set as they run (`--loader-size`, `--app-shell-navbar-width`, `--step-color`), but one that Expressive Code sets. A separate reader judged 15 of them, one for each name in each app, and called all 15 false. The errors were the same under both builds.
+
+What was wrong:
+
+- **Pages the system never reaches** (13). HydroNext's email templates and a stand-alone error page, which no stylesheet reaches. Web Monetization's docs components, which load Starlight and a design system of the project's own (`@interledger/docs-design-system`), but not the `webm.css` whose spacing tokens they were told to use. GDC's chart labels, in the units of an SVG that scales.
+- **A system of the project's own beside Mantine's** (11 of TapCanvas's 20). TapCanvas keeps a `--tc-*` scale that its design doc says to use first. And it hands its Mantine theme only to `MantineThemeProvider`, which doesn't write CSS variables, so Mantine's tokens on the page are the defaults, and a size that matches one does so by chance.
+- **A theme built with code** (2). GDC adds its palettes with `Object.fromEntries` over a table, so `--mantine-color-base-1` and `base-8` were called declared nowhere. Pipedash did the same in unseen9.
+- **The usual:** a component's own geometry (a close button's glyph, a spinner's gap, a 2px corner on an icon), sizes that match a token by chance in files that write their own, and pale borders in apps with no dark theme.
+
+Data in `offplumb-rounds/unseen12`.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.
