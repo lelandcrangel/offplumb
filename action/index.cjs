@@ -8784,32 +8784,93 @@ function member(value, key2, at2) {
     return value.items[Number(key2)] ?? unknown(at2);
   return unknown(at2);
 }
-var IMPORT = /\bimport\s+(?!type\b)(?:(\w+)\s*,?\s*)?(?:\{([^}]*)\})?\s*from\s*['"]([^'"]+)['"]/g;
+var IMPORT = /\b(?:import(?=[\s{])\s*(?!type\b)(?:([\w$]+)\s*,?\s*)?|export\s*)(?:\{([^}]*)\})?\s*from\s*['"]([^'"]+)['"]/g;
 var ENDINGS = ["", ".ts", ".tsx", ".js", ".jsx", ".mts", ".mjs", "/index.ts", "/index.tsx", "/index.js", "/index.jsx"];
+var MAX_SIZE = 4 * 1024 * 1024;
+function namesIn2(list2) {
+  const names = /* @__PURE__ */ new Map();
+  for (const part of list2?.split(",") ?? []) {
+    const [from, as = from] = part.replace(/^\s*type\s+/, "").split(/\s+as\s+/).map((word) => word.trim());
+    if (from && as)
+      names.set(as, from);
+  }
+  return names;
+}
+var stripped = /* @__PURE__ */ new Map();
+function sourceAt(file, raw, from) {
+  let known = stripped.get(file);
+  if (known?.raw !== raw) {
+    known = { raw, text: withoutComments2(raw) };
+    stripped.set(file, known);
+  }
+  return { file, text: known.text, read: from.read, depth: from.depth + 1 };
+}
 function importOf(source, name) {
   if (source.depth > 4)
     return void 0;
   for (const match of source.text.matchAll(IMPORT)) {
-    const [, fallback, named, path] = match;
+    const [whole, fallback, named, path] = match;
     let exported;
     if (fallback === name)
       exported = "default";
-    for (const part of named?.split(",") ?? []) {
-      const [from, as = from] = part.replace(/^\s*type\s+/, "").split(/\s+as\s+/).map((word) => word.trim());
-      if (as === name && from)
+    for (const [as, from] of namesIn2(named))
+      if (as === name)
         exported = from;
-    }
-    if (!exported)
+    if (!exported || whole.startsWith("export") && !named)
       continue;
-    const base = /^\.{1,2}\//.test(path) ? (0, import_node_path4.resolve)((0, import_node_path4.dirname)(source.file), path) : aliased(source, path);
+    const base = /^\.{1,2}\//.test(path) ? (0, import_node_path4.resolve)((0, import_node_path4.dirname)(source.file), path) : aliased(source, path) ?? packageEntry(source, path);
     if (!base)
       continue;
     for (const ending of ENDINGS) {
       const file = base + ending;
       const text2 = file === base && !/\.[cm]?[jt]sx?$/.test(file) ? void 0 : source.read(file);
-      if (text2 !== void 0)
-        return { source: { file, text: withoutComments2(text2), read: source.read, depth: source.depth + 1 }, name: exported };
+      if (text2 !== void 0 && text2.length <= MAX_SIZE)
+        return { source: sourceAt(file, text2, source), name: exported };
     }
+  }
+  return void 0;
+}
+function mantineNames(source) {
+  const names = /* @__PURE__ */ new Map();
+  for (const match of source.text.matchAll(IMPORT)) {
+    if (/^@mantine\//.test(match[3]))
+      for (const [as, from] of namesIn2(match[2]))
+        names.set(as, from);
+  }
+  return names;
+}
+function packageEntry(source, path) {
+  if (/^(?:@mantine\/|node:|[./])/.test(path))
+    return void 0;
+  const parts = path.split("/");
+  const count2 = path.startsWith("@") ? 2 : 1;
+  const name = parts.slice(0, count2).join("/");
+  const subpath = [".", ...parts.slice(count2)].join("/");
+  for (let dir = (0, import_node_path4.dirname)(source.file); ; dir = (0, import_node_path4.dirname)(dir)) {
+    const root2 = (0, import_node_path4.resolve)(dir, "node_modules", name);
+    const text2 = source.read((0, import_node_path4.resolve)(root2, "package.json"));
+    if (text2 !== void 0) {
+      const json = parse3(text2);
+      const entry = exportFor(json?.exports, subpath) ?? (subpath === "." ? json?.module ?? json?.main ?? "index.js" : subpath);
+      return (0, import_node_path4.resolve)(root2, entry);
+    }
+    if ((0, import_node_path4.dirname)(dir) === dir)
+      return void 0;
+  }
+}
+function exportFor(exports2, subpath) {
+  if (typeof exports2 === "string")
+    return subpath === "." ? exports2 : void 0;
+  if (!exports2 || typeof exports2 !== "object")
+    return void 0;
+  const entries = exports2;
+  const keyed = Object.keys(entries).some((key2) => key2.startsWith("."));
+  if (keyed)
+    return exportFor(entries[subpath], ".");
+  for (const condition of ["import", "module", "browser", "default", "require"]) {
+    const found = exportFor(entries[condition], ".");
+    if (found)
+      return found;
   }
   return void 0;
 }
@@ -8841,6 +8902,8 @@ var Reading = class _Reading {
   source;
   /** Names being worked out, so a name that refers to itself isn't followed forever. */
   resolving = /* @__PURE__ */ new Set();
+  /** What this file imports from Mantine, by the names it uses. */
+  mantine;
   constructor(source) {
     this.source = source;
   }
@@ -8918,7 +8981,8 @@ var Reading = class _Reading {
     if (text2[next] === "(") {
       const close = closing2(text2, next);
       const args = this.list(next + 1, close - 1, scope);
-      const name = path.at(-1);
+      this.mantine ??= mantineNames(this.source);
+      const name = (path.length === 1 ? this.mantine.get(path[0]) : void 0) ?? path.at(-1);
       const value2 = path.length === 1 || /^(?:createTheme|mergeMantineTheme|mergeThemeOverrides|rem|em|colorsTuple|virtualColor|generateColors)$/.test(name) ? called(name, args, index) : unknown(index);
       return this.postfix(value2, close, scope);
     }
@@ -9073,6 +9137,14 @@ var Reading = class _Reading {
         const close = closing2(text2, open);
         return { at: fn.index, kind: "function", params: paramNames(text2.slice(open + 1, close - 1)), body: text2.indexOf("{", close), source: this.source };
       }
+      const listed = this.declaredInList(name);
+      if (listed !== void 0)
+        return this.expression(listed).value;
+      for (const list2 of text2.matchAll(/\bexport\s*\{([^}]*)\}(?!\s*from)/g)) {
+        const local = namesIn2(list2[1]).get(name);
+        if (local && local !== name)
+          return this.named(local, at2, scope);
+      }
       const imported = importOf(this.source, name);
       if (imported) {
         const other = new _Reading(imported.source);
@@ -9083,6 +9155,32 @@ var Reading = class _Reading {
     } finally {
       this.resolving.delete(name);
     }
+  }
+  /** Where the value starts of a name declared after a comma in a `const`, `let` or `var` list. */
+  declaredInList(name) {
+    const { text: text2 } = this.source;
+    if (!new RegExp(`,\\s*${escape(name)}\\s*=(?![=>])`).test(text2))
+      return void 0;
+    for (const declaration of text2.matchAll(/\b(?:const|let|var)\s+/g)) {
+      let index = declaration.index + declaration[0].length;
+      for (; ; ) {
+        const word = readWord(text2, index);
+        if (!word)
+          break;
+        let next = skipSpace(text2, index + word.length);
+        if (text2[next] === ":")
+          next = expressionEnd(text2, next + 1, true);
+        if (text2[next] !== "=")
+          break;
+        if (word === name)
+          return next + 1;
+        const end = expressionEnd(text2, next + 1);
+        if (text2[end] !== ",")
+          break;
+        index = skipSpace(text2, end + 1);
+      }
+    }
+    return void 0;
   }
   defaultExport() {
     const match = /\bexport\s+default\s+/.exec(this.source.text);
@@ -11941,7 +12039,8 @@ var import_node_crypto = require("node:crypto");
 var import_node_fs4 = require("node:fs");
 var import_node_path10 = require("node:path");
 var READ = /* @__PURE__ */ new Set([".css", ".scss", ".js", ".mjs", ".cjs", ".jsx", ".astro", ".vue", ".svelte"]);
-var MAX_SIZE = 4 * 1024 * 1024;
+var MAX_SIZE2 = 4 * 1024 * 1024;
+var SEARCH = 2;
 var SKIPPED = /* @__PURE__ */ new Set(["node_modules", ".cache", ".bin", "test", "tests", "__tests__"]);
 function manifest(dir) {
   try {
@@ -11989,7 +12088,7 @@ function dependenciesOf(root2) {
     add(dir, own, false);
   }
   const dirs = [...found.keys()].sort();
-  const key2 = (0, import_node_crypto.createHash)("sha1").update(dirs.map((dir) => `${dir}@${found.get(dir)}`).join("\n")).digest("hex");
+  const key2 = (0, import_node_crypto.createHash)("sha1").update([`search ${SEARCH}`, ...dirs.map((dir) => `${dir}@${found.get(dir)}`)].join("\n")).digest("hex");
   return { project, dirs, key: key2 };
 }
 var remembered = /* @__PURE__ */ new Map();
@@ -12042,8 +12141,30 @@ function passedIn(text2) {
   }
   return names;
 }
-function setByPackages(root2, wanted) {
-  return search(root2, new Set(wanted));
+function setByPackages(root2, wanted, styles = []) {
+  const left = new Set(wanted);
+  const found = /* @__PURE__ */ new Set();
+  for (const project of projectsOf([root2, ...styles.map((path) => (0, import_node_path10.resolve)(root2, path))])) {
+    for (const name of search(project, left)) {
+      found.add(name);
+      left.delete(name);
+    }
+  }
+  return found;
+}
+function projectsOf(paths) {
+  const projects = /* @__PURE__ */ new Set();
+  for (const path of paths) {
+    for (let dir = (0, import_node_path10.resolve)(path); ; dir = (0, import_node_path10.dirname)(dir)) {
+      if ((0, import_node_fs4.existsSync)((0, import_node_path10.join)(dir, "package.json"))) {
+        projects.add(dir);
+        break;
+      }
+      if ((0, import_node_path10.dirname)(dir) === dir)
+        break;
+    }
+  }
+  return [...projects];
 }
 function classesInPackages(root2, classes) {
   const found = search(root2, new Set([...classes].map((name) => `.${name}`)));
@@ -12086,7 +12207,7 @@ function search(root2, names) {
   const readFile2 = (path) => {
     let bytes;
     try {
-      if ((0, import_node_fs4.statSync)(path).size > MAX_SIZE)
+      if ((0, import_node_fs4.statSync)(path).size > MAX_SIZE2)
         return;
       bytes = (0, import_node_fs4.readFileSync)(path);
     } catch {
@@ -12101,18 +12222,19 @@ function search(root2, names) {
     for (const name of left) {
       if (name.startsWith(".")) {
         const word = name.slice(1);
-        const starts = startsOf(word).filter((start) => bytes.includes(start));
-        if (!starts.length && !bytes.includes(word))
+        const starts2 = startsOf(word).filter((start) => bytes.includes(start));
+        if (!starts2.length && !bytes.includes(word))
           continue;
         text2 ??= bytes.toString("utf8");
-        if (hasWord(text2, word) || starts.some((start) => builds(text2, start)))
+        if (hasWord(text2, word) || starts2.some((start) => builds(text2, start)))
           left.delete(name);
         continue;
       }
-      if (!bytes.includes(name))
+      const starts = startsOf(name).filter((start) => start.length > 3 && bytes.includes(start));
+      if (!starts.length && !bytes.includes(name))
         continue;
       text2 ??= bytes.toString("utf8");
-      if (sets(text2, name))
+      if (sets(text2, name) || starts.some((start) => builds(text2, start) && hasWord(text2, name.slice(start.length))))
         left.delete(name);
     }
   };
@@ -12223,7 +12345,7 @@ var SKIPPED2 = /* @__PURE__ */ new Set([
 ]);
 var LOCKFILES = /^(?:package-lock|npm-shrinkwrap|composer\.lock|yarn\.lock|pnpm-lock)\b/;
 var TESTS = /\.(?:test|spec)\.\w+$/;
-var MAX_SIZE2 = 2 * 1024 * 1024;
+var MAX_SIZE3 = 2 * 1024 * 1024;
 var MAX_FILES = 4e4;
 function repositoryOf(dir, root2) {
   let packageDir;
@@ -12253,7 +12375,7 @@ function readUsage(folder) {
   const read = (path, extension) => {
     let text2;
     try {
-      if ((0, import_node_fs5.statSync)(path).size > MAX_SIZE2)
+      if ((0, import_node_fs5.statSync)(path).size > MAX_SIZE3)
         return;
       text2 = (0, import_node_fs5.readFileSync)(path, "utf8");
     } catch {
@@ -12605,7 +12727,7 @@ function projectStyles(config, before) {
     styles.declared.add(name);
   for (const name of before?.removed ?? [])
     styles.declared.add(name);
-  styles.packaged = setByPackages(config.root ?? process.cwd(), unsetIn(styles));
+  styles.packaged = setByPackages(config.root ?? process.cwd(), unsetIn(styles), paths);
   return styles;
 }
 function unsetIn(styles) {

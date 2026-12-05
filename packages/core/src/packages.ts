@@ -6,6 +6,8 @@ import { dirname, extname, join, resolve } from 'node:path';
 const READ = new Set(['.css', '.scss', '.js', '.mjs', '.cjs', '.jsx', '.astro', '.vue', '.svelte']);
 /** Bigger than this is a bundle of something else, like a language's grammar. */
 const MAX_SIZE = 4 * 1024 * 1024;
+/** Changes when the search finds more than it did, so what an earlier one saved is set aside. */
+const SEARCH = 2;
 const SKIPPED = new Set(['node_modules', '.cache', '.bin', 'test', 'tests', '__tests__']);
 
 interface Manifest {
@@ -71,7 +73,8 @@ export function dependenciesOf(root: string): Installed {
     add(dir, own, false);
   }
   const dirs = [...found.keys()].sort();
-  const key = createHash('sha1').update(dirs.map((dir) => `${dir}@${found.get(dir)}`).join('\n')).digest('hex');
+  // With how they're searched, so what an older search didn't find is looked for again.
+  const key = createHash('sha1').update([`search ${SEARCH}`, ...dirs.map((dir) => `${dir}@${found.get(dir)}`)].join('\n')).digest('hex');
   return { project, dirs, key };
 }
 
@@ -137,8 +140,32 @@ export function passedIn(text: string): string[] {
  * `--docsearch-text-color`). On projects it hadn't seen, names like these were most of what was reported as
  * declared nowhere and wasn't (accuracy/README.md). Reading one with `var()` doesn't count.
  */
-export function setByPackages(root: string, wanted: Iterable<string>): Set<string> {
-  return search(root, new Set(wanted));
+export function setByPackages(root: string, wanted: Iterable<string>, styles: string[] = []): Set<string> {
+  const left = new Set(wanted);
+  const found = new Set<string>();
+  // Each app's own packages: in a project of several, or one with no package.json at the top, they're in the app's.
+  for (const project of projectsOf([root, ...styles.map((path) => resolve(root, path))])) {
+    for (const name of search(project, left)) {
+      found.add(name);
+      left.delete(name);
+    }
+  }
+  return found;
+}
+
+/** The folders of the package.json nearest each path, once each. */
+function projectsOf(paths: string[]): string[] {
+  const projects = new Set<string>();
+  for (const path of paths) {
+    for (let dir = resolve(path); ; dir = dirname(dir)) {
+      if (existsSync(join(dir, 'package.json'))) {
+        projects.add(dir);
+        break;
+      }
+      if (dirname(dir) === dir) break;
+    }
+  }
+  return [...projects];
 }
 
 /**
@@ -209,9 +236,11 @@ function search(root: string, names: Set<string>): Set<string> {
         if (hasWord(text, word) || starts.some((start) => builds(text!, start))) left.delete(name);
         continue;
       }
-      if (!bytes.includes(name)) continue;
+      // Or puts it together from a start and a key of its own: `--kit-${key}` over `{ 'control-border': … }`.
+      const starts = startsOf(name).filter((start) => start.length > 3 && bytes.includes(start));
+      if (!starts.length && !bytes.includes(name)) continue;
       text ??= bytes.toString('utf8');
-      if (sets(text, name)) left.delete(name);
+      if (sets(text, name) || starts.some((start) => builds(text!, start) && hasWord(text!, name.slice(start.length)))) left.delete(name);
     }
   };
 

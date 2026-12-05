@@ -347,6 +347,23 @@ What was wrong:
 
 Data in `offplumb-rounds/unseen11`.
 
+#### A theme from a package of the project's own
+
+Surrealist and Pitot each keep their look in a package of the company's own, and the last two rounds both judged findings wrong because of it. Surrealist imports `MANTINE_THEME` from `@surrealdb/ui`, whose theme makes `--mantine-radius-sm` 8px and `--mantine-spacing-lg` 16px; reading Mantine's defaults, the check told it to use radius-sm for 4px and spacing-lg for 20px. Pitot's `@labstack/ui` sets `--labstack-focus`, `--labstack-raised` and `--labstack-control-border` as the page runs, and the check called them declared nowhere.
+
+Now a theme imported from a package is followed into the package: to the file its `package.json` exports, through a bundle's short names for Mantine's functions (`cd` for `createTheme`, `tO` for `rem`), names declared together in one list, and the list of exports at its end. And the names packages set are looked for from each app's own `package.json`, where before only the one at the top of the project counted, and Pitot has none there. A name a package puts together from a start and a key of its own, like `` `--labstack-${key}` `` over `{ "control-border": … }`, counts as set.
+
+Rerun on the forty projects of the last three rounds that had a config, it changed findings in five, and none that readers had judged right:
+
+- **Surrealist:** the sizes now name the theme's tokens: 4px is radius-xs and 0.875rem font-size-md, as the readers said, and 12px is spacing-md. The 20px margin is a warning, on no step. Four of these had been judged false.
+- **Surreal's docs**, on the same theme: two 20px paddings became warnings. The one drawn was judged taste.
+- **Pitot:** seven unknown-token warnings, on three names, are gone. The three drawn had been judged false.
+- **GZCTF and MusicCaster**, whose apps sit in a folder below the top: six names that Mantine's own components set as they run, like `--input-height` and `--app-shell-footer-height`, are no longer called unknown. The two drawn had been judged false.
+
+Pitot's own theme is still unread. `buildTheme()` is a function that checks its inputs and works its colors out, which can't be followed without running it, so its `accent` colors and 1.5 line heights still go unseen: three of its findings stay wrong.
+
+Data in `offplumb-rounds/pkgtheme`.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.

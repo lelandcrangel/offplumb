@@ -158,7 +158,7 @@ function projectStyles(config: OffplumbConfig, before?: { view: FileView; remove
   const css = [...cssOf(config), ...paths.filter((path) => path.endsWith('.css'))];
   for (const name of declaredIn(css, before?.view)) styles.declared.add(name);
   for (const name of before?.removed ?? []) styles.declared.add(name);
-  styles.packaged = setByPackages(config.root ?? process.cwd(), unsetIn(styles));
+  styles.packaged = setByPackages(config.root ?? process.cwd(), unsetIn(styles), paths);
   return styles;
 }
 

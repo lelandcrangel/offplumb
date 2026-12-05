@@ -209,28 +209,97 @@ function member(value: Value, key: string, at: number): Value {
   return unknown(at);
 }
 
-const IMPORT = /\bimport\s+(?!type\b)(?:(\w+)\s*,?\s*)?(?:\{([^}]*)\})?\s*from\s*['"]([^'"]+)['"]/g;
+/** `import a, { b as c } from 'x'`, and `export { b as c } from 'x'`, which hands on what it imports. */
+const IMPORT = /\b(?:import(?=[\s{])\s*(?!type\b)(?:([\w$]+)\s*,?\s*)?|export\s*)(?:\{([^}]*)\})?\s*from\s*['"]([^'"]+)['"]/g;
 const ENDINGS = ['', '.ts', '.tsx', '.js', '.jsx', '.mts', '.mjs', '/index.ts', '/index.tsx', '/index.js', '/index.jsx'];
+/** Bigger than this is a bundle of something else, not a theme. */
+const MAX_SIZE = 4 * 1024 * 1024;
 
-/** The file and the name a local name was imported as, from the project's own modules. */
+/** The names a list like `{ b as c, d }` brings in, as the name used here → the name it's given there. */
+function namesIn(list: string | undefined): Map<string, string> {
+  const names = new Map<string, string>();
+  for (const part of list?.split(',') ?? []) {
+    const [from, as = from] = part.replace(/^\s*type\s+/, '').split(/\s+as\s+/).map((word) => word.trim());
+    if (from && as) names.set(as, from);
+  }
+  return names;
+}
+
+/** Stripped once per file, since a package's bundle can be large and is looked in many times. */
+const stripped = new Map<string, { raw: string; text: string }>();
+
+function sourceAt(file: string, raw: string, from: Source): Source {
+  let known = stripped.get(file);
+  if (known?.raw !== raw) {
+    known = { raw, text: withoutComments(raw) };
+    stripped.set(file, known);
+  }
+  return { file, text: known.text, read: from.read, depth: from.depth + 1 };
+}
+
+/** The file and the name a local name was imported as, from the project's own modules or a package of its own. */
 function importOf(source: Source, name: string): { source: Source; name: string } | undefined {
   if (source.depth > 4) return undefined;
   for (const match of source.text.matchAll(IMPORT)) {
-    const [, fallback, named, path] = match;
+    const [whole, fallback, named, path] = match;
     let exported: string | undefined;
     if (fallback === name) exported = 'default';
-    for (const part of named?.split(',') ?? []) {
-      const [from, as = from] = part.replace(/^\s*type\s+/, '').split(/\s+as\s+/).map((word) => word.trim());
-      if (as === name && from) exported = from;
-    }
-    if (!exported) continue;
-    const base = /^\.{1,2}\//.test(path!) ? resolve(dirname(source.file), path!) : aliased(source, path!);
+    // `import { x as y }` gives the name `y` here; `export { x as y } from` gives it to whoever imports this file.
+    for (const [as, from] of namesIn(named)) if (as === name) exported = from;
+    if (!exported || (whole.startsWith('export') && !named)) continue;
+    const base = /^\.{1,2}\//.test(path!) ? resolve(dirname(source.file), path!) : (aliased(source, path!) ?? packageEntry(source, path!));
     if (!base) continue;
     for (const ending of ENDINGS) {
       const file = base + ending;
       const text = file === base && !/\.[cm]?[jt]sx?$/.test(file) ? undefined : source.read(file);
-      if (text !== undefined) return { source: { file, text: withoutComments(text), read: source.read, depth: source.depth + 1 }, name: exported };
+      if (text !== undefined && text.length <= MAX_SIZE) return { source: sourceAt(file, text, source), name: exported };
     }
+  }
+  return undefined;
+}
+
+/** The names this file imports Mantine's functions under → Mantine's own: `cd` → `createTheme` for `createTheme as cd`. */
+function mantineNames(source: Source): Map<string, string> {
+  const names = new Map<string, string>();
+  for (const match of source.text.matchAll(IMPORT)) {
+    if (/^@mantine\//.test(match[3]!)) for (const [as, from] of namesIn(match[2])) names.set(as, from);
+  }
+  return names;
+}
+
+/**
+ * The file a package's import leads to, for a theme kept in a package the project depends on, like a company's own
+ * design system: `@acme/ui` is the module its package.json's `exports` or `module` names. Not Mantine's own, whose
+ * defaults are already read from its stylesheet.
+ */
+function packageEntry(source: Source, path: string): string | undefined {
+  if (/^(?:@mantine\/|node:|[./])/.test(path)) return undefined;
+  const parts = path.split('/');
+  const count = path.startsWith('@') ? 2 : 1;
+  const name = parts.slice(0, count).join('/');
+  const subpath = ['.', ...parts.slice(count)].join('/');
+  for (let dir = dirname(source.file); ; dir = dirname(dir)) {
+    const root = resolve(dir, 'node_modules', name);
+    const text = source.read(resolve(root, 'package.json'));
+    if (text !== undefined) {
+      const json = parse(text) as { exports?: unknown; module?: string; main?: string } | undefined;
+      const entry = exportFor(json?.exports, subpath) ?? (subpath === '.' ? (json?.module ?? json?.main ?? 'index.js') : subpath);
+      return resolve(root, entry);
+    }
+    if (dirname(dir) === dir) return undefined;
+  }
+}
+
+/** The file an `exports` field gives for a subpath, taking the conditions for code that runs: not `types`. */
+function exportFor(exports: unknown, subpath: string): string | undefined {
+  if (typeof exports === 'string') return subpath === '.' ? exports : undefined;
+  if (!exports || typeof exports !== 'object') return undefined;
+  const entries = exports as Record<string, unknown>;
+  const keyed = Object.keys(entries).some((key) => key.startsWith('.'));
+  if (keyed) return exportFor(entries[subpath], '.');
+  for (const condition of ['import', 'module', 'browser', 'default', 'require']) {
+    const found = exportFor(entries[condition], '.');
+    if (found) return found;
   }
   return undefined;
 }
@@ -264,6 +333,8 @@ function aliased(source: Source, path: string): string | undefined {
 class Reading {
   /** Names being worked out, so a name that refers to itself isn't followed forever. */
   private resolving = new Set<string>();
+  /** What this file imports from Mantine, by the names it uses. */
+  private mantine?: Map<string, string>;
 
   constructor(private source: Source) {}
 
@@ -334,7 +405,9 @@ class Reading {
     if (text[next] === '(') {
       const close = closing(text, next);
       const args = this.list(next + 1, close - 1, scope);
-      const name = path.at(-1)!;
+      // A bundle calls Mantine's functions by the short names it imports them as: `cd({…})` for `createTheme`.
+      this.mantine ??= mantineNames(this.source);
+      const name = (path.length === 1 ? this.mantine.get(path[0]!) : undefined) ?? path.at(-1)!;
       // `Button.extend(…)` and the like are a component's, not a theme value.
       const value = path.length === 1 || /^(?:createTheme|mergeMantineTheme|mergeThemeOverrides|rem|em|colorsTuple|virtualColor|generateColors)$/.test(name)
         ? called(name, args, index)
@@ -487,6 +560,14 @@ class Reading {
         const close = closing(text, open);
         return { at: fn.index, kind: 'function', params: paramNames(text.slice(open + 1, close - 1)), body: text.indexOf('{', close), source: this.source };
       }
+      // One of several declared together, as a bundle writes them: `const a = 1, b = createTheme({…})`.
+      const listed = this.declaredInList(name);
+      if (listed !== undefined) return this.expression(listed).value;
+      // A bundle exports its names in a list at the end: `export { qW as MANTINE_THEME }`.
+      for (const list of text.matchAll(/\bexport\s*\{([^}]*)\}(?!\s*from)/g)) {
+        const local = namesIn(list[1]).get(name);
+        if (local && local !== name) return this.named(local, at, scope);
+      }
       const imported = importOf(this.source, name);
       if (imported) {
         const other = new Reading(imported.source);
@@ -498,6 +579,27 @@ class Reading {
     } finally {
       this.resolving.delete(name);
     }
+  }
+
+  /** Where the value starts of a name declared after a comma in a `const`, `let` or `var` list. */
+  private declaredInList(name: string): number | undefined {
+    const { text } = this.source;
+    if (!new RegExp(`,\\s*${escape(name)}\\s*=(?![=>])`).test(text)) return undefined;
+    for (const declaration of text.matchAll(/\b(?:const|let|var)\s+/g)) {
+      let index = declaration.index + declaration[0].length;
+      for (;;) {
+        const word = readWord(text, index);
+        if (!word) break;
+        let next = skipSpace(text, index + word.length);
+        if (text[next] === ':') next = expressionEnd(text, next + 1, true);
+        if (text[next] !== '=') break;
+        if (word === name) return next + 1;
+        const end = expressionEnd(text, next + 1);
+        if (text[end] !== ',') break;
+        index = skipSpace(text, end + 1);
+      }
+    }
+    return undefined;
   }
 
   private defaultExport(): Value {

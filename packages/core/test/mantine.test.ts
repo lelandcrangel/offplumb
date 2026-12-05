@@ -145,6 +145,27 @@ describe("a Mantine theme's", () => {
     expect(sets({ 'src/theme.tsx': '<MantineProvider\n  theme={{ breakpoints: { xs: "30em" } }}\n>' })).toEqual(['2 all --mantine-breakpoint-xs 30em']);
   });
 
+  it("theme, from a package of the project's own, as its bundle writes it", () => {
+    // As Surrealist's comes from @surrealdb/ui: Mantine's functions under short names, declared in a list, exported
+    // at the end, and found through the package's `exports`.
+    const found = sets(
+      {
+        'node_modules/@acme/ui/package.json': JSON.stringify({ exports: { '.': { types: './dist/ui.d.ts', import: './dist/ui.js' } } }),
+        'node_modules/@acme/ui/dist/ui.js': [
+          'import{createTheme as cd,rem as tO}from"@mantine/core";',
+          "const a = 'Geist', qW = cd({ fontFamily: a, radius: { sm: tO(8) }, colors: { obsidian: ['#0', '#1', '#2', '#3', '#4', '#5', '#6', '#7', '#8', '#9'] } });",
+          'export{qW as MANTINE_THEME};',
+        ].join('\n'),
+        'src/theme.ts': 'import { MANTINE_THEME } from "@acme/ui";\n\nexport const theme = mergeThemeOverrides(MANTINE_THEME, { primaryColor: "obsidian" });',
+      },
+      'src/theme.ts',
+    );
+    expect(found).toContain('3 all --mantine-radius-sm calc(0.5rem * var(--mantine-scale))');
+    expect(found).toContain('3 all --mantine-font-family Geist');
+    expect(found).toContain('3 all --mantine-color-obsidian-9 #9');
+    expect(found).toContain('3 all --mantine-primary-color-6 var(--mantine-color-obsidian-6)');
+  });
+
   it("theme, and nothing else in the file: a component's styles aren't the theme's", () => {
     expect(sets({ 'src/theme.tsx': 'createTheme({ components: { Alert: Alert.extend({ vars: () => ({ root: { "--alert-bg": "red" } }) }) } })' })).toEqual([]);
   });

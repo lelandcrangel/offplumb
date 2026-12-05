@@ -46,6 +46,26 @@ describe('names set by packages', () => {
     expect([...setByPackages(root, ['--depth', '--icon-size', '--size'])].sort()).toEqual(['--depth', '--icon-size']);
   });
 
+  it('finds a name a package puts together from a start and a key of its own', () => {
+    // As @labstack/ui sets its surfaces: `--labstack-${key}` over an object of them.
+    const root = project({
+      'package.json': JSON.stringify({ dependencies: { kit: '^1.0.0' } }),
+      'node_modules/kit/package.json': JSON.stringify({ version: '1.0.0' }),
+      'node_modules/kit/index.js':
+        'const v = { raised: a, "control-border": b }; const vars = Object.fromEntries(Object.entries(v).map(([e, t]) => [`--kit-${e}`, t])); x.style.border = "var(--kit-outline)";',
+    });
+    expect([...setByPackages(root, ['--kit-raised', '--kit-control-border', '--kit-outline', '--kit-control'])].sort()).toEqual([
+      '--kit-control-border',
+      '--kit-raised',
+    ]);
+  });
+
+  it("looks in each app's packages where the project has no package.json at the top", () => {
+    const root = project(Object.fromEntries(Object.entries(INSTALLED).map(([path, text]) => [`ui/host/${path}`, text])));
+    expect([...setByPackages(root, ['--toast-swipe-x'])]).toEqual([]);
+    expect([...setByPackages(root, ['--toast-swipe-x'], ['ui/host/src'])]).toEqual(['--toast-swipe-x']);
+  });
+
   it("doesn't call a name a package sets unknown, unless it's a token mistyped", () => {
     const root = project({
       ...INSTALLED,
