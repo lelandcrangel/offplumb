@@ -23,15 +23,16 @@
   </head>
   <body>
     <div class="row"><span class="badge">Trial</span><span class="badge badge-info">New</span><span class="badge badge-success">Paid</span><span class="badge badge-danger">Overdue</span></div>
-    <div class="row"><span class="tag">Photos <button class="tag-remove" aria-label="Remove Photos">×</button></span><span class="tag">Videos</span></div>
+    <div class="row"><span class="tag">Photos <button class="tag-remove" aria-label="Remove Photos">×</button></span><span class="tag tag-selected">Videos</span><span class="tag tag-outline">Music</span></div>
     <div class="row"><button class="button">Add space</button><button class="button button-secondary">Manage files</button><button class="button button-small">Small</button><button class="button" disabled>Off</button></div>
-    <label class="field"><span class="field-label">Name</span><input class="field-input" placeholder="Holiday 2026" /><span class="field-help">Anyone with the link can see it.</span></label>
+    <label class="field"><span class="field-label field-label-required">Name</span><input class="field-input" placeholder="Holiday 2026" /><span class="field-help">Anyone with the link can see it.</span></label>
     <div>
       <label class="checkbox"><input class="checkbox-box" type="checkbox" checked /> Back up every night</label>
       <label class="checkbox"><input class="checkbox-box" type="checkbox" /> Tell me when it’s done</label>
     </div>
     <label class="field"><span class="field-label">Email</span><input class="field-input" aria-invalid="true" value="nobody@" /><span class="field-error">That isn’t an email address.</span></label>
     <div class="alert"><span class="badge">New</span><div><p class="alert-title">Nearly full</p><p class="alert-text">62 of 100 GB used.</p></div><button class="button button-small">Add space</button></div>
+    <div class="alert alert-success"><span class="badge">Done</span><div><p class="alert-title">Backed up</p><p class="alert-text">Everything is safe.</p></div></div>
     <div class="alert alert-danger"><span class="badge">Failed</span><div><p class="alert-title">Backup didn’t finish</p><p class="alert-text">It ran out of space.</p></div><button class="button button-small">Try again</button></div>
     <div class="card"><div class="card-header"><h2 class="card-title">Storage</h2><span class="badge">Trial</span></div><p class="card-text">Photos, videos and backups, in one place.</p><div class="card-tags"><span class="tag">Photos</span><span class="tag">Videos</span></div><div class="card-footer"><button class="button button-secondary">Manage</button><button class="button">Add space</button></div></div>
     <div class="stage"><div class="modal-backdrop"></div><div class="modal" style="width: 380px"><h2 class="modal-title">Share a folder</h2><button class="modal-close" aria-label="Close">×</button><label class="field"><span class="field-label">Name</span><input class="field-input" value="Holiday 2026" /></label><label class="checkbox"><input class="checkbox-box" type="checkbox" checked /> Let people add to it</label><div class="modal-actions"><button class="button button-secondary">Cancel</button><button class="button">Share</button></div></div></div>

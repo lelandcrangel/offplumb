@@ -6,6 +6,7 @@
   <div><dt>Error ✖</dt><dd>The code strays from the system: a color or a size written by hand where a token has it, a name that isn’t there, a token of the wrong kind, text that can’t be read in some theme. If it’s meant, that’s yours to say, so fix it or <a href="#allow">allow it</a>. An error makes the command exit with <code>1</code>.</dd></div>
   <div><dt>Warning ⚠</dt><dd>It may be wrong, and only you can tell. Warnings never fail a check unless you ask the Action to with <code>fail-on: warning</code>.</dd></div>
   <div><dt>May or may not be meant</dt><dd>A chart’s or a brand’s color, a class named for one, or a palette color with no token made for the job. Most are on purpose, so a full check only counts them at the end. They’re listed on lines you’ve just changed, and everywhere with <code>--strict</code>.</dd></div>
+  <div><dt>Never applies</dt><dd>A finding in a rule whose class nothing in your code names, or in a stylesheet nothing imports or links. The rule looks left over, so the fix is to delete it, and it’s set aside like the ones above. A class counts as used when your markup or code has it, when an installed package has it, or when your code builds class names that start the same way.</dd></div>
 </dl>
 <p>Findings with one cause are said once, with the number of places. Fix the cause and they all go.</p>
 

@@ -138,7 +138,28 @@ export function passedIn(text: string): string[] {
  * declared nowhere and wasn't (accuracy/README.md). Reading one with `var()` doesn't count.
  */
 export function setByPackages(root: string, wanted: Iterable<string>): Set<string> {
-  const names = new Set(wanted);
+  return search(root, new Set(wanted));
+}
+
+/**
+ * Which of these class names a package the project depends on has as a word of its own: the classes a library puts
+ * on elements as it runs, like a router's `active` on the current link, which a project's own code never names.
+ */
+export function classesInPackages(root: string, classes: Iterable<string>): Set<string> {
+  const found = search(root, new Set([...classes].map((name) => `.${name}`)));
+  return new Set([...found].map((key) => key.slice(1)));
+}
+
+/** True where the text has the name as a word of its own, not inside a longer one. */
+function hasWord(text: string, name: string): boolean {
+  for (let at = text.indexOf(name); at !== -1; at = text.indexOf(name, at + 1)) {
+    if (!/[\w-]/.test(text[at - 1] ?? '') && !/[\w-]/.test(text[at + name.length] ?? '')) return true;
+  }
+  return false;
+}
+
+/** Searches the installed packages once for every name not already known: `--name` for one set, `.name` for a class. */
+function search(root: string, names: Set<string>): Set<string> {
   const found = new Set<string>();
   if (names.size === 0) return found;
   const { project, dirs, key } = dependenciesOf(root);
@@ -162,9 +183,11 @@ export function setByPackages(root: string, wanted: Iterable<string>): Set<strin
       for (const name of passedIn(text)) left.delete(name);
     }
     for (const name of left) {
-      if (!bytes.includes(name)) continue;
+      const isClass = name.startsWith('.');
+      const word = isClass ? name.slice(1) : name;
+      if (!bytes.includes(word)) continue;
       text ??= bytes.toString('utf8');
-      if (sets(text, name)) left.delete(name);
+      if (isClass ? hasWord(text, word) : sets(text, name)) left.delete(name);
     }
   };
 

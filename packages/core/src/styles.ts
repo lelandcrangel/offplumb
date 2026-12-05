@@ -164,6 +164,16 @@ export function cssIn(file: string, text: string): string {
   return out;
 }
 
+/** A script's or markup's text with its CSS blanked, so a class a stylesheet names isn't taken for one the code uses. */
+export function withoutCss(file: string, text: string): string {
+  if (SCRIPT.has(extname(file))) {
+    let out = text;
+    for (const { css, offset } of cssTemplates(text)) out = out.slice(0, offset) + blank(css) + out.slice(offset + css.length);
+    return out;
+  }
+  return text.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, blank);
+}
+
 const kebab = (name: string) =>
   name.startsWith('--') ? name : name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 

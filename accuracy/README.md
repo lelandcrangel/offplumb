@@ -268,6 +268,14 @@ What was wrong:
 - **A theme built with code.** Pipedash makes its spacing with `Object.fromEntries` over a table, which isn't read, so three of its steps were reported as declared nowhere.
 - **The usual taste:** values that only share a token's number, and pixel grids of a project's own.
 
+#### Rules that never apply, a re-count of the same sixteen
+
+Then the check learned to tell a rule that can never apply: one whose class nothing in the project's code names, or a stylesheet nothing imports or links. Findings in one are set aside, as with other findings that are more often meant than not, and say the rule looks left over. A class counts as named when the markup or code has it as a word (a CSS module's by the key it's read with), when the code puts class names together from its start (`badge-${tone}`), when a package the project depends on has it (a router's current-link class), when it's a library's own (`mantine-Spotlight-actionsGroup`), or when a build names modules' classes that way (`generateScopedName`). A test or a README's example doesn't count. A published package, a stylesheet none of whose classes turn up, and a checkout too partial to tell are left alone.
+
+This is a re-count, not a fresh round: the sixteen projects above, cloned again at the same commits, with the same configs and the readers' labels. It set aside 24 of the judged findings. Readers had called 17 of those false, and none a bug. The other seven they judged worth fixing (four errors and three warnings) are each in a class or file that nothing in the project uses, checked by hand. Errors in the sample went from 102 right of 192 to 98 of 173, so the four lost are the four dead ones. Across the sixteen, errors went from 1,879 to 1,365, nearly all of the drop in MediKeep's old page stylesheets, where 18 classes drawn at random were each named nowhere but their stylesheet. Four of the findings readers had called dead are kept: a class name the code could put together (`loading-${size}` makes `.loading-container` possible), and a rule another overrides, which this doesn't look for.
+
+The rule was changed four times on what this re-count showed, so it needs a fresh round before its numbers mean much.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.

@@ -12,6 +12,7 @@ import { checkThemeStatic } from './rules/theme-static.js';
 import { readStyles, readStyleText, type StyleDeclaration, type Styles } from './styles.js';
 import { loadTokenLayers } from './tokens.js';
 import { setByPackages } from './packages.js';
+import { forgetUsage, unusedKey, unusedStyles, type Unused } from './unused.js';
 import { hasLightDark, isDark, pickScheme } from './scheme.js';
 import type { Finding, OffplumbConfig, Report, ThemeConfig } from './types.js';
 
@@ -24,6 +25,7 @@ export interface CheckOptions {
 
 /** Runs every rule the config gives something to check. */
 export function check(config: OffplumbConfig, options: CheckOptions = {}): Report {
+  forgetUsage();
   const layers = loadLayers(config);
   const report = runRules(config, layers);
   if (options.diff === undefined) return options.strict ? report : withoutMaybes(report);
@@ -81,11 +83,32 @@ function runRules(config: OffplumbConfig, layers: ThemeLayers, before?: { view: 
   styles.declarations = withoutTokens(styles.declarations, config);
   const result = checkStyles(styles, layers, config);
   const more = [...contrastOf(styles, layers, config, result.findings), ...checkInvalidColors(styles, layers, config)];
+  const findings = [...result.findings, ...more];
+  const stats = withMore(result.stats, more);
+  setAside(findings, unusedStyles(styles.declarations, config.root ?? process.cwd(), cssOf(config)), stats);
   return {
-    findings: [...themes.findings, ...result.findings, ...more],
-    stats: { ...themes.stats, styles: withMore(result.stats, more) },
+    findings: [...themes.findings, ...findings],
+    stats: { ...themes.stats, styles: stats },
     unreadable: styles.unreadable,
   };
+}
+
+/**
+ * Findings in a rule that can't apply anywhere are more often left alone than fixed: the rule is left over, and
+ * deleting it is the fix. They're kept for a diff and `--strict`, as warnings that say so.
+ */
+function setAside(findings: Finding[], unused: Unused, stats: Report['stats']['styles']) {
+  for (const finding of findings) {
+    const why = unused.get(unusedKey(finding.file, finding.line));
+    if (!why || finding.maybe) continue;
+    if (finding.severity === 'error') {
+      stats.errors--;
+      stats.warnings++;
+    }
+    finding.severity = 'warning';
+    finding.maybe = true;
+    finding.message += ` ${why}: if it's left over, delete it instead.`;
+  }
 }
 
 /**

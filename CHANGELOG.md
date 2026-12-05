@@ -2,6 +2,10 @@
 
 Until 1.0, a minor version can add rules, so it can find things the one before didn't.
 
+## Unreleased
+
+- **A rule that can never apply is set aside,** as findings that are more often meant than not are: counted at the end of a full check, and listed on changed lines and with `--strict`, where it says the rule looks left over and that deleting it is the fix. That's a rule whose class nothing in the project's code names, or a stylesheet nothing imports or links. A class counts as named when the markup or code has it (a CSS module's by the key it's read with), when the code builds class names from its start (`badge-${tone}`), when an installed package has it (a router's current-link class), when it's a component library's own (`mantine-Button-root`), or when the build names modules' classes that way (`generateScopedName`). A test or a README's example doesn't count. Nothing is set aside in a package that's published, in a stylesheet none of whose classes turn up, or where the code can't be read. On sixteen apps from the last round, it set aside 24 of the findings readers had judged, none of them bugs. Readers had called 17 false, and the other 7 are in classes nothing uses ([accuracy](accuracy/README.md#rules-that-never-apply-a-re-count-of-the-same-sixteen)).
+
 ## 0.8.3 (2026-12-04)
 
 - **`offplumb check --html report.html` writes the report as a page,** to open in a browser, as well as printing it. Problems come first and warnings are folded, grouped by cause as the text report groups them. Each shows its value in every theme as a swatch, the token to use, and every place as a link that opens VS Code, Cursor or Zed at the line. Search it, or narrow it to a rule or a file. Where something is meant, Not a problem asks why, and the page collects an `allow` entry for each, with its reason, to copy into the config: a token by its name, a style by its value, and by its file when it's in one. It's one file, with nothing to install, no server and no network.
