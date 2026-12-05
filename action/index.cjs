@@ -12447,7 +12447,8 @@ function unusedStyles(declarations, root2, loaded = []) {
     if (usage.composed.has(name))
       return true;
     const path = (0, import_node_path11.resolve)(file);
-    const users = [...usage.importers.get(path) ?? [], ...usage.aliased.filter(({ tail }) => path.endsWith(`/${tail}`)).map(({ use }) => use)];
+    const slashed = path.replaceAll("\\", "/");
+    const users = [...usage.importers.get(path) ?? [], ...usage.aliased.filter(({ tail }) => slashed.endsWith(`/${tail}`)).map(({ use }) => use)];
     if (users.length)
       return users.some((use) => use.whole || use.keys.has(name) || use.keys.has(camel(name)) || use.strings.has(name));
     return usage.whole.has((0, import_node_path11.basename)(file).toLowerCase()) || usage.keys.has(name) || usage.keys.has(camel(name)) || usage.strings.has(name);
