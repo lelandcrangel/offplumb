@@ -12055,6 +12055,23 @@ function hasWord(text2, name) {
   }
   return false;
 }
+function startsOf(name) {
+  const starts = [];
+  for (let at2 = 1; at2 < name.length; at2++)
+    if (name[at2] === "-" || name[at2] === "_")
+      starts.push(name.slice(0, at2 + 1));
+  return starts;
+}
+function builds(text2, start) {
+  for (let at2 = text2.indexOf(start); at2 !== -1; at2 = text2.indexOf(start, at2 + 1)) {
+    if (/[\w-]/.test(text2[at2 - 1] ?? ""))
+      continue;
+    const after = text2.slice(at2 + start.length, at2 + start.length + 4);
+    if (after.startsWith("${") || /^['"]\s*\+/.test(after))
+      return true;
+  }
+  return false;
+}
 function search(root2, names) {
   const found = /* @__PURE__ */ new Set();
   if (names.size === 0)
@@ -12081,12 +12098,20 @@ function search(root2, names) {
         left.delete(name);
     }
     for (const name of left) {
-      const isClass = name.startsWith(".");
-      const word = isClass ? name.slice(1) : name;
-      if (!bytes.includes(word))
+      if (name.startsWith(".")) {
+        const word = name.slice(1);
+        const starts = startsOf(word).filter((start) => bytes.includes(start));
+        if (!starts.length && !bytes.includes(word))
+          continue;
+        text2 ??= bytes.toString("utf8");
+        if (hasWord(text2, word) || starts.some((start) => builds(text2, start)))
+          left.delete(name);
+        continue;
+      }
+      if (!bytes.includes(name))
         continue;
       text2 ??= bytes.toString("utf8");
-      if (isClass ? hasWord(text2, word) : sets(text2, name))
+      if (sets(text2, name))
         left.delete(name);
     }
   };

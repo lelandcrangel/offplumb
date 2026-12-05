@@ -77,16 +77,16 @@ describe('rules that can never apply', () => {
     expect(verdicts(root, ['src/Card.module.css', 'src/Input.module.css', 'src/Tone.module.css']).aside).toEqual(['unused-thing']);
   });
 
-  it("leaves a library's classes alone: ones it puts together, ones a package uses, and a build's names for modules", () => {
+  it("leaves a library's classes alone: ones it puts together, ones a package names or builds, and a build's names for modules", () => {
     const root = project({
       ...APP,
       'package.json': JSON.stringify({ name: 'app', private: true, dependencies: { router: '^1.0.0' } }),
       'node_modules/router/package.json': JSON.stringify({ version: '1.0.0' }),
-      'node_modules/router/index.js': "link.classList.add(isCurrent ? 'nav-current' : 'nav-other');",
+      'node_modules/router/index.js': "link.classList.add(isCurrent ? 'nav-current' : 'nav-other', `nav-level-${depth}`);",
       'vite.config.ts': "export default { css: { modules: { generateScopedName: 'fs-[name]-[local]' } } };",
       'src/main.tsx': "import './app.css';\nexport const Nav = () => <nav className=\"nav\" />;",
       'src/app.css':
-        '.nav { color: #334155 }\n.nav-current { color: #334155 }\n.mantine-Button-root { color: #334155 }\n.fs-player-bar-module-container { color: #334155 }\n.gone { color: #334155 }',
+        '.nav { color: #334155 }\n.nav-current { color: #334155 }\n.nav-level-1 { color: #334155 }\n.mantine-Button-root { color: #334155 }\n.fs-player-bar-module-container { color: #334155 }\n.gone { color: #334155 }',
     });
     expect(verdicts(root, ['src/app.css']).aside).toEqual(['gone']);
   });

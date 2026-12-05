@@ -272,9 +272,27 @@ What was wrong:
 
 Then the check learned to tell a rule that can never apply: one whose class nothing in the project's code names, or a stylesheet nothing imports or links. Findings in one are set aside, as with other findings that are more often meant than not, and say the rule looks left over. A class counts as named when the markup or code has it as a word (a CSS module's by the key it's read with), when the code puts class names together from its start (`badge-${tone}`), when a package the project depends on has it (a router's current-link class), when it's a library's own (`mantine-Spotlight-actionsGroup`), or when a build names modules' classes that way (`generateScopedName`). A test or a README's example doesn't count. A published package, a stylesheet none of whose classes turn up, and a checkout too partial to tell are left alone.
 
-This is a re-count, not a fresh round: the sixteen projects above, cloned again at the same commits, with the same configs and the readers' labels. It set aside 24 of the judged findings. Readers had called 17 of those false, and none a bug. The other seven they judged worth fixing (four errors and three warnings) are each in a class or file that nothing in the project uses, checked by hand. Errors in the sample went from 102 right of 192 to 98 of 173, so the four lost are the four dead ones. Across the sixteen, errors went from 1,879 to 1,365, nearly all of the drop in MediKeep's old page stylesheets, where 18 classes drawn at random were each named nowhere but their stylesheet. Four of the findings readers had called dead are kept: a class name the code could put together (`loading-${size}` makes `.loading-container` possible), and a rule another overrides, which this doesn't look for.
+This is a re-count, not a fresh round: the sixteen projects above, cloned again at the same commits, with the same configs and the readers' labels. It set aside 24 of the judged findings. Readers had called 17 of those false, and none a bug. The other seven they judged worth fixing (four errors and three warnings) are each in a class or file that nothing in the project uses, checked by hand. Errors in the sample went from 102 right of 192 to 98 of 173, so the four lost are the four dead ones. Across the sixteen, errors went from 1,879 to 1,380, nearly all of the drop in MediKeep's old page stylesheets, where 18 classes drawn at random were each named nowhere but their stylesheet. Four of the findings readers had called dead are kept: a class name the code could put together (`loading-${size}` makes `.loading-container` possible), and a rule another overrides, which this doesn't look for.
 
 The rule was changed four times on what this re-count showed, so it needs a fresh round before its numbers mean much.
+
+#### The fresh round for it: unseen10
+
+Twenty-four projects nobody had checked yet, with the configs `offplumb init` wrote: eight Docusaurus sites, two VitePress, two Starlight and twelve Mantine apps, the last eight picked because hand-written CSS modules are where the re-count found dead rules. Eighteen had findings. Seven readers judged 204 drawn as before (up to 12 errors and 3 warnings per rule in each project), from the source alone.
+
+| | Right |
+| --- | --- |
+| Errors | 52 of 92 |
+| Unknown tokens | 14 of 15 |
+| Colors | 6 of 10 |
+| Sizes | 32 of 67 |
+| Warnings | 20 of 116 |
+
+The rules for rules that never apply changed none of those errors. Across all twenty-four projects they set aside four findings, all warnings. Readers called two false, one taste, and one drift. That one was a Docusaurus sidebar class, `theme-doc-sidebar-item-category-level-1`, which Docusaurus builds at run time as `` `theme-doc-sidebar-item-category-level-${level}` ``. The check looked for a package's classes only as whole words, so it called the class unused. Now a package counts too when it puts a class together from the class's start, as the project's own code already did. That keeps the three others set aside, and on the sixteen of the re-count it changes none of the judged findings. It also keeps 36 more of MediKeep's, where a short start such as `no-` or `edit-` turns up in some package, which errs toward showing a finding.
+
+So on new projects dead rules are rare where findings are. Most unused classes here hold nothing the rules look at. Two of the wrong errors are in CSS-module classes nothing uses (GZCTF's `.tooltip` and `.description`), kept because the same words are read from other modules: a module's classes are looked for in the whole project, not only in the files that import it.
+
+The other wrong errors are sizes readers called outside the system (a landing page's or an illustration's own geometry: Daily Place 0 of 12, Bondery 1 of 13) and Surrealist's theme, which comes from a package of its own (`@surrealdb/ui`) that init doesn't read, so its 8px radius and 13px small text were taken for Mantine's defaults. Data in `offplumb-rounds/unseen10`.
 
 ## What it misses
 

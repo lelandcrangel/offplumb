@@ -158,6 +158,23 @@ function hasWord(text: string, name: string): boolean {
   return false;
 }
 
+/** The starts a script could put a class together from: `card-` and `card-title-` of `card-title-tall`. */
+function startsOf(name: string): string[] {
+  const starts: string[] = [];
+  for (let at = 1; at < name.length; at++) if (name[at] === '-' || name[at] === '_') starts.push(name.slice(0, at + 1));
+  return starts;
+}
+
+/** True where the text puts a name together from this start: `start${...}` or `'start' + ...`. */
+function builds(text: string, start: string): boolean {
+  for (let at = text.indexOf(start); at !== -1; at = text.indexOf(start, at + 1)) {
+    if (/[\w-]/.test(text[at - 1] ?? '')) continue;
+    const after = text.slice(at + start.length, at + start.length + 4);
+    if (after.startsWith('${') || /^['"]\s*\+/.test(after)) return true;
+  }
+  return false;
+}
+
 /** Searches the installed packages once for every name not already known: `--name` for one set, `.name` for a class. */
 function search(root: string, names: Set<string>): Set<string> {
   const found = new Set<string>();
@@ -183,11 +200,18 @@ function search(root: string, names: Set<string>): Set<string> {
       for (const name of passedIn(text)) left.delete(name);
     }
     for (const name of left) {
-      const isClass = name.startsWith('.');
-      const word = isClass ? name.slice(1) : name;
-      if (!bytes.includes(word)) continue;
+      if (name.startsWith('.')) {
+        // A class counts where the package names it, or puts it together from a start, as in `level-${level}`.
+        const word = name.slice(1);
+        const starts = startsOf(word).filter((start) => bytes.includes(start));
+        if (!starts.length && !bytes.includes(word)) continue;
+        text ??= bytes.toString('utf8');
+        if (hasWord(text, word) || starts.some((start) => builds(text!, start))) left.delete(name);
+        continue;
+      }
+      if (!bytes.includes(name)) continue;
       text ??= bytes.toString('utf8');
-      if (isClass ? hasWord(text, word) : sets(text, name)) left.delete(name);
+      if (sets(text, name)) left.delete(name);
     }
   };
 
