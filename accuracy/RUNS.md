@@ -1,0 +1,102 @@
+# Every run
+
+Each test of how often Offplumb is right, in order, with the build it ran and where its data is. What each one found and what came of it is in the [README](README.md); this is the list. Add a row in the same commit as the write-up.
+
+The data folders are in `offplumb-rounds`, next to this repository, and aren't published: they hold clones of other people's projects and the readers' labels.
+
+## Fresh rounds
+
+Projects no round had seen, with the rules left alone and a reader who couldn't see the severities. These are the only runs that count as evidence. "Before" is the build before the change, run on the same projects.
+
+| # | Date | Data | Rules | Before | Projects | Errors right | Before | Warnings right |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 2026-12-01 | `held` | before [ac95e0c] | | 5: gitea, linkding, miniflux, pdf.js, Firefox | 4 of 55 | | 6 of 36 |
+| 2 | 2026-12-01 | | before [ac95e0c] | | 10 apps on Mantine, Shoelace, Web Awesome and others | 3 of 4 causes | | 14 of 51 |
+| 3 | 2026-12-01 | | before [ac95e0c] | | 8 more on the same kinds | 6 of 15 causes | | 11 of 37 |
+| 4 | 2026-12-02 | `unseen` | 0.8.0 | | 5: tldraw, qBittorrent, Docmost, VueUse, Biome | 27 of 55 | | 6 of 41 |
+| 5 | 2026-12-02 | `unseen2` | [cf4bc25] | | 5: The Lounge, Casper, Prettier, Radix, Vite | 7 of 46 | | |
+| 6 | 2026-12-03 | `unseen3` | 0.8.1 | | 5: Medplum, playwright.dev, Jest, Pinia, SST | 17 of 35 | | 8 of 33 |
+| 7 | 2026-12-03 | `unseen4` | 0.8.2 and [abbafdf] | | 10, configs from `init` from here on | 13 of 26 | | 10 of 63 |
+| 8 | 2026-12-03 | `unseen5` | [eb8492d] | [30f25a6] | 20 | 21 of 25 | 22 of 30 | 21 of 90 |
+| 9 | 2026-12-03 | `unseen6` | [a4d1f11] | [19ef7cb] | 18, installed from here on | 21 of 37 | 21 of 41 | 6 of 53 |
+| 10 | 2026-12-04 | `unseen7` | [88b3c3d] | [44de272] | 23 | 35 of 73 | only Elysia differed | 18 of 107 |
+| 11 | 2026-12-04 | `unseen8` | [c6b9b72] | [141cdd2] | 21 | 16 of 62 | 20 of 79 | 14 of 113 |
+| 12 | 2026-12-04 | `unseen9` | [97e9413] | [a821323] | 16 Mantine apps with themes | 102 of 192 | 81 of 203 | 20 of 134 |
+| 13 | 2026-12-04 | `unseen10` | [f1b4515] | [0f8dff5] | 24, 18 with findings | 52 of 92 | same errors | 20 of 116 |
+| 14 | 2026-12-05 | `unseen11` | [596e3cb] | 0.8.4 | 24, 16 with findings | 45 of 73 | 45 of 75 | 14 of 100 |
+
+Rounds 1 to 3 were judged in groups of the same cause, and their data from before `offplumb-rounds` existed wasn't all kept.
+
+Not yet on a fresh round: [74e64a0] (themes from a package of the project's own).
+
+## Re-counts
+
+The same judged findings counted again under a change. They say what a change does to findings it was made from, so they aren't evidence; a re-count promised 41 of 50 once, and the fresh round after it got 13 of 26.
+
+| Date | Data | Change | On | Errors right |
+| --- | --- | --- | --- | --- |
+| 2026-12-02 | | [7bae4da] a color no token has is a warning | rounds 4 and 5 | 33 of 84 → 28 of 36 |
+| 2026-12-03 | | [b15df85] white, black and weights are warnings | round 6 | 17 of 35 → 15 of 20 |
+| 2026-12-03 | | [abbafdf] a pale line on a dark page is an error | rounds 4 to 6 | 51 of 135 → 41 of 50 |
+| 2026-12-03 | `pkgnames` | [b917cc9] names a package sets aren't unknown | 7 installed projects from earlier rounds | development check |
+| 2026-12-03 | `unseen6/init2` | [88b3c3d] the configs `init` got wrong | round 9 | 21 of 37 → 21 of 29 |
+| 2026-12-04 | `sizes` | [c6b9b72] a size in a file with a scale of its own is a warning | every judged size error | 50 of 78 → 48 of 66 |
+| 2026-12-04 | `themes` | [b511113] Mantine themes in JavaScript are read | round 11's ten Mantine apps | 11 of 54 → 11 of 31 |
+| 2026-12-04 | `dead` | [f1b4515] findings in rules that never apply are set aside | round 12, cloned again | 102 of 192 → 98 of 173 |
+| 2026-12-04 | `dead` | [8b36a63] a class a package builds from its start counts | round 12 | set-asides unchanged (24) |
+| 2026-12-05 | `dead`, `unseen10` | [4e14f61] a CSS module's classes looked for where it's imported | rounds 12 and 13 | 98 of 173 → 97 of 172; 52 of 92 → 52 of 91 |
+| 2026-12-05 | `scales` | [596e3cb] a size is a warning where the project never uses its scale | rounds 12 and 13 | 97 of 172 → 93 of 158; 52 of 91 → 52 of 83 |
+| 2026-12-05 | `pkgtheme` | [74e64a0] a Mantine theme from a package of the project's own | the 40 projects of rounds 12 to 14 | 10 judged findings changed, all judged wrong before |
+
+## What it misses
+
+Problems a reader found by hand in the source, and how many the rules report. The last two lists were sealed until the rules were left alone.
+
+| Date | Data | List | Reported at first | After the list was opened |
+| --- | --- | --- | --- | --- |
+| 2026-12-01 | | 12 in 30 app files | 0 | 6 |
+| 2026-12-01 | | 94 in 56 files of ten projects | 11 | 35 |
+| 2026-12-01 | | 55 in 56 files of eleven projects, sealed | 1 | 17 |
+| 2026-12-01 | `held2` | 34 in 39 files of JupyterLab, Trilium, FreeTube and CyberChef, sealed | 1, or 6 with `--strict` | 4, or 9 with `--strict` |
+
+## Checks CI runs on every push
+
+On Linux, Windows and macOS, with the history in [GitHub Actions](https://github.com/lelandcrangel/offplumb/actions):
+
+- **The test suite:** 416 tests in 17 files at [74e64a0].
+- **The answer key:** 408 labeled findings in `key/`, scored by `score.mjs` against `scores.json`. Errors right went 66% of 61 → 76% of 50 ([7bae4da]) → 90% of 40 ([b15df85]) → 88% of 41 ([abbafdf]), and has held since.
+- **Chrome's facts:** `check-browser.mjs` against `known-differences.json`.
+- **The kit:** 68 listed strays in `examples/kit`. 38 caught at first ([85611dc]), 54 since 0.8.0.
+- **The package:** packed, installed with no network, and run.
+
+## Other runs
+
+| Date | What | Where it's written up |
+| --- | --- | --- |
+| 2026-11-30 | The MCP server with real agents, some with it and some without | `CLAUDE.md`, Testing the MCP server |
+| 2026-12-01 | Pages loaded in headless Chrome in each theme | `experiments/pages/README.md` |
+
+[ac95e0c]: https://github.com/lelandcrangel/offplumb/commit/ac95e0c
+[cf4bc25]: https://github.com/lelandcrangel/offplumb/commit/cf4bc25
+[abbafdf]: https://github.com/lelandcrangel/offplumb/commit/abbafdf
+[eb8492d]: https://github.com/lelandcrangel/offplumb/commit/eb8492d
+[30f25a6]: https://github.com/lelandcrangel/offplumb/commit/30f25a6
+[a4d1f11]: https://github.com/lelandcrangel/offplumb/commit/a4d1f11
+[19ef7cb]: https://github.com/lelandcrangel/offplumb/commit/19ef7cb
+[88b3c3d]: https://github.com/lelandcrangel/offplumb/commit/88b3c3d
+[44de272]: https://github.com/lelandcrangel/offplumb/commit/44de272
+[c6b9b72]: https://github.com/lelandcrangel/offplumb/commit/c6b9b72
+[141cdd2]: https://github.com/lelandcrangel/offplumb/commit/141cdd2
+[97e9413]: https://github.com/lelandcrangel/offplumb/commit/97e9413
+[a821323]: https://github.com/lelandcrangel/offplumb/commit/a821323
+[f1b4515]: https://github.com/lelandcrangel/offplumb/commit/f1b4515
+[0f8dff5]: https://github.com/lelandcrangel/offplumb/commit/0f8dff5
+[596e3cb]: https://github.com/lelandcrangel/offplumb/commit/596e3cb
+[74e64a0]: https://github.com/lelandcrangel/offplumb/commit/74e64a0
+[7bae4da]: https://github.com/lelandcrangel/offplumb/commit/7bae4da
+[b15df85]: https://github.com/lelandcrangel/offplumb/commit/b15df85
+[b917cc9]: https://github.com/lelandcrangel/offplumb/commit/b917cc9
+[b511113]: https://github.com/lelandcrangel/offplumb/commit/b511113
+[8b36a63]: https://github.com/lelandcrangel/offplumb/commit/8b36a63
+[4e14f61]: https://github.com/lelandcrangel/offplumb/commit/4e14f61
+[85611dc]: https://github.com/lelandcrangel/offplumb/commit/85611dc

@@ -47,7 +47,7 @@ The labels were made when an error had to be something a person would see go wro
 
 ## On projects that aren't in the key
 
-In December 2026 the rules were changed against the key, and then checked three times on projects they had never seen. Each time they were left alone first, and a separate reader who didn't see what the rules thought judged the findings against the source.
+In December 2026 the rules were changed against the key, and then checked three times on projects they had never seen. Every run since, with its build and its data, is listed in [RUNS.md](RUNS.md). Each time they were left alone first, and a separate reader who didn't see what the rules thought judged the findings against the source.
 
 | Projects | Findings judged | Errors that were right | Warnings that were right |
 | --- | --- | --- | --- |
