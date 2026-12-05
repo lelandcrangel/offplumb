@@ -194,6 +194,16 @@ describe('a size', () => {
     expect(said('.a { gap: 8px }'.repeat(12) + tokens(2))[0]).toEqual(['error', true, 'off-scale space']);
   });
 
+  // From Daily Place and PondPilot, which write every spacing and radius by the pixel (accuracy/README.md).
+  it("is a warning where the project writes many of the scale's values and none of its tokens", () => {
+    const severities = (css: string) => [...new Set(inStyles(css).map((line) => line.split(' ')[0]))];
+    expect(severities('.a { gap: 8px }'.repeat(12))).toEqual(['warning']);
+    // Too few to say it's the project's way.
+    expect(severities('.a { gap: 8px }'.repeat(9))).toEqual(['error']);
+    // One token is enough to show the scale is used.
+    expect(severities('.a { gap: 8px }'.repeat(12) + tokens(1))).toEqual(['error']);
+  });
+
   it('is an error with a token of that size, and a warning with none', () => {
     expect(inStyles('.t { gap: var(--space-2) } .a { gap: 8px }')).toEqual(['error off-scale 8px']);
     expect(inStyles('.t { gap: var(--space-2) } .a { gap: 11px }')).toEqual(['warning off-scale 11px']);

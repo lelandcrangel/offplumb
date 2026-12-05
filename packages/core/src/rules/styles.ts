@@ -853,9 +853,13 @@ export function checkStyles(
         // space between things that the spacing scale is for (accuracy/README.md).
         const isOtherJob = first === 'zIndex' || property.startsWith('scroll-');
         const isOwnScale = keepsOwnScale(file, first);
+        // A project that writes many of a scale's values and never one of its tokens hasn't taken that scale up, and a
+        // value matches a token by chance. On every round, errors like these were right 6 times in 24, against more
+        // than half the rest (accuracy/README.md).
+        const isUnused = habit.tokens === 0 && habit.written >= PLENTY;
         report(
           OFF_SCALE,
-          isInside || isPaired || isWeight || isOtherJob || isOwnScale || property.startsWith('--') ? 'warning' : 'error',
+          isInside || isPaired || isWeight || isOtherJob || isOwnScale || isUnused || property.startsWith('--') ? 'warning' : 'error',
           written,
           `${property} has ${written} written in, which is the value of ${either(same)}. ` +
             `It won't move when the token does. Use ${either(same)}${pick}.` +
@@ -863,8 +867,11 @@ export function checkStyles(
             (isOwnScale && !isPaired ? ` Most ${SCALE_LABEL[first]} values in this file are sizes no token has, so it may be on a scale of its own and match by chance.` : '') +
             (isHabit
               ? ''
-              : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written ` +
-                `in like this, so it's one decision to make rather than a slip.`),
+              : isUnused
+                ? ` All ${habit.written} ${SCALE_LABEL[first]} values here are written in, and none is a token, so the ` +
+                  `project may not use this scale at all: it's one decision to make rather than a slip.`
+                : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written ` +
+                  `in like this, so it's one decision to make rather than a slip.`),
           { suggestions: same, ...(!isHabit && { cause: `${OFF_SCALE} ${first}` }) },
         );
         return;

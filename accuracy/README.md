@@ -304,6 +304,24 @@ On the sixteen of the re-count it set aside 27 more findings in seven apps, and 
 
 One slip was caught while counting. A file that imported two modules and handed one on whole made both count as whole, which kept GZCTF's unused `.fw700`. Whether a module is handed on whole is now decided for each import.
 
+#### A scale the project never uses
+
+In unseen10, 35 of the 40 errors readers judged wrong were sizes. The largest group was Daily Place, which writes every spacing, font size and radius by the pixel in its CSS modules and never once uses one of Mantine's tokens for them. Its 16px gap matches `--mantine-spacing-md`, and readers called each such match the project's own convention, not drift.
+
+The judged sample of every round so far keeps each finding's message, and a size error's message already says how many of the scale's values in the project are written in. So whether the project uses a scale's tokens at all can be read off all 332 judged size errors, without running anything again:
+
+| In the whole project, for that scale | Size errors right |
+| --- | --- |
+| Mostly tokens | 47 of 81 |
+| Some tokens | 109 of 189 |
+| No tokens at all | 23 of 62 |
+
+Where there are no tokens, how many values are written in decides it. With fewer than ten, errors were right 14 times in 30, among them Pawn's six font sizes and HyperDX's three, small sets where a hand-written size is often real drift. With ten or more, they were right 6 times in 24: Daily Place's 69 spacings and 29 font sizes, PondPilot's 36 spacings and 17 radii. (Font weights are left out of both: they're warnings already.)
+
+So now, where a project writes ten or more of a scale's values and none of its tokens, a value that matches one is a warning, and says the project may not use the scale. One token anywhere is enough to keep them errors.
+
+This is a re-count, not a round. Rerun on the two rounds whose projects are still on disk, 22 judged errors became warnings, and 18 of them were judged wrong. In unseen10 all 8 were Daily Place's, judged taste, so errors right went from 52 of 91 to 52 of 83. In unseen9 it took 14, four of them right: three of Pawn's spacings and one of PondPilot's font sizes, so errors right went from 97 of 172 to 93 of 158. From the messages, the rounds before would lose one more, a Qdrant radius. The answer key and the kit are unchanged. It needs a fresh round before release. Data in `offplumb-rounds/scales`.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.
