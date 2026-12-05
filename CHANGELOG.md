@@ -4,7 +4,7 @@ Until 1.0, a minor version can add rules, so it can find things the one before d
 
 ## Unreleased
 
-- **A size is a warning where the project never uses its scale.** Where a project writes ten or more of a scale's values and none of its tokens, as an app that sizes everything by the pixel does, a value that happens to match a token is a warning, and says so. Across every round, errors like these were right 6 times in 24, against more than half of the rest. One token anywhere keeps them errors ([accuracy](accuracy/README.md#a-scale-the-project-never-uses)).
+- **A size is a warning where the project never uses its scale.** Where a project writes ten or more of a scale's values and none of its tokens, as an app that sizes everything by the pixel does, a value that happens to match a token is a warning, and says so. Across every round, errors like these were right 6 times in 24, against more than half of the rest. One token anywhere keeps them errors ([accuracy](accuracy/README.md#a-scale-the-project-never-uses)). On a fresh round of twenty-four projects it came up once, on four errors in pages that don't load the theme, and readers judged the ones drawn false. Errors in that round were right 45 times in 73, the best yet ([accuracy](accuracy/README.md#the-fresh-round-for-it-unseen11)).
 
 ## 0.8.4 (2026-12-05)
 

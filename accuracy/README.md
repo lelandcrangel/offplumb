@@ -320,7 +320,32 @@ Where there are no tokens, how many values are written in decides it. With fewer
 
 So now, where a project writes ten or more of a scale's values and none of its tokens, a value that matches one is a warning, and says the project may not use the scale. One token anywhere is enough to keep them errors.
 
-This is a re-count, not a round. Rerun on the two rounds whose projects are still on disk, 22 judged errors became warnings, and 18 of them were judged wrong. In unseen10 all 8 were Daily Place's, judged taste, so errors right went from 52 of 91 to 52 of 83. In unseen9 it took 14, four of them right: three of Pawn's spacings and one of PondPilot's font sizes, so errors right went from 97 of 172 to 93 of 158. From the messages, the rounds before would lose one more, a Qdrant radius. The answer key and the kit are unchanged. It needs a fresh round before release. Data in `offplumb-rounds/scales`.
+This is a re-count, not a round. Rerun on the two rounds whose projects are still on disk, 22 judged errors became warnings, and 18 of them were judged wrong. In unseen10 all 8 were Daily Place's, judged taste, so errors right went from 52 of 91 to 52 of 83. In unseen9 it took 14, four of them right: three of Pawn's spacings and one of PondPilot's font sizes, so errors right went from 97 of 172 to 93 of 158. From the messages, the rounds before would lose one more, a Qdrant radius. The answer key and the kit are unchanged. Data in `offplumb-rounds/scales`, and the fresh round is next.
+
+#### The fresh round for it: unseen11
+
+Twenty-four projects nobody had checked, with the configs `offplumb init` wrote: fourteen Mantine apps, four Docusaurus sites, three VitePress and three Starlight. Sixteen had findings. Menufic is on Mantine 5, which keeps its theme in JavaScript only; hlink is on VitePress 0.22, which has no dark theme; OpenList's docs aren't laid out as a VitePress site; and eBoto uses none of the four. Seven readers judged 173 drawn as before, from the source alone.
+
+| | Right |
+| --- | --- |
+| Errors | 45 of 73 |
+| Sizes | 31 of 53 |
+| Colors | 11 of 15 |
+| Unknown tokens | 3 of 5 |
+| Warnings | 14 of 100 |
+
+It is the best round yet: errors were right 62% of the time, against 57% in unseen10 and 53% in unseen9.
+
+The rule for a scale the project never uses came up once. Polimoney's 22 spacings are all in meeting-notes pages under `docs/`, which don't load Mantine at all, and its four errors there became warnings. A reader judged the two drawn false, and nothing judged right was lost: 0.8.4 had 45 right of 75. The other apps that write many sizes by hand use some of the scale's tokens too (LanGuard 10 of 84 spacings, NarraFork 59 of 163), so their errors stand, and LanGuard's were right 17 times in 24. So the rule is narrow, as meant, and where it came up it was right.
+
+What was wrong:
+
+- **Sizes that are a component's own geometry** (12): a skeleton row's padding, a 2px corner on a 10px swatch, padding paired with a negative margin. Most were taste.
+- **A theme from a package of the project's own** (3). Pitot's Mantine theme comes from `@labstack/ui`, which `init` doesn't read, so `--mantine-color-accent-light` was called declared nowhere and its 1.5 line heights were taken for Mantine's. It's the second round running, after Surrealist's `@surrealdb/ui`.
+- **Pages outside the app** (5): NarraFork's browser test fixtures (`*.browser-fixture.tsx`), and Polimoney's meeting pages, two of whose errors the rule above didn't reach.
+- **The usual few colors** (4), each meant: a QR code's box kept white in both themes, a badge's dark text on a fixed yellow.
+
+Data in `offplumb-rounds/unseen11`.
 
 ## What it misses
 
