@@ -1,7 +1,7 @@
 {
   "name": "@offplumb/action",
   "private": true,
-  "version": "0.8.3",
+  "version": "0.8.4",
   "description": "The source of the GitHub Action. `npm run build` bundles it into /action.",
   "license": "MIT",
   "type": "module",
@@ -9,6 +9,6 @@
     "build": "tsc --noEmit -p tsconfig.json && node build.mjs"
   },
   "dependencies": {
-    "@offplumb/core": "0.8.3"
+    "@offplumb/core": "0.8.4"
   }
 }

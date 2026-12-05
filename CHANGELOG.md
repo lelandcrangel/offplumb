@@ -2,7 +2,9 @@
 
 Until 1.0, a minor version can add rules, so it can find things the one before didn't.
 
-## Unreleased
+## 0.8.4 (2026-12-05)
+
+Expect fewer findings than 0.8.3 on the same code where a stylesheet has rules left over from markup that changed: those are set aside, not failed. To stay put, use `@v0.8.3`.
 
 - **A rule that can never apply is set aside,** as findings that are more often meant than not are: counted at the end of a full check, and listed on changed lines and with `--strict`, where it says the rule looks left over and that deleting it is the fix. That's a rule whose class nothing in the project's code names, or a stylesheet nothing imports or links. A class counts as named when the markup or code has it (a CSS module's by the key a file that imports it reads it with), when the code builds class names from its start (`badge-${tone}`), when an installed package has it or puts it together from its start (a router's current-link class, Docusaurus's `theme-doc-sidebar-item-category-level-${level}`), when it's a component library's own (`mantine-Button-root`), or when the build names modules' classes that way (`generateScopedName`). A test or a README's example doesn't count. Nothing is set aside in a package that's published, in a stylesheet none of whose classes turn up, or where the code can't be read. On sixteen apps from the last round, it set aside 24 of the findings readers had judged, none of them bugs. Readers had called 17 false, and the other 7 are in classes nothing uses ([accuracy](accuracy/README.md#rules-that-never-apply-a-re-count-of-the-same-sixteen)). On a fresh round of twenty-four projects it set aside only four findings, all warnings, and changed no errors ([accuracy](accuracy/README.md#the-fresh-round-for-it-unseen10)). Looking for a module's classes only in the files that import it, rather than in the whole project, then set aside 34 more on the two sets, each in a class its module's importers never read: mostly a class copied to a new module and left behind in the old one ([accuracy](accuracy/README.md#a-css-modules-classes-looked-for-where-its-imported)).
 

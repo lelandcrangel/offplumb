@@ -1,6 +1,6 @@
 {
   "name": "offplumb",
-  "version": "0.8.3",
+  "version": "0.8.4",
   "description": "You built a system. Code strays from it. Offplumb finds where, whether a person or an AI agent wrote the code.",
   "keywords": [
     "design-system",
@@ -44,7 +44,7 @@
     "prepublishOnly": "npm test --prefix ../.. && npm run check:package --prefix ../.."
   },
   "devDependencies": {
-    "@offplumb/core": "0.8.3",
-    "@offplumb/mcp-server": "0.8.3"
+    "@offplumb/core": "0.8.4",
+    "@offplumb/mcp-server": "0.8.4"
   }
 }
