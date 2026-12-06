@@ -353,7 +353,7 @@ Surrealist and Pitot each keep their look in a package of the company's own, and
 
 Now a theme imported from a package is followed into the package: to the file its `package.json` exports, through a bundle's short names for Mantine's functions (`cd` for `createTheme`, `tO` for `rem`), names declared together in one list, and the list of exports at its end. And the names packages set are looked for from each app's own `package.json`, where before only the one at the top of the project counted, and Pitot has none there. A name a package puts together from a start and a key of its own, like `` `--labstack-${key}` `` over `{ "control-border": … }`, counts as set.
 
-Rerun on the forty projects of the last three rounds that had a config, it changed findings in five, and none that readers had judged right:
+Rerun on the forty projects of the two rounds before (unseen10 and unseen11) that had a config, it changed findings in five, and none that readers had judged right:
 
 - **Surrealist:** the sizes now name the theme's tokens: 4px is radius-xs and 0.875rem font-size-md, as the readers said, and 12px is spacing-md. The 20px margin is a warning, on no step. Four of these had been judged false.
 - **Surreal's docs**, on the same theme: two 20px paddings became warnings. The one drawn was judged taste.
@@ -388,6 +388,29 @@ What was wrong:
 - **The usual:** a component's own geometry (a close button's glyph, a spinner's gap, a 2px corner on an icon), sizes that match a token by chance in files that write their own, and pale borders in apps with no dark theme.
 
 Data in `offplumb-rounds/unseen12`.
+
+#### What unseen12 found, fixed
+
+Three of those causes were the check's, and are fixed:
+
+- **A table marked `as const` with nothing after it.** TapCanvas's theme takes its steps from a table of the project's own tokens, written `{ … } as const` with no semicolon, and the next line starts a new statement. The reader took the next statement for part of the type and lost the table, so every step was known by name and none by value, and sizes were compared with Mantine's defaults. Now it's read, and so is a font list put together with `.join(', ')`.
+- **A palette made from a table.** GDC writes its palettes as `Object.fromEntries(Object.entries(table).map(([key, values]) => [key, Object.values(values)]))`, and Pipedash its spacing the same way (unseen9). Those calls are read now, with `Array(10).fill(…)`, and a function's parameters can take a value apart (`[key, values]`, `{ name }`).
+- **Pages the system can't reach.** An email template, by its name or its folder's (`mail.html`, `emails/`), and an HTML page that loads no stylesheet and uses no custom property, are out of the system's reach: mail clients don't read custom properties, and a page of its own doesn't load the tokens. Their findings are set aside like rules that never apply, kept for `--strict` and saying why.
+
+This is a re-count on the four rounds still on disk, 81 projects, with the build before the change and after it, counting the judged errors each still reports:
+
+| Round | Errors right before | After |
+| --- | --- | --- |
+| unseen9 | 85 of 142 | 85 of 137 |
+| unseen10 | 52 of 81 | 52 of 81 |
+| unseen11 | 45 of 73 | 45 of 73 |
+| unseen12 | 57 of 101 | 56 of 89 |
+
+Every judged error that went was judged wrong but one. In unseen9, Pipedash's three spacing steps are no longer called declared nowhere, and two of Chatbox's colors on a start-up error page are set aside. In unseen12, GDC's two palette names are known, HydroNext's mail layout and error page are set aside, and seven of TapCanvas's size errors are warnings now that its own steps are known, six judged wrong and one drift (a pair of paddings tuned together). One TapCanvas warning became an error, a 14px radius that is now the theme's `xl`, which the reader had judged false.
+
+With its theme read, TapCanvas has 2,120 errors where it had 992: hand-written sizes equal to a step its theme sets from its own table. A separate reader judged 18 drawn from those only the new build has, and called 15 drift and 3 taste. GDC gained two color errors now that its palette is known; the one drawn was drift. The answer key (88% of 41) and the kit (54 of 68) are unchanged.
+
+Still not handled: TapCanvas gives its theme only to `MantineThemeProvider`, which writes no CSS variables, so on the page Mantine's tokens keep their defaults; the check reads the theme as what the project means. And Web Monetization's docs components load a different system from the one its config reads. A fresh round is next. Data in `offplumb-rounds/fixes13`.
 
 ## What it misses
 

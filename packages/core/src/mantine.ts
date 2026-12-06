@@ -115,8 +115,17 @@ function expressionEnd(text: string, index: number, type = false): number {
     else if (type && char === '>' && angles > 0) angles--;
     else if (angles === 0 && /[,;)\]}]/.test(char)) return index;
     else if (type && angles === 0 && char === '=') return index;
+    // A type ends at a line break before a new statement, where a semicolon was left out: `} as const` then `const b`.
+    else if (type && angles === 0 && char === '\n' && endsType(text, index) && /^\s*[\w$@]/.test(text.slice(index + 1, index + 80))) return index;
   }
   return text.length;
+}
+
+/** True where what comes before a line break could end a type, as `const` or `Theme[]` do and `|` or `,` don't. */
+function endsType(text: string, index: number): boolean {
+  let before = index - 1;
+  while (before >= 0 && /[ \t\r]/.test(text[before]!)) before--;
+  return /[\w$)\]}'"`]/.test(text[before] ?? '');
 }
 
 /** The string a template or quoted literal holds, or undefined for a template with `${}` in it. */
@@ -194,6 +203,9 @@ function called(name: string, args: Value[], at: number): Value {
       };
       return { at, kind: 'virtual', name: text('name'), light: text('light'), dark: text('dark') };
     }
+    case 'Array':
+      // `Array(10).fill('#fff')`: ten of one color.
+      return first?.kind === 'number' && first.value >= 0 && first.value <= 100 ? { at, kind: 'array', items: Array.from({ length: first.value }, () => unknown(at)) } : unknown(at);
     case 'generateColors':
       // Ten shades worked out when the page runs: the names are known and the values aren't.
       return { at, kind: 'array', items: Array.from({ length: 10 }, () => unknown(at)) };
@@ -207,6 +219,58 @@ function member(value: Value, key: string, at: number): Value {
   if (value.kind === 'object') return value.entries.get(key) ?? unknown(at);
   if (value.kind === 'array' && /^\d+$/.test(key)) return value.items[Number(key)] ?? unknown(at);
   return unknown(at);
+}
+
+/** `Object.entries`, `Object.values`, `Object.keys`, `Object.fromEntries` and `Object.assign`, on what can be read. */
+function objectCall(name: string, args: Value[], at: number): Value {
+  const [first] = args;
+  switch (name) {
+    case 'entries':
+    case 'values':
+    case 'keys': {
+      if (first?.kind !== 'object' && first?.kind !== 'array') return unknown(at);
+      const pairs: [string, Value][] = first.kind === 'object' ? [...first.entries] : first.items.map((item, index) => [String(index), item]);
+      const key = (text: string): Value => ({ at, kind: 'string', value: text });
+      const items = pairs.map(([text, item]): Value => (name === 'values' ? item : name === 'keys' ? key(text) : { at, kind: 'array', items: [key(text), item] }));
+      return { at, kind: 'array', items };
+    }
+    case 'fromEntries': {
+      if (first?.kind !== 'array') return unknown(at);
+      const entries = new Map<string, Value>();
+      for (const pair of first.items) {
+        const key = pair.kind === 'array' ? pair.items[0] : undefined;
+        if (key?.kind !== 'string' && key?.kind !== 'number') return unknown(at);
+        entries.set(String(key.value), pair.kind === 'array' ? (pair.items[1] ?? unknown(at)) : unknown(at));
+      }
+      return { at, kind: 'object', entries };
+    }
+    case 'assign':
+    case 'freeze':
+      return name === 'freeze' ? (first ?? unknown(at)) : merged(args, at);
+    default:
+      return unknown(at);
+  }
+}
+
+/** The few array methods a table of colors is turned into a palette with. */
+function methodCall(value: Value, name: string, args: Value[], from: Source): Value {
+  const [first] = args;
+  const at = value.at;
+  if (value.kind !== 'array') return unknown(at);
+  switch (name) {
+    case 'map':
+      if (first?.kind !== 'function') return unknown(at);
+      return { at, kind: 'array', items: value.items.map((item, index) => returned(first, [item, { at, kind: 'number', value: index }], at, from)) };
+    case 'fill':
+      return { at, kind: 'array', items: value.items.map(() => first ?? unknown(at)) };
+    case 'join': {
+      const parts = value.items.map((item) => (item.kind === 'string' || item.kind === 'number' ? String(item.value) : undefined));
+      if (parts.some((part) => part === undefined)) return unknown(at);
+      return { at, kind: 'string', value: parts.join(first?.kind === 'string' ? first.value : ',') };
+    }
+    default:
+      return unknown(at);
+  }
 }
 
 /** `import a, { b as c } from 'x'`, and `export { b as c } from 'x'`, which hands on what it imports. */
@@ -407,6 +471,8 @@ class Reading {
       const args = this.list(next + 1, close - 1, scope);
       // A bundle calls Mantine's functions by the short names it imports them as: `cd({…})` for `createTheme`.
       this.mantine ??= mantineNames(this.source);
+      // A table turned into a palette: `Object.fromEntries(Object.entries(colors).map(…))`.
+      if (path.length === 2 && path[0] === 'Object') return this.postfix(objectCall(path[1]!, args, index), close, scope);
       const name = (path.length === 1 ? this.mantine.get(path[0]!) : undefined) ?? path.at(-1)!;
       // `Button.extend(…)` and the like are a component's, not a theme value.
       const value = path.length === 1 || /^(?:createTheme|mergeMantineTheme|mergeThemeOverrides|rem|em|colorsTuple|virtualColor|generateColors)$/.test(name)
@@ -432,8 +498,16 @@ class Reading {
         index = close;
       } else if (text[next] === '.' && WORD.test(text[next + 1] ?? '')) {
         const key = readWord(text, next + 1);
-        value = member(value, key, value.at);
-        index = next + 1 + key.length;
+        const open = skipSpace(text, next + 1 + key.length);
+        if (text[open] === '(') {
+          // `.map(…)`, `.fill(…)` and `.join(…)` on a table; any other method isn't read.
+          const close = closing(text, open);
+          value = methodCall(value, key, this.list(open + 1, close - 1, scope), this.source);
+          index = close;
+        } else {
+          value = member(value, key, value.at);
+          index = next + 1 + key.length;
+        }
       } else if (/^(?:as|satisfies)\b/.test(text.slice(next))) {
         index = expressionEnd(text, next + 3, true);
       } else return { value, end: index };
@@ -610,27 +684,51 @@ class Reading {
 
 const escape = (name: string) => name.replace(/\$/g, '\\$');
 
-/** The names of a function's parameters, without their types or defaults. */
-function paramNames(params: string): string[] {
-  const names: string[] = [];
+/** The parts of a list split at its top-level commas. */
+function topLevel(list: string): string[] {
+  const parts: string[] = [];
   let depth = 0;
   let start = 0;
-  for (let index = 0; index <= params.length; index++) {
-    const char = params[index];
+  for (let index = 0; index <= list.length; index++) {
+    const char = list[index];
     if (char === '(' || char === '[' || char === '{' || char === '<') depth++;
     else if (char === ')' || char === ']' || char === '}' || char === '>') depth--;
     else if ((char === ',' && depth === 0) || char === undefined) {
-      names.push(params.slice(start, index).trim().match(/^[\w$]+/)?.[0] ?? '');
+      parts.push(list.slice(start, index).trim());
       start = index + 1;
     }
   }
-  return names;
+  return parts;
+}
+
+/**
+ * A function's parameters, without their types or defaults: a name, or a pattern that takes a value apart, as in
+ * `([key, values]) => …` or `({ name }) => …`.
+ */
+function paramNames(params: string): string[] {
+  return topLevel(params).map((param) => {
+    if (param.startsWith('[') || param.startsWith('{')) return param.slice(0, closing(param, 0));
+    return param.match(/^[\w$]+/)?.[0] ?? '';
+  });
+}
+
+/** Puts a value in scope under a parameter's name, or under each name its pattern takes apart. */
+function bind(scope: Scope, param: string, value: Value) {
+  if (param.startsWith('[')) {
+    topLevel(param.slice(1, -1)).forEach((part, index) => part && bind(scope, part.replace(/\s*=.*$/s, ''), member(value, String(index), value.at)));
+  } else if (param.startsWith('{')) {
+    for (const part of topLevel(param.slice(1, -1))) {
+      const [key, alias] = part.replace(/\s*=.*$/s, '').split(/\s*:\s*/);
+      if (key && /^[\w$]+$/.test(key)) bind(scope, alias ?? key, member(value, key, value.at));
+    }
+  } else if (param) scope.set(param, value);
 }
 
 /** What a function returns when it's called with these values. */
 function returned(fn: Extract<Value, { kind: 'function' }>, args: Value[], at: number, from: Source): Value {
   const { text } = fn.source;
-  const scope: Scope = new Map(fn.params.map((name, index) => [name, args[index] ?? unknown(at)]));
+  const scope: Scope = new Map();
+  fn.params.forEach((param, index) => bind(scope, param, args[index] ?? unknown(at)));
   const reading = new Reading(fn.source);
   let start = fn.body;
   if (text[start] === '{') {

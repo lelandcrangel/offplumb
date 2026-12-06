@@ -4096,7 +4096,7 @@ var require_source_map = __commonJS({
 var require_previous_map = __commonJS({
   "node_modules/postcss/lib/previous-map.js"(exports2, module2) {
     "use strict";
-    var { existsSync: existsSync5, readFileSync: readFileSync7, realpathSync: realpathSync4 } = require("fs");
+    var { existsSync: existsSync5, readFileSync: readFileSync8, realpathSync: realpathSync4 } = require("fs");
     var { dirname: dirname7, isAbsolute: isAbsolute2, join: join6, relative: relative5, sep: sep6 } = require("path");
     var { SourceMapConsumer, SourceMapGenerator } = require_source_map();
     function realPath(path) {
@@ -4178,7 +4178,7 @@ var require_previous_map = __commonJS({
         this.root = dirname7(path);
         if (existsSync5(path)) {
           this.mapFile = path;
-          return readFileSync7(path, "utf-8").toString().trim();
+          return readFileSync8(path, "utf-8").toString().trim();
         }
       }
       loadMap(file, prev) {
@@ -6955,9 +6955,9 @@ var require_lib = __commonJS({
 });
 
 // packages/action/src/run.ts
-var import_node_fs7 = require("node:fs");
+var import_node_fs8 = require("node:fs");
 var import_node_crypto2 = require("node:crypto");
-var import_node_path13 = require("node:path");
+var import_node_path14 = require("node:path");
 
 // packages/core/dist/diff.js
 var import_node_child_process = require("node:child_process");
@@ -7278,8 +7278,8 @@ function onlyChanged(report, diff, after, before) {
 }
 
 // packages/core/dist/check.js
-var import_node_path12 = require("node:path");
-var import_node_fs6 = require("node:fs");
+var import_node_path13 = require("node:path");
+var import_node_fs7 = require("node:fs");
 
 // packages/core/dist/css-vars.js
 var import_node_path5 = require("node:path");
@@ -8691,8 +8691,16 @@ function expressionEnd(text2, index, type = false) {
       return index;
     else if (type && angles === 0 && char === "=")
       return index;
+    else if (type && angles === 0 && char === "\n" && endsType(text2, index) && /^\s*[\w$@]/.test(text2.slice(index + 1, index + 80)))
+      return index;
   }
   return text2.length;
+}
+function endsType(text2, index) {
+  let before = index - 1;
+  while (before >= 0 && /[ \t\r]/.test(text2[before]))
+    before--;
+  return /[\w$)\]}'"`]/.test(text2[before] ?? "");
 }
 function stringAt(text2, index) {
   const end = stringEnd(text2, index);
@@ -8771,6 +8779,8 @@ function called(name, args, at2) {
       };
       return { at: at2, kind: "virtual", name: text2("name"), light: text2("light"), dark: text2("dark") };
     }
+    case "Array":
+      return first?.kind === "number" && first.value >= 0 && first.value <= 100 ? { at: at2, kind: "array", items: Array.from({ length: first.value }, () => unknown(at2)) } : unknown(at2);
     case "generateColors":
       return { at: at2, kind: "array", items: Array.from({ length: 10 }, () => unknown(at2)) };
     default:
@@ -8783,6 +8793,60 @@ function member(value, key2, at2) {
   if (value.kind === "array" && /^\d+$/.test(key2))
     return value.items[Number(key2)] ?? unknown(at2);
   return unknown(at2);
+}
+function objectCall(name, args, at2) {
+  const [first] = args;
+  switch (name) {
+    case "entries":
+    case "values":
+    case "keys": {
+      if (first?.kind !== "object" && first?.kind !== "array")
+        return unknown(at2);
+      const pairs = first.kind === "object" ? [...first.entries] : first.items.map((item, index) => [String(index), item]);
+      const key2 = (text2) => ({ at: at2, kind: "string", value: text2 });
+      const items = pairs.map(([text2, item]) => name === "values" ? item : name === "keys" ? key2(text2) : { at: at2, kind: "array", items: [key2(text2), item] });
+      return { at: at2, kind: "array", items };
+    }
+    case "fromEntries": {
+      if (first?.kind !== "array")
+        return unknown(at2);
+      const entries = /* @__PURE__ */ new Map();
+      for (const pair of first.items) {
+        const key2 = pair.kind === "array" ? pair.items[0] : void 0;
+        if (key2?.kind !== "string" && key2?.kind !== "number")
+          return unknown(at2);
+        entries.set(String(key2.value), pair.kind === "array" ? pair.items[1] ?? unknown(at2) : unknown(at2));
+      }
+      return { at: at2, kind: "object", entries };
+    }
+    case "assign":
+    case "freeze":
+      return name === "freeze" ? first ?? unknown(at2) : merged(args, at2);
+    default:
+      return unknown(at2);
+  }
+}
+function methodCall(value, name, args, from) {
+  const [first] = args;
+  const at2 = value.at;
+  if (value.kind !== "array")
+    return unknown(at2);
+  switch (name) {
+    case "map":
+      if (first?.kind !== "function")
+        return unknown(at2);
+      return { at: at2, kind: "array", items: value.items.map((item, index) => returned(first, [item, { at: at2, kind: "number", value: index }], at2, from)) };
+    case "fill":
+      return { at: at2, kind: "array", items: value.items.map(() => first ?? unknown(at2)) };
+    case "join": {
+      const parts = value.items.map((item) => item.kind === "string" || item.kind === "number" ? String(item.value) : void 0);
+      if (parts.some((part) => part === void 0))
+        return unknown(at2);
+      return { at: at2, kind: "string", value: parts.join(first?.kind === "string" ? first.value : ",") };
+    }
+    default:
+      return unknown(at2);
+  }
 }
 var IMPORT = /\b(?:import(?=[\s{])\s*(?!type\b)(?:([\w$]+)\s*,?\s*)?|export\s*)(?:\{([^}]*)\})?\s*from\s*['"]([^'"]+)['"]/g;
 var ENDINGS = ["", ".ts", ".tsx", ".js", ".jsx", ".mts", ".mjs", "/index.ts", "/index.tsx", "/index.js", "/index.jsx"];
@@ -8982,6 +9046,8 @@ var Reading = class _Reading {
       const close = closing2(text2, next);
       const args = this.list(next + 1, close - 1, scope);
       this.mantine ??= mantineNames(this.source);
+      if (path.length === 2 && path[0] === "Object")
+        return this.postfix(objectCall(path[1], args, index), close, scope);
       const name = (path.length === 1 ? this.mantine.get(path[0]) : void 0) ?? path.at(-1);
       const value2 = path.length === 1 || /^(?:createTheme|mergeMantineTheme|mergeThemeOverrides|rem|em|colorsTuple|virtualColor|generateColors)$/.test(name) ? called(name, args, index) : unknown(index);
       return this.postfix(value2, close, scope);
@@ -9005,8 +9071,15 @@ var Reading = class _Reading {
         index = close;
       } else if (text2[next] === "." && WORD.test(text2[next + 1] ?? "")) {
         const key2 = readWord(text2, next + 1);
-        value = member(value, key2, value.at);
-        index = next + 1 + key2.length;
+        const open = skipSpace(text2, next + 1 + key2.length);
+        if (text2[open] === "(") {
+          const close = closing2(text2, open);
+          value = methodCall(value, key2, this.list(open + 1, close - 1, scope), this.source);
+          index = close;
+        } else {
+          value = member(value, key2, value.at);
+          index = next + 1 + key2.length;
+        }
       } else if (/^(?:as|satisfies)\b/.test(text2.slice(next))) {
         index = expressionEnd(text2, next + 3, true);
       } else
@@ -9188,26 +9261,46 @@ var Reading = class _Reading {
   }
 };
 var escape = (name) => name.replace(/\$/g, "\\$");
-function paramNames(params) {
-  const names = [];
+function topLevel(list2) {
+  const parts = [];
   let depth = 0;
   let start = 0;
-  for (let index = 0; index <= params.length; index++) {
-    const char = params[index];
+  for (let index = 0; index <= list2.length; index++) {
+    const char = list2[index];
     if (char === "(" || char === "[" || char === "{" || char === "<")
       depth++;
     else if (char === ")" || char === "]" || char === "}" || char === ">")
       depth--;
     else if (char === "," && depth === 0 || char === void 0) {
-      names.push(params.slice(start, index).trim().match(/^[\w$]+/)?.[0] ?? "");
+      parts.push(list2.slice(start, index).trim());
       start = index + 1;
     }
   }
-  return names;
+  return parts;
+}
+function paramNames(params) {
+  return topLevel(params).map((param) => {
+    if (param.startsWith("[") || param.startsWith("{"))
+      return param.slice(0, closing2(param, 0));
+    return param.match(/^[\w$]+/)?.[0] ?? "";
+  });
+}
+function bind(scope, param, value) {
+  if (param.startsWith("[")) {
+    topLevel(param.slice(1, -1)).forEach((part, index) => part && bind(scope, part.replace(/\s*=.*$/s, ""), member(value, String(index), value.at)));
+  } else if (param.startsWith("{")) {
+    for (const part of topLevel(param.slice(1, -1))) {
+      const [key2, alias] = part.replace(/\s*=.*$/s, "").split(/\s*:\s*/);
+      if (key2 && /^[\w$]+$/.test(key2))
+        bind(scope, alias ?? key2, member(value, key2, value.at));
+    }
+  } else if (param)
+    scope.set(param, value);
 }
 function returned(fn, args, at2, from) {
   const { text: text2 } = fn.source;
-  const scope = new Map(fn.params.map((name, index) => [name, args[index] ?? unknown(at2)]));
+  const scope = /* @__PURE__ */ new Map();
+  fn.params.forEach((param, index) => bind(scope, param, args[index] ?? unknown(at2)));
   const reading = new Reading(fn.source);
   let start = fn.body;
   if (text2[start] === "{") {
@@ -12618,6 +12711,44 @@ function unusedStyles(declarations, root2, loaded = []) {
   return unused;
 }
 
+// packages/core/dist/reach.js
+var import_node_fs6 = require("node:fs");
+var import_node_path12 = require("node:path");
+var PAGES = /* @__PURE__ */ new Set([".html", ".htm", ".njk", ".hbs", ".handlebars", ".ejs", ".jinja", ".jinja2", ".j2", ".twig", ".liquid", ".mustache", ".mjml"]);
+var EMAIL = /(?:^|[/\\._-])e-?mails?(?=$|[/\\._-])|(?:^|[/\\._-])mails?(?=$|[/\\._-])/i;
+function outsideReach(file, text2) {
+  const extension = (0, import_node_path12.extname)(file).toLowerCase();
+  if (!PAGES.has(extension))
+    return void 0;
+  const path = file.slice(0, file.length - extension.length).split(/[/\\]/).slice(-2).join("/");
+  if (extension === ".mjml" || /<mj-(?:body|section)\b/.test(text2) || EMAIL.test(path)) {
+    return "This is an email template, and mail clients don't read custom properties, so no token can be used here";
+  }
+  const page = /<!doctype html|<html[\s>]/i.test(text2);
+  const loads = /<link\b[^>]*\bstylesheet\b|@import\b|\{%-?\s*(?:extends|include)\b|\{\{>/i.test(text2);
+  if (page && !loads && !text2.includes("var(--")) {
+    return "This page loads no stylesheet and uses no custom property, so the system's tokens don't reach it";
+  }
+  return void 0;
+}
+function unreached(files) {
+  const found = /* @__PURE__ */ new Map();
+  for (const file of new Set(files)) {
+    if (!PAGES.has((0, import_node_path12.extname)(file).toLowerCase()))
+      continue;
+    let text2;
+    try {
+      text2 = (0, import_node_fs6.readFileSync)(file, "utf8");
+    } catch {
+      continue;
+    }
+    const why = outsideReach(file, text2);
+    if (why)
+      found.set(file, why);
+  }
+  return found;
+}
+
 // packages/core/dist/check.js
 function check(config, options = {}) {
   forgetUsage();
@@ -12673,6 +12804,7 @@ function runRules(config, layers, before) {
   const findings = [...result.findings, ...more];
   const stats = withMore(result.stats, more);
   setAside(findings, unusedStyles(styles.declarations, config.root ?? process.cwd(), cssOf2(config)), stats);
+  setAsideUnreached(findings, unreached(findings.map(({ file }) => file)), stats);
   return {
     findings: [...themes.findings, ...findings],
     stats: { ...themes.stats, styles: stats },
@@ -12691,6 +12823,20 @@ function setAside(findings, unused, stats) {
     finding.severity = "warning";
     finding.maybe = true;
     finding.message += ` ${why}: if it's left over, delete it instead.`;
+  }
+}
+function setAsideUnreached(findings, unreached2, stats) {
+  for (const finding of findings) {
+    const why = unreached2.get(finding.file);
+    if (!why || finding.maybe)
+      continue;
+    if (finding.severity === "error") {
+      stats.errors--;
+      stats.warnings++;
+    }
+    finding.severity = "warning";
+    finding.maybe = true;
+    finding.message += ` ${why}.`;
   }
 }
 function withoutTokens(declarations, config) {
@@ -12786,8 +12932,8 @@ function loadLayers(config, view = disk) {
   return layers;
 }
 function loadConfig(path) {
-  const absolute = (0, import_node_path12.resolve)(path);
-  const raw = JSON.parse((0, import_node_fs6.readFileSync)(absolute, "utf8"));
+  const absolute = (0, import_node_path13.resolve)(path);
+  const raw = JSON.parse((0, import_node_fs7.readFileSync)(absolute, "utf8"));
   for (const key2 of ["css", "tokens", "styles", "reads"]) {
     if (raw[key2] !== void 0 && !Array.isArray(raw[key2])) {
       throw new Error(`${path}: "${key2}" must be a list of files.`);
@@ -12817,14 +12963,14 @@ function loadConfig(path) {
       throw new Error(`${path}: the pair background ${pair.background} must be one property, not a pattern.`);
     }
   }
-  const files = (list2) => list2?.map((file) => (0, import_node_path12.resolve)((0, import_node_path12.dirname)(absolute), file));
+  const files = (list2) => list2?.map((file) => (0, import_node_path13.resolve)((0, import_node_path13.dirname)(absolute), file));
   return {
     ...raw,
     css: files(raw.css),
     tokens: files(raw.tokens),
     styles: files(raw.styles),
     reads: files(raw.reads),
-    root: (0, import_node_path12.dirname)(absolute),
+    root: (0, import_node_path13.dirname)(absolute),
     themes: raw.themes.map((theme) => ({ ...theme, css: files(theme.css), tokens: files(theme.tokens) }))
   };
 }
@@ -12884,7 +13030,7 @@ var input = (env, name, fallback = "") => env[`INPUT_${name.toUpperCase()}`]?.tr
 function readEvent(env) {
   let payload = {};
   try {
-    if (env.GITHUB_EVENT_PATH) payload = JSON.parse((0, import_node_fs7.readFileSync)(env.GITHUB_EVENT_PATH, "utf8"));
+    if (env.GITHUB_EVENT_PATH) payload = JSON.parse((0, import_node_fs8.readFileSync)(env.GITHUB_EVENT_PATH, "utf8"));
   } catch {
   }
   return {
@@ -12898,7 +13044,7 @@ function readEvent(env) {
 var plural = (total, noun) => `${total} ${noun}${total === 1 ? "" : "s"}`;
 var real2 = (path) => {
   try {
-    return (0, import_node_fs7.realpathSync)(path);
+    return (0, import_node_fs8.realpathSync)(path);
   } catch {
     return path;
   }
@@ -12922,7 +13068,7 @@ function summary(report, pathOf, headline) {
 }
 function run(env, print) {
   const workspace = real2(env.GITHUB_WORKSPACE || process.cwd());
-  const directory = (0, import_node_path13.resolve)(workspace, input(env, "working-directory", "."));
+  const directory = (0, import_node_path14.resolve)(workspace, input(env, "working-directory", "."));
   const failOn = input(env, "fail-on", "error");
   if (!["error", "warning", "never"].includes(failOn)) {
     print(annotation("error", `fail-on is "${failOn}". It can be error, warning or never.`));
@@ -12931,7 +13077,7 @@ function run(env, print) {
   let report;
   let base;
   try {
-    const config = loadConfig((0, import_node_path13.resolve)(directory, input(env, "config", "offplumb.config.json")));
+    const config = loadConfig((0, import_node_path14.resolve)(directory, input(env, "config", "offplumb.config.json")));
     base = chooseBase(input(env, "base"), readEvent(env), config.root);
     report = check(config, { diff: base });
   } catch (error) {
@@ -12943,8 +13089,8 @@ function run(env, print) {
   const errors = report.findings.filter((finding) => finding.severity === "error");
   const warnings = report.findings.filter((finding) => finding.severity === "warning");
   const inside = (file) => {
-    const path = (0, import_node_path13.relative)(workspace, file);
-    return path && !path.startsWith("..") && !(0, import_node_path13.isAbsolute)(path) ? path.split(import_node_path13.sep).join("/") : void 0;
+    const path = (0, import_node_path14.relative)(workspace, file);
+    return path && !path.startsWith("..") && !(0, import_node_path14.isAbsolute)(path) ? path.split(import_node_path14.sep).join("/") : void 0;
   };
   const pathOf = (file) => inside(file) ?? file;
   const annotate = (findings) => {
@@ -12978,14 +13124,14 @@ function run(env, print) {
   if (env.GITHUB_STEP_SUMMARY) {
     const extra = notes.length ? `${notes.map((note) => `- ${cell(note)}`).join("\n")}
 ` : "";
-    (0, import_node_fs7.appendFileSync)(env.GITHUB_STEP_SUMMARY, `${summary(report, pathOf, headline)}${extra}
+    (0, import_node_fs8.appendFileSync)(env.GITHUB_STEP_SUMMARY, `${summary(report, pathOf, headline)}${extra}
 `);
   }
   if (env.GITHUB_OUTPUT) {
     const json = JSON.stringify({ ...report, health: healthScore(report) });
     const mark = (0, import_node_crypto2.randomUUID)();
     const limit = 9e5;
-    (0, import_node_fs7.appendFileSync)(
+    (0, import_node_fs8.appendFileSync)(
       env.GITHUB_OUTPUT,
       `errors=${errors.length}
 warnings=${warnings.length}

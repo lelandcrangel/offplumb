@@ -166,6 +166,38 @@ describe("a Mantine theme's", () => {
     expect(found).toContain('3 all --mantine-primary-color-6 var(--mantine-color-obsidian-6)');
   });
 
+  it('theme, from a table of tokens marked as const, with no semicolon after it', () => {
+    // As TapCanvas writes it: the table, `as const`, then the next statement on the next line.
+    const found = sets({
+      'src/theme.tsx': [
+        "export const tokens = { radius: { panel: '10px' } } as const",
+        "const family = ['Inter', 'sans-serif'].join(', ')",
+        'export function build(scheme) {',
+        '  return createTheme({ fontFamily: family, radius: { sm: tokens.radius.panel } })',
+        '}',
+      ].join('\n'),
+    });
+    // Each on the line its value is written on, as values from the same file are.
+    expect(found).toContain('1 all --mantine-radius-sm 10px');
+    expect(found).toContain('2 all --mantine-font-family Inter, sans-serif');
+  });
+
+  it('colors, made from a table with Object.fromEntries', () => {
+    // As GDC's portal writes them: each entry of a table of named shades made into a palette.
+    const found = sets({
+      'src/theme.tsx': [
+        "const table = { base: { lightest: '#f1f1f1', max: '#1b1b1b' } }",
+        'createTheme({ colors: {',
+        '  white: Array(10).fill("#ffffff"),',
+        '  ...Object.fromEntries(Object.entries(table).map(([key, values]) => [key, Object.values(values)])),',
+        '} })',
+      ].join('\n'),
+    });
+    expect(found).toContain('3 all --mantine-color-white-9 #ffffff');
+    expect(found).toContain('1 all --mantine-color-base-0 #f1f1f1');
+    expect(found).toContain('1 all --mantine-color-base-1 #1b1b1b');
+  });
+
   it("theme, and nothing else in the file: a component's styles aren't the theme's", () => {
     expect(sets({ 'src/theme.tsx': 'createTheme({ components: { Alert: Alert.extend({ vars: () => ({ root: { "--alert-bg": "red" } }) }) } })' })).toEqual([]);
   });

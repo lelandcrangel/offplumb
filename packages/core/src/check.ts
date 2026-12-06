@@ -13,6 +13,7 @@ import { readStyles, readStyleText, type StyleDeclaration, type Styles } from '.
 import { loadTokenLayers } from './tokens.js';
 import { setByPackages } from './packages.js';
 import { forgetUsage, unusedKey, unusedStyles, type Unused } from './unused.js';
+import { unreached } from './reach.js';
 import { hasLightDark, isDark, pickScheme } from './scheme.js';
 import type { Finding, OffplumbConfig, Report, ThemeConfig } from './types.js';
 
@@ -86,6 +87,7 @@ function runRules(config: OffplumbConfig, layers: ThemeLayers, before?: { view: 
   const findings = [...result.findings, ...more];
   const stats = withMore(result.stats, more);
   setAside(findings, unusedStyles(styles.declarations, config.root ?? process.cwd(), cssOf(config)), stats);
+  setAsideUnreached(findings, unreached(findings.map(({ file }) => file)), stats);
   return {
     findings: [...themes.findings, ...findings],
     stats: { ...themes.stats, styles: stats },
@@ -108,6 +110,24 @@ function setAside(findings: Finding[], unused: Unused, stats: Report['stats']['s
     finding.severity = 'warning';
     finding.maybe = true;
     finding.message += ` ${why}: if it's left over, delete it instead.`;
+  }
+}
+
+/**
+ * Findings in an email, or in a page that loads none of the system, can't be fixed with a token, so they're set
+ * aside too, with why: kept for a diff and `--strict`, as warnings.
+ */
+function setAsideUnreached(findings: Finding[], unreached: Map<string, string>, stats: Report['stats']['styles']) {
+  for (const finding of findings) {
+    const why = unreached.get(finding.file);
+    if (!why || finding.maybe) continue;
+    if (finding.severity === 'error') {
+      stats.errors--;
+      stats.warnings++;
+    }
+    finding.severity = 'warning';
+    finding.maybe = true;
+    finding.message += ` ${why}.`;
   }
 }
 
