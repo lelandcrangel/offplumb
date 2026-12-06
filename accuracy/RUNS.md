@@ -48,7 +48,7 @@ The same judged findings counted again under a change. They say what a change do
 | 2026-12-05 | `dead`, `unseen10` | [4e14f61] a CSS module's classes looked for where it's imported | rounds 12 and 13 | 98 of 173 → 97 of 172; 52 of 92 → 52 of 91 |
 | 2026-12-05 | `scales` | [596e3cb] a size is a warning where the project never uses its scale | rounds 12 and 13 | 97 of 172 → 93 of 158; 52 of 91 → 52 of 83 |
 | 2026-12-05 | `pkgtheme` | [74e64a0] a Mantine theme from a package of the project's own | the 40 projects of rounds 13 and 14 | 10 judged findings changed, all judged wrong before |
-| 2026-12-06 | `fixes13` | [TBD] `as const` tables, `Object.fromEntries` palettes, emails and stand-alone pages set aside | rounds 12 to 15, 81 projects | 85 of 142 → 85 of 137; 57 of 101 → 56 of 89; the rest unchanged; new-only errors 16 of 19 right |
+| 2026-12-06 | `fixes13` | [8022c68] `as const` tables, `Object.fromEntries` palettes, emails and stand-alone pages set aside | rounds 12 to 15, 81 projects | 85 of 142 → 85 of 137; 57 of 101 → 56 of 89; the rest unchanged; new-only errors 16 of 19 right |
 
 ## What it misses
 
@@ -103,3 +103,4 @@ On Linux, Windows and macOS, with the history in [GitHub Actions](https://github
 [8b36a63]: https://github.com/lelandcrangel/offplumb/commit/8b36a63
 [4e14f61]: https://github.com/lelandcrangel/offplumb/commit/4e14f61
 [85611dc]: https://github.com/lelandcrangel/offplumb/commit/85611dc
+[8022c68]: https://github.com/lelandcrangel/offplumb/commit/8022c68
