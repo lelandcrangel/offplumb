@@ -521,6 +521,38 @@ MedBrains' Mantine apps, checked apart, went from 43 errors to 99, and readers h
 
 Data in `offplumb-rounds/fixes15`.
 
+#### A fresh round for the unreleased fixes: unseen15
+
+Twenty-four projects nobody had checked, with the configs `offplumb init` wrote, under the current build (cde51f0, with e2eec5b's fixes) and the one before them (34453f1). Four were picked as Mantine apps that also send emails written in React, so that the email fix could come up: bknd, AusSpeedruns, Onyx and a Salvation Army app from Code the Change YYC. Sixteen are other Mantine apps: Prometheus' Alertmanager UI, Job Hunting, Boats Animator, TG Collector, Kakehashi, a Hashnode clone, Heimdallr, Paideia LMS, reVISit, MatchExec, Cognipeer's console, LXCat, Metabase's Shoppy, Amplify GenAI, Drafto and Cadara. Four are docs sites: pnpm's, Babel's (Docusaurus), Vue's (VitePress) and Better Thermostat's (Starlight). Nineteen had findings. Onyx and Amplify are on Mantine 6 and TG Collector on 5, which have no CSS tokens, and pnpm's site no longer uses Docusaurus, so `init` found no system. Paideia stopped the check under both builds (below). Seven readers judged 234 drawn as before, from the source alone.
+
+| | Right |
+| --- | --- |
+| Errors | 47 of 124 |
+| Sizes | 36 of 89 |
+| Unknown tokens | 4 of 15 |
+| Colors | 7 of 20 |
+| Warnings | 8 of 110 |
+
+Errors were right 38% of the time, against 52% in unseen14 and 66% in unseen13.
+
+The fixes barely came up. The two builds reported the same findings in every project. The only difference was in Cadara: the old `init` read a theme from an end-to-end test fixture and the new one left it out, with the same findings either way. The emails didn't come up because none of them had a finding under either build. AusSpeedruns' and the Salvation Army app's emails keep their styles in an object passed as `style={styles.body}`, which the check doesn't read, so there was nothing to set aside.
+
+Six of the right errors were bugs: tokens that don't exist (LXCat's `--mantine-fontsize-md` and `--mantine-color-hover`, MatchExec's `--mantine-primary-color`, Vue's `--c-text`), a native input's border hard-coded to Mantine's light border in an app that starts dark, and a fixed `gray-3` guide line that stays pale in dark mode. The other 41 were drift, nearly all sizes from Mantine's scale written by hand in apps that use the scale elsewhere: AusSpeedruns, MatchExec and reVISit had 29 of them.
+
+What was wrong (77):
+
+- **Values that match a token by chance** (25): Shoppy's themes, a Hashnode clone that styles with Tailwind, and Cadara write their own pixels throughout and hardly use Mantine's variables (Shoppy three times, the clone never). The rule that makes a size a warning where a project never uses its scale didn't catch them; why it missed the clone, which uses none, isn't known yet.
+- **Parts of the repository that aren't the Mantine app** (21): `init` set Job Hunting's styles to the whole repository, so its browser extension came in: a stylesheet injected into job sites, an admin built on antd, and a Lit component (11). Kakehashi's config takes in its web app, which has its own `--space-*` and radius tokens in `web/tokens.css` and no Mantine variables (7), and its React Native screens, where a CSS variable can't be used at all (3). Two of Kakehashi's right errors were right for the same reason: the fix is `--space-md` from `web/tokens.css`, not the Mantine token the claim names.
+- **A theme package not read** (11): Vue's docs replace VitePress's default theme with `@vue/theme` (`import { VPTheme } from '@vue/theme'`), which declares the `--vt-*` names. `init` read VitePress's default variables instead, so 11 of the 15 unknown-token errors were names that theme declares.
+- **Colors that needn't follow the theme** (6): text on a fixed red card, a pale outline on a nav that's always dark purple, a map popup that's always white, light-only Metabase themes, and a plain blue focus ring.
+- **A token of the same value with another job** (5): a body line height equal to the `xs` line height, a logo's 14px, a corner derived from the logo's.
+- **Code that isn't shown, or shown before the styles load** (5): a demo nothing imports, a dev page, a study's stimulus, a branch that renders without the Mantine shell, and a server-rendered loading screen.
+- **Not a design value** (4): a 4px corner that makes an 8px dot round, a padding cancelled by a negative margin, a calibration square that must be black.
+
+**Paideia stopped the check.** Its `root.tsx` has a stylesheet link written as a template string, `` href={`https://…/github.min.css`} ``. The check finds CSS templates with `` /\bcss`/ ``, and `\b` matches after the dot, so the `` css` `` at the end of the URL was read as the start of a CSS template, and its parse error stopped the whole check. Both builds have it.
+
+Data in `offplumb-rounds/unseen15`.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.

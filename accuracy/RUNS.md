@@ -27,8 +27,11 @@ Projects no round had seen, with the rules left alone and a reader who couldn't 
 | 15 | 2026-12-05 | `unseen12` | [74e64a0] | [c69dd59] | 24, 22 with findings | 57 of 101 | 57 of 101 | 19 of 128 |
 | 16 | 2026-12-06 | `unseen13` | [8022c68] | [13e62ec] | 24, 19 with findings, 1 crashed | 71 of 107 | same findings | 14 of 120 |
 | 17 | 2026-12-06 | `unseen14` | [4750b40] | [13e62ec] | 24, 17 with findings | 46 of 88 | same findings | 7 of 93 |
+| 18 | 2026-12-07 | `unseen15` | [cde51f0] | [34453f1] | 24, 19 with findings, 1 crashed | 47 of 124 | same findings | 8 of 110 |
 
 Rounds 1 to 3 were judged in groups of the same cause, and their data from before `offplumb-rounds` existed wasn't all kept.
+
+In round 18 the two builds reported the same findings everywhere: of [e2eec5b]'s fixes only `init` leaving out a test fixture came up, in Cadara, and it changed no finding. The emails picked for it had no findings under either build. Paideia stopped the check under both on a stylesheet URL ending in `.css` written as a template string.
 
 In round 17 the two builds again reported the same findings everywhere: neither [8022c68]'s nor [4750b40]'s fixes came up. MedBrains' Mantine apps, the second config `init` wrote for it, were checked and judged apart (5 of 10 errors right) and aren't in the row.
 
@@ -115,3 +118,5 @@ On Linux, Windows and macOS, with the history in [GitHub Actions](https://github
 [13e62ec]: https://github.com/lelandcrangel/offplumb/commit/13e62ec
 [4750b40]: https://github.com/lelandcrangel/offplumb/commit/4750b40
 [e2eec5b]: https://github.com/lelandcrangel/offplumb/commit/e2eec5b
+[cde51f0]: https://github.com/lelandcrangel/offplumb/commit/cde51f0
+[34453f1]: https://github.com/lelandcrangel/offplumb/commit/34453f1
