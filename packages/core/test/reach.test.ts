@@ -28,6 +28,19 @@ describe('a page out of the system’s reach', () => {
     expect(outsideReach('/app/templates/bsod.html', page)).toMatch(/loads no stylesheet/);
   });
 
+  it('is a page that loads no stylesheet and declares every custom property it uses', () => {
+    // FitGirl Repacks Manager's Electron splash, from the thirteenth unseen round.
+    const splash = '<!doctype html>\n<html><head><style>\n:root { --bg: #08090a; --primary: #4dabf7 }\nbody { background-color: var(--bg); font-size: 18px }\n.bar { background: var(--primary, #4dabf7) }\n</style></head><body></body></html>';
+    expect(outsideReach('/app/public/loading.html', splash)).toMatch(/declares every custom property/);
+  });
+
+  it('isn’t a page that reads a custom property it doesn’t declare, or that a script may set', () => {
+    const half = '<!doctype html><html><head><style>:root { --bg: #000 } body { background: var(--bg); color: var(--text) }</style></head></html>';
+    expect(outsideReach('/app/half.html', half)).toBeUndefined();
+    const scripted = `<!doctype html><html><head><style>:root { --bg: #000 } body { background: var(--bg) }</style><script>document.body.style.setProperty('--bg', theme.bg)</script></head></html>`;
+    expect(outsideReach('/app/scripted.html', scripted)).toBeUndefined();
+  });
+
   it('isn’t a page that links a stylesheet, extends a layout or reads a token', () => {
     expect(outsideReach('/app/index.html', '<!doctype html><html><head><link rel="stylesheet" href="/app.css"></head></html>')).toBeUndefined();
     expect(outsideReach('/app/about.html', '{% extends "layout/basic.html" %}<div style="padding: 16px"></div>')).toBeUndefined();

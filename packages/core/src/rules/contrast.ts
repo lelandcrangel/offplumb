@@ -105,7 +105,9 @@ export function checkThemeContrast(styles: Styles, layers: ThemeLayers, config: 
   let inDoubt = false;
   /** A value with a component's own properties filled in, or undefined where one can't be told. */
   const fill = (value: string, theme: string, depth = 0): string | undefined => {
-    let unknown = depth > 6;
+    // Properties that refer to each other in a loop, or nest deeper than anyone writes on purpose, can't be told.
+    if (depth > 6) return undefined;
+    let unknown = false;
     const filled = value.replace(/var\(\s*(--[\w-]+)\s*(,(?:[^()]|\([^()]*\))*)?\)/g, (whole, name: string, fallback?: string) => {
       if (tokens.has(name)) {
         // Something sets it for itself, which may be what this is in.

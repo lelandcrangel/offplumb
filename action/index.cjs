@@ -11112,7 +11112,9 @@ function checkThemeContrast(styles, layers, config) {
   }
   let inDoubt = false;
   const fill = (value, theme, depth = 0) => {
-    let unknown2 = depth > 6;
+    if (depth > 6)
+      return void 0;
+    let unknown2 = false;
     const filled = value.replace(/var\(\s*(--[\w-]+)\s*(,(?:[^()]|\([^()]*\))*)?\)/g, (whole, name, fallback) => {
       if (tokens.has(name)) {
         if (ambiguous.has(name))
@@ -12726,10 +12728,22 @@ function outsideReach(file, text2) {
   }
   const page = /<!doctype html|<html[\s>]/i.test(text2);
   const loads = /<link\b[^>]*\bstylesheet\b|@import\b|\{%-?\s*(?:extends|include)\b|\{\{>/i.test(text2);
-  if (page && !loads && !text2.includes("var(--")) {
+  if (!page || loads)
+    return void 0;
+  if (!text2.includes("var(--")) {
     return "This page loads no stylesheet and uses no custom property, so the system's tokens don't reach it";
   }
+  if (ownPropertiesOnly(text2)) {
+    return "This page loads no stylesheet and declares every custom property it uses, so the system's tokens don't reach it";
+  }
   return void 0;
+}
+function ownPropertiesOnly(text2) {
+  if (/\.setProperty\s*\(\s*['"`]--/.test(text2))
+    return false;
+  const declared = new Set([...text2.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]));
+  const used = [...text2.matchAll(/var\(\s*(--[\w-]+)/g)].map((match) => match[1]);
+  return used.length > 0 && used.every((name) => declared.has(name));
 }
 function unreached(files) {
   const found = /* @__PURE__ */ new Map();

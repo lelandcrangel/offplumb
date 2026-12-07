@@ -24,10 +24,26 @@ export function outsideReach(file: string, text: string): string | undefined {
   }
   const page = /<!doctype html|<html[\s>]/i.test(text);
   const loads = /<link\b[^>]*\bstylesheet\b|@import\b|\{%-?\s*(?:extends|include)\b|\{\{>/i.test(text);
-  if (page && !loads && !text.includes('var(--')) {
+  if (!page || loads) return undefined;
+  if (!text.includes('var(--')) {
     return "This page loads no stylesheet and uses no custom property, so the system's tokens don't reach it";
   }
+  if (ownPropertiesOnly(text)) {
+    return "This page loads no stylesheet and declares every custom property it uses, so the system's tokens don't reach it";
+  }
   return undefined;
+}
+
+/**
+ * Whether every custom property the page reads is one it declares itself, like a splash screen with a `:root` of its
+ * own (FitGirl Repacks Manager's `public/loading.html`, accuracy/README.md, unseen13). A script may set one too, so a
+ * page that writes `setProperty` isn't taken as on its own.
+ */
+function ownPropertiesOnly(text: string): boolean {
+  if (/\.setProperty\s*\(\s*['"`]--/.test(text)) return false;
+  const declared = new Set([...text.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]));
+  const used = [...text.matchAll(/var\(\s*(--[\w-]+)/g)].map((match) => match[1]);
+  return used.length > 0 && used.every((name) => declared.has(name));
 }
 
 /** The files among these whose styles are outside the system's reach, with why. */
