@@ -65,6 +65,7 @@ The same judged findings counted again under a change. They say what a change do
 | 2026-12-06 | `fixes15` | [e2eec5b] React emails set aside; `createTheme` under another name and `export *` read; test mocks left out by `init` | rounds 12, 16 and 17, 64 projects | 45 of 87 → 45 of 78 in round 17, the rest unchanged; MedBrains' apps 43 → 99 errors, 7 of 9 judged right |
 | 2026-12-07 | `fixes16` | [18c4f61] a URL ending in `.css` no longer stops the check; a VitePress theme package read; `init` keeps to the code that uses Mantine | rounds 12, 17 and 18, 64 projects | 47 of 124 → 45 of 88 in round 18, the rest unchanged; Paideia checked, 7 of 10 judged right |
 | 2026-12-07 | `unseen16/fixer`, `unseen16/recount-lead`, `fixes17` | [6b2871e] a file in a Next.js route whose layouts never load the system is set aside; made by the `offplumb-fixer` agent | round 19, and rounds 12, 17 and 18 (52 projects) | 20 of 33 → 20 of 31 in round 19, one warning judged right lost; the rest unchanged |
+| 2026-12-07 | `unseen16/fix18`, `fixes18` | [6991d5b] TypeScript's `declare module '*.css'` no longer keeps unimported stylesheets from being set aside; made by hand, following `offplumb-fixer.md` | round 19, and rounds 12, 17 and 18 (44 projects) | 20 of 31 → 20 of 30 in round 19 (20 of 33 → 20 of 30 against the round); 69 of 107 → 68 of 106 in round 12, feishin-1 (drift, in a stylesheet nothing loads) lost; rounds 17 and 18 unchanged |
 
 ## What it misses
 
@@ -129,3 +130,4 @@ On Linux, Windows and macOS, with the history in [GitHub Actions](https://github
 [040d20e]: https://github.com/lelandcrangel/offplumb/commit/040d20e
 [95aaad8]: https://github.com/lelandcrangel/offplumb/commit/95aaad8
 [6b2871e]: https://github.com/lelandcrangel/offplumb/commit/6b2871e
+[6991d5b]: https://github.com/lelandcrangel/offplumb/commit/6991d5b

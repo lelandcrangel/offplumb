@@ -609,6 +609,16 @@ In unseen16 only Publa changed: 22 errors and 36 warnings became 16 and 28. Erro
 
 Data in `offplumb-rounds/unseen16` (the fixer's re-count in `fixer/`, the lead's own in `recount-lead/`) and `offplumb-rounds/fixes17`.
 
+#### A stylesheet nothing imports, in a TypeScript project
+
+The other never-drawn finding was SHM's `App.css`, the one Vite's React template writes. A stylesheet nothing imports or links is set aside, unless the code puts stylesheet names together or loads them by a pattern (`*.css`), since then any of them may be loaded. SHM's client, like many Vite projects, keeps `declare module '*.css' { ... }` in `vite-env.d.ts`. That gives stylesheets a type and loads none, but it matched the pattern, so no stylesheet in the project was ever called unimported. The `#root` rule having no class wasn't the cause: the check of whole files never ran. Now what `declare module` names is left out before looking for a pattern. A real one, such as `import.meta.glob('./*.css')`, still counts. This fix was made by hand, following `.claude/agents/offplumb-fixer.md`.
+
+In unseen16 only SHM's client changed: 13 errors and 39 warnings became 11 and 26, all in `App.css` and `index.css`, both left from the template and imported by nothing. Errors right went from 20 of 31 to 20 of 30, and warnings from 7 of 52 to 7 of 49. All four judged findings that went were judged false, three of them for the same reason. Against the round as judged, that's 20 of 33 → 20 of 30 for the two fixes together, and `round-score.mjs` exits 0. The key (88% of 41) and the kit (54 of 68) didn't move.
+
+Of the 56 projects still installed from rounds 12, 17 and 18, the 44 that `init` writes a config for gave the same findings before and after, except Feishin. It has the same `declare module '*.css'`, and six findings went, all in `ag-grid.css`. Feishin no longer depends on AG Grid, and nothing loads that file. One of the six, feishin-1, was judged drift in round 12: a 0.5rem margin where the theme has a spacing token. So in round 12 errors right went from 69 of 107 to 68 of 106. The reader judged whether the value should be a token, not whether the rule is ever drawn, and the label stays as it is. Setting aside rules that never apply has cost right errors before, in f1b4515. Rounds 17 and 18 didn't change. On those three rounds `round-score.mjs` exits 1 with the build before as well, from earlier fixes and from projects no longer installed, so it can't speak for this change there. This is a re-count of the case the fix was made from. Only a fresh round can say how often a TypeScript project's unimported stylesheets are drift that matters.
+
+Data in `offplumb-rounds/unseen16` (`fix18/`, and `fix18-before/` with the build before) and `offplumb-rounds/fixes18` (each round's `-old` and `-new` folders, for `--recount`).
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.
