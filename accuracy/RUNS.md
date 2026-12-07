@@ -52,6 +52,7 @@ The same judged findings counted again under a change. They say what a change do
 | 2026-12-05 | `scales` | [596e3cb] a size is a warning where the project never uses its scale | rounds 12 and 13 | 97 of 172 → 93 of 158; 52 of 91 → 52 of 83 |
 | 2026-12-05 | `pkgtheme` | [74e64a0] a Mantine theme from a package of the project's own | the 40 projects of rounds 13 and 14 | 10 judged findings changed, all judged wrong before |
 | 2026-12-06 | `fixes13` | [8022c68] `as const` tables, `Object.fromEntries` palettes, emails and stand-alone pages set aside | rounds 12 to 15, 81 projects | 85 of 142 → 85 of 137; 57 of 101 → 56 of 89; the rest unchanged; new-only errors 16 of 19 right |
+| 2026-12-06 | `fixes14` | [4750b40] a property set to itself no longer stops the check; pages with only their own variables set aside | rounds 12, 15 and 16, 59 projects | 71 of 107 → 71 of 105 in round 16, the rest unchanged; Excalimate checked, its one error judged false |
 
 ## What it misses
 
@@ -68,7 +69,7 @@ Problems a reader found by hand in the source, and how many the rules report. Th
 
 On Linux, Windows and macOS, with the history in [GitHub Actions](https://github.com/lelandcrangel/offplumb/actions):
 
-- **The test suite:** 416 tests in 17 files at [74e64a0].
+- **The test suite:** 426 tests in 19 files at [4750b40].
 - **The answer key:** 408 labeled findings in `key/`, scored by `score.mjs` against `scores.json`. Errors right went 66% of 61 → 76% of 50 ([7bae4da]) → 90% of 40 ([b15df85]) → 88% of 41 ([abbafdf]), and has held since.
 - **Chrome's facts:** `check-browser.mjs` against `known-differences.json`.
 - **The kit:** 68 listed strays in `examples/kit`. 38 caught at first ([85611dc]), 54 since 0.8.0.
@@ -108,3 +109,4 @@ On Linux, Windows and macOS, with the history in [GitHub Actions](https://github
 [85611dc]: https://github.com/lelandcrangel/offplumb/commit/85611dc
 [8022c68]: https://github.com/lelandcrangel/offplumb/commit/8022c68
 [13e62ec]: https://github.com/lelandcrangel/offplumb/commit/13e62ec
+[4750b40]: https://github.com/lelandcrangel/offplumb/commit/4750b40

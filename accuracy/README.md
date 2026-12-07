@@ -444,6 +444,25 @@ One reader labeled four of IceSlab's colors drift where the hex is a color of th
 
 Data in `offplumb-rounds/unseen13`.
 
+#### What unseen13 found, fixed
+
+Two of those were the check's, and are fixed:
+
+- **A custom property set to itself.** Tailwind 4 names a color for its utilities with `@theme { --color-surface: var(--color-surface) }` and takes the value from elsewhere. The contrast rule followed the property into itself until the stack ran out, so the whole check failed. Past six levels a value is now one it can't tell.
+- **A page with variables of its own.** A page that loads no stylesheet and declares every custom property it reads, like FitGirl's splash with its own `:root`, is out of the system's reach as much as one with no custom property at all. It isn't if it reads one it doesn't declare, or a script on it sets one.
+
+This is a re-count on the three rounds still installed, 59 projects, with the build before the change and after it. unseen10 and unseen11 couldn't be rerun: their packages were removed for space, and `init` reads them.
+
+| Round | Errors right before | After |
+| --- | --- | --- |
+| unseen9 | 85 of 137 | 85 of 137 |
+| unseen12 | 56 of 89 | 56 of 89 |
+| unseen13 | 71 of 107 | 71 of 105 |
+
+Two pages changed. FitGirl's splash lost 2 errors and 16 warnings, and Cyrene's splash 6 warnings. Both errors had been judged false. Excalimate is checked now: 1 error and 1,449 warnings, nearly all sizes on its Astro landing page, where the project never uses the scale. A separate reader judged the nine drawn, and called five taste and four false. The error is a color said not to follow the dark theme on that landing page, which has no dark theme: `init` put the landing page in with the Mantine app, whose themes it doesn't have. That's still open. The answer key (88% of 41) and the kit (54 of 68) are unchanged.
+
+Data in `offplumb-rounds/fixes14`.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.
