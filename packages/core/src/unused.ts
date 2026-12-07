@@ -108,7 +108,9 @@ function readUsage(folder: string): Usage | undefined {
       return;
     }
     for (const [name] of text.matchAll(/[\w.@-]+\.(?:css|pcss|postcss)\b/gi)) usage.files.add(basename(name).toLowerCase());
-    if (/(?:\}|\*|['"`]\s*\+\s*\w+\s*\+\s*['"`])\.(?:module\.)?css\b/.test(text)) usage.builtNames = true;
+    // TypeScript's `declare module '*.css'` gives stylesheets a type; it doesn't load any, so its pattern doesn't count.
+    const loads = text.replace(/\bdeclare\s+module\s+(['"`])[^'"`]*\1/g, '');
+    if (/(?:\}|\*|['"`]\s*\+\s*\w+\s*\+\s*['"`])\.(?:module\.)?css\b/.test(loads)) usage.builtNames = true;
     if (STYLESHEETS.has(extension)) {
       // A CSS module can take another's classes: `composes: button from './base.module.css'`.
       for (const [, names] of text.matchAll(/composes\s*:\s*([^;}]+)/g)) {

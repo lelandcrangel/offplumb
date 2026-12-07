@@ -12525,7 +12525,8 @@ function readUsage(folder) {
     }
     for (const [name] of text2.matchAll(/[\w.@-]+\.(?:css|pcss|postcss)\b/gi))
       usage.files.add((0, import_node_path11.basename)(name).toLowerCase());
-    if (/(?:\}|\*|['"`]\s*\+\s*\w+\s*\+\s*['"`])\.(?:module\.)?css\b/.test(text2))
+    const loads = text2.replace(/\bdeclare\s+module\s+(['"`])[^'"`]*\1/g, "");
+    if (/(?:\}|\*|['"`]\s*\+\s*\w+\s*\+\s*['"`])\.(?:module\.)?css\b/.test(loads))
       usage.builtNames = true;
     if (STYLESHEETS.has(extension)) {
       for (const [, names] of text2.matchAll(/composes\s*:\s*([^;}]+)/g)) {

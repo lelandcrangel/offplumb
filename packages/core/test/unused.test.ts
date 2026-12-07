@@ -64,6 +64,24 @@ describe('rules that can never apply', () => {
     expect(verdicts(built, ['src/app.css', 'src/old.css']).aside).toEqual([]);
   });
 
+  it("doesn't take TypeScript's `declare module '*.css'` for code that loads stylesheets by a pattern", () => {
+    // Vite's React template: App.css is left behind once App.tsx stops importing it, and its rules have no class.
+    const files = {
+      ...APP,
+      'src/vite-env.d.ts': "/// <reference types=\"vite/client\" />\ndeclare module '*.css' {\n  const content: string;\n  export default content;\n}\n",
+      'src/main.tsx': "import './index.css';\nexport const App = () => <div className=\"card\" />;",
+      'src/index.css': '.card { color: #334155 }\nbody { color: #334155 }',
+      'src/App.css': '#root { color: #334155 }\nbody { color: #334155 }',
+    };
+    const leftover = verdicts(project(files), ['src/index.css', 'src/App.css']);
+    expect(leftover.aside).toEqual(['App.css', 'App.css']);
+    // What's imported is still reported, id and element rules too, and a real pattern still loads them all.
+    expect(leftover.errors).toBe(2);
+    expect(leftover.maybes).toBe(2);
+    const globbed = project({ ...files, 'src/themes.ts': "import.meta.glob('./*.css', { eager: true });" });
+    expect(verdicts(globbed, ['src/index.css', 'src/App.css']).aside).toEqual([]);
+  });
+
   it("reads a CSS module's classes off the object it's imported as", () => {
     const root = project({
       ...APP,
