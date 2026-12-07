@@ -12868,13 +12868,14 @@ function fileAt(path) {
   const name = (0, import_node_path12.basename)(path);
   const candidates = [path, ...[...CODE_FILES, ...STYLE_FILES].map((extension) => path + extension), (0, import_node_path12.join)((0, import_node_path12.dirname)(path), `_${name}.scss`), (0, import_node_path12.join)((0, import_node_path12.dirname)(path), `_${name}`)];
   candidates.push(...[...CODE_FILES, ".scss", ".css"].flatMap((extension) => [(0, import_node_path12.join)(path, `index${extension}`), (0, import_node_path12.join)(path, `_index${extension}`)]));
-  return candidates.find((candidate) => {
+  const found = candidates.find((candidate) => {
     try {
       return (0, import_node_fs6.statSync)(candidate).isFile();
     } catch {
       return false;
     }
   });
+  return found && (0, import_node_path12.resolve)(found);
 }
 function importsOf(file, text2) {
   if (isStylesheet(file)) {

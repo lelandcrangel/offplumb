@@ -148,13 +148,16 @@ function fileAt(path: string): string | undefined {
   const name = basename(path);
   const candidates = [path, ...[...CODE_FILES, ...STYLE_FILES].map((extension) => path + extension), join(dirname(path), `_${name}.scss`), join(dirname(path), `_${name}`)];
   candidates.push(...[...CODE_FILES, '.scss', '.css'].flatMap((extension) => [join(path, `index${extension}`), join(path, `_index${extension}`)]));
-  return candidates.find((candidate) => {
+  const found = candidates.find((candidate) => {
     try {
       return statSync(candidate).isFile();
     } catch {
       return false;
     }
   });
+  // An alias's target with `/` put into it (`C:\app\src\` and `system/tokens.css`) is the same file on Windows, but
+  // not the same string as the stylesheet the config names, so every path is given in one form.
+  return found && resolve(found);
 }
 
 /** What a file imports: code's `import`, `export … from`, `require()` and `import()`, and a stylesheet's `@import`, `@use` and `@forward`. */
