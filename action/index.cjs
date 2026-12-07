@@ -2121,7 +2121,7 @@ var require_util = __commonJS({
       return path;
     });
     exports3.normalize = normalize2;
-    function join6(aRoot, aPath) {
+    function join7(aRoot, aPath) {
       if (aRoot === "") {
         aRoot = ".";
       }
@@ -2153,7 +2153,7 @@ var require_util = __commonJS({
       }
       return joined;
     }
-    exports3.join = join6;
+    exports3.join = join7;
     exports3.isAbsolute = function(aPath) {
       return aPath.charAt(0) === "/" || urlRegexp.test(aPath);
     };
@@ -2367,7 +2367,7 @@ var require_util = __commonJS({
             parsed.path = parsed.path.substring(0, index + 1);
           }
         }
-        sourceURL = join6(urlGenerate(parsed), sourceURL);
+        sourceURL = join7(urlGenerate(parsed), sourceURL);
       }
       return normalize2(sourceURL);
     }
@@ -4097,7 +4097,7 @@ var require_previous_map = __commonJS({
   "node_modules/postcss/lib/previous-map.js"(exports3, module2) {
     "use strict";
     var { existsSync: existsSync5, readFileSync: readFileSync8, realpathSync: realpathSync4 } = require("fs");
-    var { dirname: dirname7, isAbsolute: isAbsolute2, join: join6, relative: relative5, sep: sep6 } = require("path");
+    var { dirname: dirname8, isAbsolute: isAbsolute2, join: join7, relative: relative5, sep: sep7 } = require("path");
     var { SourceMapConsumer, SourceMapGenerator } = require_source_map();
     function realPath(path) {
       try {
@@ -4124,7 +4124,7 @@ var require_previous_map = __commonJS({
         if (!this.mapFile && opts.from) {
           this.mapFile = opts.from;
         }
-        if (this.mapFile) this.root = dirname7(this.mapFile);
+        if (this.mapFile) this.root = dirname8(this.mapFile);
         if (text2) this.text = text2;
       }
       consumer() {
@@ -4170,12 +4170,12 @@ var require_previous_map = __commonJS({
         if (!trusted && !this.unsafeMap) {
           if (!/\.map$/i.test(path)) return void 0;
           if (!cssFile) return void 0;
-          let rel = relative5(realPath(dirname7(cssFile)), realPath(path));
-          if (rel === ".." || rel.startsWith(".." + sep6) || isAbsolute2(rel)) {
+          let rel = relative5(realPath(dirname8(cssFile)), realPath(path));
+          if (rel === ".." || rel.startsWith(".." + sep7) || isAbsolute2(rel)) {
             return void 0;
           }
         }
-        this.root = dirname7(path);
+        this.root = dirname8(path);
         if (existsSync5(path)) {
           this.mapFile = path;
           return readFileSync8(path, "utf-8").toString().trim();
@@ -4212,7 +4212,7 @@ var require_previous_map = __commonJS({
           return this.decodeInline(this.annotation);
         } else if (this.annotation) {
           let map = this.annotation;
-          if (file) map = join6(dirname7(file), map);
+          if (file) map = join7(dirname8(file), map);
           let unknown2 = this.loadFile(map, file, false);
           if (unknown2) {
             try {
@@ -4242,7 +4242,7 @@ var require_input = __commonJS({
   "node_modules/postcss/lib/input.js"(exports3, module2) {
     "use strict";
     var { nanoid } = require_non_secure();
-    var { isAbsolute: isAbsolute2, resolve: resolve9 } = require("path");
+    var { isAbsolute: isAbsolute2, resolve: resolve10 } = require("path");
     var { SourceMapConsumer, SourceMapGenerator } = require_source_map();
     var { fileURLToPath, pathToFileURL } = require("url");
     var CssSyntaxError2 = require_css_syntax_error();
@@ -4250,7 +4250,7 @@ var require_input = __commonJS({
     var terminalHighlight = require_terminal_highlight();
     var lineToIndexCache = /* @__PURE__ */ Symbol("lineToIndexCache");
     var sourceMapAvailable = Boolean(SourceMapConsumer && SourceMapGenerator);
-    var pathAvailable = Boolean(resolve9 && isAbsolute2);
+    var pathAvailable = Boolean(resolve10 && isAbsolute2);
     function getLineToIndex(input2) {
       if (input2[lineToIndexCache]) return input2[lineToIndexCache];
       let lines = input2.css.split("\n");
@@ -4284,7 +4284,7 @@ var require_input = __commonJS({
           if (!pathAvailable || /^\w+:\/\//.test(opts.from) || isAbsolute2(opts.from)) {
             this.file = opts.from;
           } else {
-            this.file = resolve9(opts.from);
+            this.file = resolve10(opts.from);
           }
         }
         if (pathAvailable && sourceMapAvailable) {
@@ -4405,7 +4405,7 @@ var require_input = __commonJS({
         if (/^\w+:\/\//.test(file)) {
           return file;
         }
-        return resolve9(this.map.consumer().sourceRoot || this.map.root || ".", file);
+        return resolve10(this.map.consumer().sourceRoot || this.map.root || ".", file);
       }
       origin(line, column, endLine, endColumn) {
         if (!this.map) return false;
@@ -4426,7 +4426,7 @@ var require_input = __commonJS({
         } else {
           fromUrl = new URL(
             from.source,
-            pathToFileURL(this.map.mapFile || resolve9(".") + "/")
+            pathToFileURL(this.map.mapFile || resolve10(".") + "/")
           );
         }
         let result = {
@@ -4620,8 +4620,8 @@ var require_rule = __commonJS({
       }
       set selectors(values) {
         let match = this.selector ? this.selector.match(/,\s*/) : null;
-        let sep6 = match ? match[0] : "," + this.raw("between", "beforeOpen");
-        this.selector = values.join(sep6);
+        let sep7 = match ? match[0] : "," + this.raw("between", "beforeOpen");
+        this.selector = values.join(sep7);
       }
       constructor(defaults) {
         super(defaults);
@@ -4733,12 +4733,12 @@ var require_fromJSON = __commonJS({
 var require_map_generator = __commonJS({
   "node_modules/postcss/lib/map-generator.js"(exports3, module2) {
     "use strict";
-    var { dirname: dirname7, relative: relative5, resolve: resolve9, sep: sep6 } = require("path");
+    var { dirname: dirname8, relative: relative5, resolve: resolve10, sep: sep7 } = require("path");
     var { SourceMapConsumer, SourceMapGenerator } = require_source_map();
     var { pathToFileURL } = require("url");
     var Input2 = require_input();
     var sourceMapAvailable = Boolean(SourceMapConsumer && SourceMapGenerator);
-    var pathAvailable = Boolean(dirname7 && resolve9 && relative5 && sep6);
+    var pathAvailable = Boolean(dirname8 && resolve10 && relative5 && sep7);
     var MapGenerator = class {
       constructor(stringify2, root2, opts, cssString) {
         this.stringify = stringify2;
@@ -4770,7 +4770,7 @@ var require_map_generator = __commonJS({
       applyPrevMaps() {
         for (let prev of this.previous()) {
           let from = this.toUrl(this.path(prev.file));
-          let root2 = prev.root || dirname7(prev.file);
+          let root2 = prev.root || dirname8(prev.file);
           let map;
           if (this.mapOpts.sourcesContent === false) {
             map = new SourceMapConsumer(prev.text);
@@ -4972,9 +4972,9 @@ var require_map_generator = __commonJS({
         if (/^\w+:\/\//.test(file)) return file;
         let cached = this.memoizedPaths.get(file);
         if (cached) return cached;
-        let from = this.opts.to ? dirname7(this.opts.to) : ".";
+        let from = this.opts.to ? dirname8(this.opts.to) : ".";
         if (typeof this.mapOpts.annotation === "string") {
-          from = dirname7(resolve9(from, this.mapOpts.annotation));
+          from = dirname8(resolve10(from, this.mapOpts.annotation));
         }
         let path = relative5(from, file);
         this.memoizedPaths.set(file, path);
@@ -5049,7 +5049,7 @@ var require_map_generator = __commonJS({
       toUrl(path) {
         let cached = this.memoizedURLs.get(path);
         if (cached) return cached;
-        if (sep6 === "\\") {
+        if (sep7 === "\\") {
           path = path.replace(/\\/g, "/");
         }
         let url = encodeURI(path).replace(/[#?]/g, encodeURIComponent);
@@ -8158,11 +8158,11 @@ function parseTree(text2, errors = [], options = ParseOptions.DEFAULT) {
       onValue({ type: getNodeType(value), offset, length, parent: currentParent, value });
       ensurePropertyComplete(offset + length);
     },
-    onSeparator: (sep6, offset, length) => {
+    onSeparator: (sep7, offset, length) => {
       if (currentParent.type === "property") {
-        if (sep6 === ":") {
+        if (sep7 === ":") {
           currentParent.colonOffset = offset;
-        } else if (sep6 === ",") {
+        } else if (sep7 === ",") {
           ensurePropertyComplete(offset);
         }
       }
@@ -12762,6 +12762,7 @@ function unusedStyles(declarations, root2, loaded = []) {
 
 // packages/core/dist/reach.js
 var import_node_fs6 = require("node:fs");
+var import_node_module = require("node:module");
 var import_node_path12 = require("node:path");
 var PAGES = /* @__PURE__ */ new Set([".html", ".htm", ".njk", ".hbs", ".handlebars", ".ejs", ".jinja", ".jinja2", ".j2", ".twig", ".liquid", ".mustache", ".mjml"]);
 var SCRIPTS = /* @__PURE__ */ new Set([".tsx", ".jsx", ".ts", ".js", ".mjs", ".cjs"]);
@@ -12812,6 +12813,234 @@ function unreached(files) {
     const why = outsideReach(file, text2);
     if (why)
       found.set(file, why);
+  }
+  return found;
+}
+var ROUTE_WHY = "This is in a Next.js route whose layouts never load the system's stylesheet, so its tokens don't reach it";
+var CODE_FILES = [".tsx", ".ts", ".jsx", ".js", ".mjs", ".cjs", ".mts", ".cts"];
+var STYLE_FILES = [".css", ".scss", ".sass", ".less", ".pcss"];
+var WRAPPERS = ["layout", "template"];
+var MAX_FOLLOWED = 4e3;
+var isStylesheet = (path) => STYLE_FILES.includes((0, import_node_path12.extname)(path).toLowerCase());
+var packageName = (specifier) => specifier.split("/").slice(0, specifier.startsWith("@") ? 2 : 1).join("/");
+function readJson(path) {
+  try {
+    const text2 = (0, import_node_fs6.readFileSync)(path, "utf8");
+    const plain3 = text2.replace(/("(?:[^"\\]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (match, string) => string ?? "");
+    return JSON.parse(plain3.replace(/,(\s*[}\]])/g, "$1"));
+  } catch {
+    return void 0;
+  }
+}
+function appOf(file, apps) {
+  const parts = (0, import_node_path12.resolve)(file).split(/[/\\]/);
+  for (let index = parts.length - 2; index > 0; index--) {
+    if (parts[index] !== "app")
+      continue;
+    const dir = parts.slice(0, index + 1).join(import_node_path12.sep);
+    if (!apps.has(dir))
+      apps.set(dir, readApp(dir, parts.slice(0, parts[index - 1] === "src" ? index - 1 : index).join(import_node_path12.sep)));
+    if (apps.get(dir))
+      return apps.get(dir);
+  }
+  return void 0;
+}
+function readApp(dir, pkg) {
+  const manifest2 = readJson((0, import_node_path12.join)(pkg, "package.json"));
+  if (!manifest2)
+    return void 0;
+  const depends = ["dependencies", "devDependencies"].some((field) => !!manifest2[field]?.next);
+  if (!depends)
+    return void 0;
+  const aliases = [];
+  const config = readJson((0, import_node_path12.join)(pkg, "tsconfig.json")) ?? readJson((0, import_node_path12.join)(pkg, "jsconfig.json"));
+  const options = config?.compilerOptions ?? {};
+  const base = (0, import_node_path12.resolve)(pkg, options.baseUrl ?? ".");
+  for (const [pattern, targets] of Object.entries(options.paths ?? {})) {
+    const [prefix, suffix = ""] = pattern.split("*");
+    aliases.push({ prefix, suffix, targets: targets.map((target) => (0, import_node_path12.resolve)(base, target)) });
+  }
+  if (options.baseUrl)
+    aliases.push({ prefix: "", suffix: "", targets: [(0, import_node_path12.join)(base, "*")] });
+  return { dir, pkg, aliases };
+}
+function fileAt(path) {
+  const name = (0, import_node_path12.basename)(path);
+  const candidates = [path, ...[...CODE_FILES, ...STYLE_FILES].map((extension) => path + extension), (0, import_node_path12.join)((0, import_node_path12.dirname)(path), `_${name}.scss`), (0, import_node_path12.join)((0, import_node_path12.dirname)(path), `_${name}`)];
+  candidates.push(...[...CODE_FILES, ".scss", ".css"].flatMap((extension) => [(0, import_node_path12.join)(path, `index${extension}`), (0, import_node_path12.join)(path, `_index${extension}`)]));
+  return candidates.find((candidate) => {
+    try {
+      return (0, import_node_fs6.statSync)(candidate).isFile();
+    } catch {
+      return false;
+    }
+  });
+}
+function importsOf(file, text2) {
+  if (isStylesheet(file)) {
+    return [...text2.matchAll(/@(?:import|use|forward)\s+(?:url\(\s*)?['"]([^'"]+)['"]/g)].map((match) => match[1]);
+  }
+  const plain3 = text2.replace(/\/\*[\s\S]*?\*\/|(^|[^:])\/\/[^\n]*/g, "$1");
+  const found = [];
+  for (const [, type, specifier] of plain3.matchAll(/\b(?:import|export)\s+(type\s+)?(?:[^'"`;]*?\s+from\s+)?['"]([^'"\n]+)['"]/g))
+    if (!type)
+      found.push(specifier);
+  for (const [, specifier] of plain3.matchAll(/\b(?:require|import)\s*\(\s*['"]([^'"\n]+)['"]\s*\)/g))
+    found.push(specifier);
+  return found;
+}
+function follow(specifier, from, app) {
+  let spec = specifier.replace(/[?#].*$/, "");
+  if (/^(?:node|sass|data|https?|virtual|bun):/.test(spec) || import_node_module.builtinModules.includes(spec))
+    return void 0;
+  if (spec.startsWith(".") || spec.startsWith("/")) {
+    const file = fileAt((0, import_node_path12.resolve)((0, import_node_path12.dirname)(from), spec));
+    return file ? { file } : { unknown: true };
+  }
+  if (spec.startsWith("~"))
+    spec = spec.slice(1);
+  const beside = isStylesheet(from) ? fileAt((0, import_node_path12.resolve)((0, import_node_path12.dirname)(from), spec)) : void 0;
+  if (beside)
+    return { file: beside };
+  for (const { prefix, suffix, targets } of app.aliases) {
+    if (!spec.startsWith(prefix) || !spec.endsWith(suffix) || !prefix && !suffix && spec.includes("*"))
+      continue;
+    const middle = spec.slice(prefix.length, spec.length - suffix.length);
+    for (const target of targets) {
+      const file = fileAt(target.replace("*", middle));
+      if (file)
+        return { file };
+    }
+  }
+  const name = packageName(spec);
+  for (let dir = (0, import_node_path12.dirname)(from); ; dir = (0, import_node_path12.dirname)(dir)) {
+    const path = (0, import_node_path12.join)(dir, "node_modules", name);
+    try {
+      if ((0, import_node_fs6.lstatSync)(path).isSymbolicLink())
+        return { unknown: true };
+      return { package: spec };
+    } catch {
+    }
+    if ((0, import_node_path12.dirname)(dir) === dir)
+      return { unknown: true };
+  }
+}
+function loadsSystem(entry, app, system, memo) {
+  if (memo.has(entry))
+    return memo.get(entry);
+  const seen = /* @__PURE__ */ new Set();
+  const queue = [entry];
+  let loads = false;
+  while (queue.length && !loads) {
+    const file = queue.pop();
+    if (seen.has(file))
+      continue;
+    seen.add(file);
+    if (system.files.has(file) || seen.size > MAX_FOLLOWED) {
+      loads = true;
+      break;
+    }
+    const extension = (0, import_node_path12.extname)(file).toLowerCase();
+    if (!CODE_FILES.includes(extension) && !isStylesheet(file))
+      continue;
+    let text2;
+    try {
+      text2 = (0, import_node_fs6.readFileSync)(file, "utf8");
+    } catch {
+      loads = true;
+      break;
+    }
+    for (const specifier of importsOf(file, text2)) {
+      const target = follow(specifier, file, app);
+      if (!target)
+        continue;
+      if ("unknown" in target)
+        loads = true;
+      else if ("package" in target)
+        loads ||= system.packages.has(packageName(target.package)) && isStylesheet(target.package);
+      else
+        queue.push(target.file);
+      if (loads)
+        break;
+    }
+  }
+  memo.set(entry, loads);
+  return loads;
+}
+function importersIn(app) {
+  const importers = /* @__PURE__ */ new Map();
+  const walk = (dir) => {
+    for (const entry of (0, import_node_fs6.readdirSync)(dir, { withFileTypes: true })) {
+      const path = (0, import_node_path12.join)(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name !== "node_modules")
+          walk(path);
+        continue;
+      }
+      if (!CODE_FILES.includes((0, import_node_path12.extname)(entry.name).toLowerCase()))
+        continue;
+      let text2;
+      try {
+        text2 = (0, import_node_fs6.readFileSync)(path, "utf8");
+      } catch {
+        continue;
+      }
+      for (const specifier of importsOf(path, text2)) {
+        const target = follow(specifier, path, app);
+        if (!target || !("file" in target))
+          continue;
+        if (!importers.has(target.file))
+          importers.set(target.file, /* @__PURE__ */ new Set());
+        importers.get(target.file).add(path);
+      }
+    }
+  };
+  walk(app.dir);
+  return importers;
+}
+function wrappersOf(file, app) {
+  const found = [];
+  for (let dir = (0, import_node_path12.dirname)(file); ; dir = (0, import_node_path12.dirname)(dir)) {
+    for (const name of WRAPPERS) {
+      const wrapper = fileAt((0, import_node_path12.join)(dir, name));
+      if (wrapper && CODE_FILES.includes((0, import_node_path12.extname)(wrapper)))
+        found.push(wrapper);
+    }
+    if (dir === app.dir || (0, import_node_path12.dirname)(dir) === dir)
+      return found;
+  }
+}
+function outsideRoutes(files, css) {
+  const found = /* @__PURE__ */ new Map();
+  const system = { files: /* @__PURE__ */ new Set(), packages: /* @__PURE__ */ new Set() };
+  for (const file of css) {
+    const path = (0, import_node_path12.resolve)(file);
+    system.files.add(path);
+    const inside = path.split(/[/\\]node_modules[/\\]/)[1];
+    if (inside)
+      system.packages.add(packageName(inside.replaceAll("\\", "/")));
+  }
+  if (system.files.size === 0)
+    return found;
+  const apps = /* @__PURE__ */ new Map();
+  const importers = /* @__PURE__ */ new Map();
+  const memo = /* @__PURE__ */ new Map();
+  for (const file of new Set([...files].map((one) => (0, import_node_path12.resolve)(one)))) {
+    const app = appOf(file, apps);
+    if (!app || !fileAt(file))
+      continue;
+    if (!importers.has(app))
+      importers.set(app, importersIn(app));
+    const by = importers.get(app);
+    const users = /* @__PURE__ */ new Set([file]);
+    for (const user of users)
+      for (const next of by.get(user) ?? [])
+        users.add(next);
+    const entries = new Set([...users].flatMap((user) => [user, ...wrappersOf(user, app)]));
+    if (wrappersOf(file, app).length === 0)
+      continue;
+    if (![...entries].some((entry) => loadsSystem(entry, app, system, memo)))
+      found.set(file, ROUTE_WHY);
   }
   return found;
 }
@@ -12871,7 +13100,8 @@ function runRules(config, layers, before) {
   const findings = [...result.findings, ...more];
   const stats = withMore(result.stats, more);
   setAside(findings, unusedStyles(styles.declarations, config.root ?? process.cwd(), cssOf2(config)), stats);
-  setAsideUnreached(findings, unreached(findings.map(({ file }) => file)), stats);
+  const files = findings.map(({ file }) => file);
+  setAsideUnreached(findings, new Map([...outsideRoutes(files, cssOf2(config)), ...unreached(files)]), stats);
   return {
     findings: [...themes.findings, ...findings],
     stats: { ...themes.stats, styles: stats },
