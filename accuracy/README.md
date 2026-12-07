@@ -463,6 +463,39 @@ Two pages changed. FitGirl's splash lost 2 errors and 16 warnings, and Cyrene's 
 
 Data in `offplumb-rounds/fixes14`.
 
+#### A fresh round for the unreleased fixes: unseen14
+
+Twenty-four projects nobody had checked, with the configs `offplumb init` wrote, under the current build and the one from before the changes unseen12 led to, so that the fixes from both of the last two write-ups could come up. Twenty were picked as Mantine apps: OpenTAKServer UI, CrowdUp, Deakin Detonator Toolkit, cccbib, Essencium, DeadHash, Free Planning Poker, Another S3 Manager, Next Growers, TrueVote, DartsMate, UP-admin, League Manager UI, MedBrains, Ledger, BC Gov's Platform Services Registry, Funding the Commons' Impactful Events, Noeko, itskai.me and Konkrad's CMS. Two are Docusaurus sites (Keploy's docs, OpenTofu's site), one VitePress (Chromatone) and one Starlight (Athena OS's docs). For MedBrains, the round checked its Docusaurus docs (below). Seventeen had findings. CrowdUp, cccbib and Free Planning Poker no longer use Mantine, so `init` found no system. Detonator is on Mantine 5 and Next Growers on 6, which have no CSS tokens. DeadHash and UP-admin had none. UP-admin's frontend installed only after a private icon package was taken out of its `package.json`. Seven readers judged 181 drawn as before, from the source alone.
+
+| | Right |
+| --- | --- |
+| Errors | 46 of 88 |
+| Sizes | 20 of 45 |
+| Unknown tokens | 15 of 19 |
+| Colors | 11 of 24 |
+| Warnings | 7 of 93 |
+
+Errors were right 52% of the time, against 66% in unseen13, 56% in unseen12 and 62% in unseen11. One project carries most of the drop: Impactful Events had 163 errors, and 13 of its 19 drawn were wrong.
+
+None of the fixes came up again. The two builds reported the same findings in every project.
+
+Seventeen of the right errors were bugs, nearly all tokens that don't exist. TrueVote writes `--mantine-color-primary-7` with no `primary` color, `--mantine-h7-font-size`, `--mantine-white`, and `-rgb` channels Mantine 8 doesn't have. Impactful Events uses a `purple` palette that neither Mantine nor its theme has. Essencium maps Tailwind names onto two Mantine variables that don't exist. Keploy's hero rule wipes out Infima's background with a token declared nowhere. Two of Impactful's were fixed light boxes whose text follows the theme, unreadable in dark.
+
+What was wrong:
+
+- **Values that match a token by chance** (21): Impactful's schedule, docs, community and print stylesheets write their own pixels and rems throughout, and League Manager's components write theirs inside, with Mantine's spacing only at page level. Corners of 2px and 4px on swatches and scrollbar thumbs, and a tiptap stylesheet the Registry styles with Tailwind.
+- **Email templates written in React** (6): itskai.me's and the Registry's emails are `.tsx` files built from `@react-email/components`. The reach check only knows emails written as HTML, `.mjml` or a template language, so these weren't set aside. Over the whole round, 16 errors and 24 warnings sit in such files.
+- **Other colors outside the system** (7): a print stylesheet with its own greys, a report page that styles injected HTML, a block title nothing shows, a fixed amber scrollbar, and Keploy's enterprise purple, written by hand with a dark override of its own but no token.
+- **A palette step written as hex** (4): League Manager writes steps of its dark palette where no named token has that job.
+- **A theme `init` didn't find** (3): itskai.me imports `createTheme as createMantineTheme` and builds its theme in a function, so its custom `primary` color wasn't read and `--mantine-color-primary-filled` and its kin were called unknown.
+- **Set at run time** (1): OpenTofu's code blocks get `--prism-color` from an inline style.
+
+**MedBrains' Mantine app.** `init` wrote two configs for MedBrains, its Docusaurus docs and its Mantine apps, and the round's script checks the first. The apps were then checked too, under both builds (the same 43 errors and 148 warnings), and an eighth reader judged 18 drawn from them. Five of 10 errors were right, three of them colors that can't be read in its default dark scheme. Four findings were false because the design system sets its scales as the page runs, and `init` said so, yet the suggestions still give Mantine's own values: 24px is `spacing-xl` there, not `lg`, and 12px isn't `font-size-xs`. Those apps aren't in the table above.
+
+`init` also read UP-admin's theme from a test mock, `__mocks__/MockContexts.tsx`, beside the real one. It had no findings, so nothing came of it here.
+
+Data in `offplumb-rounds/unseen14`.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.

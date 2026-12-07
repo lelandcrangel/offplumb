@@ -26,8 +26,11 @@ Projects no round had seen, with the rules left alone and a reader who couldn't 
 | 14 | 2026-12-05 | `unseen11` | [596e3cb] | 0.8.4 | 24, 16 with findings | 45 of 73 | 45 of 75 | 14 of 100 |
 | 15 | 2026-12-05 | `unseen12` | [74e64a0] | [c69dd59] | 24, 22 with findings | 57 of 101 | 57 of 101 | 19 of 128 |
 | 16 | 2026-12-06 | `unseen13` | [8022c68] | [13e62ec] | 24, 19 with findings, 1 crashed | 71 of 107 | same findings | 14 of 120 |
+| 17 | 2026-12-06 | `unseen14` | [4750b40] | [13e62ec] | 24, 17 with findings | 46 of 88 | same findings | 7 of 93 |
 
 Rounds 1 to 3 were judged in groups of the same cause, and their data from before `offplumb-rounds` existed wasn't all kept.
+
+In round 17 the two builds again reported the same findings everywhere: neither [8022c68]'s nor [4750b40]'s fixes came up. MedBrains' Mantine apps, the second config `init` wrote for it, were checked and judged apart (5 of 10 errors right) and aren't in the row.
 
 In round 16 the two builds reported the same findings in every project: none of [8022c68]'s fixes came up. Excalimate stopped the check under both with a stack overflow in the contrast rule.
 
