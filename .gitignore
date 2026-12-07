@@ -4,3 +4,4 @@ dist/
 .DS_Store
 CLAUDE.local.md
 packages/cli/LICENSE
+accuracy/trace.log

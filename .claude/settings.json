@@ -1,0 +1,47 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(npm publish)",
+      "Bash(npm publish *)",
+      "Bash(npx npm publish *)",
+      "Bash(npx npm@* publish *)",
+      "Bash(pnpm publish *)",
+      "Bash(yarn publish *)",
+      "Bash(git push --tags)",
+      "Bash(git push --tags *)",
+      "Bash(git push * --tags)",
+      "Bash(git push * --tags *)",
+      "Bash(git push --follow-tags *)",
+      "Bash(git tag *)",
+      "Bash(gh release *)",
+      "Bash(gh issue create *)",
+      "Bash(gh pr create --repo *)",
+      "Bash(gh pr create -R *)",
+      "Bash(gh pr create * --repo *)",
+      "Bash(gh pr create * -R *)",
+      "Bash(hostinger *)",
+      "Bash(npx hostinger *)",
+      "Bash(scp *)",
+      "Bash(sftp *)",
+      "Bash(wrangler deploy *)",
+      "Bash(netlify deploy *)",
+      "Bash(vercel *)",
+      "mcp__hostinger-hosting__execute",
+      "mcp__hostinger-hosting__multi-execute",
+      "mcp__hostinger-agency-hosting__execute",
+      "mcp__hostinger-agency-hosting__multi-execute",
+      "mcp__hostinger-wordpress__execute",
+      "mcp__hostinger-wordpress__multi-execute",
+      "mcp__hostinger-dns__execute",
+      "mcp__hostinger-dns__multi-execute",
+      "mcp__hostinger-domains__execute",
+      "mcp__hostinger-domains__multi-execute"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "*", "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/trace.mjs\"" }] },
+      { "matcher": "*", "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.mjs\"" }] }
+    ]
+  }
+}
