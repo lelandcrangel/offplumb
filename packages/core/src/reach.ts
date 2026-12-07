@@ -1,5 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { extname } from 'node:path';
+import { lstatSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { builtinModules } from 'node:module';
+import { basename, dirname, extname, join, resolve, sep } from 'node:path';
 
 /**
  * Pages the system's tokens can't reach: an email template, written as HTML or with an email library's components, and an HTML page that loads no stylesheet and uses no
@@ -70,6 +71,246 @@ export function unreached(files: Iterable<string>): Map<string, string> {
     }
     const why = outsideReach(file, text);
     if (why) found.set(file, why);
+  }
+  return found;
+}
+
+/**
+ * A Next.js app router's route whose layouts never load the system's stylesheet. A layout wraps only the routes in
+ * its folder, so a route group's layout that loads the system (`app/(admin)/layout.tsx` rendering a shell that
+ * imports Mantine's CSS) leaves the routes beside it without its tokens: publa's public pages, from the sixteenth
+ * unseen round, where readers judged the sizes there false because the frontend has its own theme.
+ *
+ * A file is out of reach only when it can be told: every layout and template from its folder up to `app/`, the file
+ * itself, and every file in `app/` that imports it, have been followed through all they import, and none loads a
+ * stylesheet the config reads or one from the system's package. An import that can't be followed counts as loading it.
+ */
+const ROUTE_WHY = "This is in a Next.js route whose layouts never load the system's stylesheet, so its tokens don't reach it";
+const CODE_FILES = ['.tsx', '.ts', '.jsx', '.js', '.mjs', '.cjs', '.mts', '.cts'];
+const STYLE_FILES = ['.css', '.scss', '.sass', '.less', '.pcss'];
+const WRAPPERS = ['layout', 'template'];
+/** Following more files than this from one place is too much to tell; then it counts as loading the system. */
+const MAX_FOLLOWED = 4000;
+
+interface App {
+  /** The `app` folder. */
+  dir: string;
+  /** The folder of the package it's in, whose node_modules and tsconfig paths resolve its imports. */
+  pkg: string;
+  aliases: { prefix: string; suffix: string; targets: string[] }[];
+}
+
+const isStylesheet = (path: string) => STYLE_FILES.includes(extname(path).toLowerCase());
+const packageName = (specifier: string) => specifier.split('/').slice(0, specifier.startsWith('@') ? 2 : 1).join('/');
+
+function readJson(path: string): Record<string, unknown> | undefined {
+  try {
+    const text = readFileSync(path, 'utf8');
+    // tsconfig allows comments and trailing commas; strings are kept whole, since `"@/*"` has a `/*` in it.
+    const plain = text.replace(/("(?:[^"\\]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (match, string) => string ?? '');
+    return JSON.parse(plain.replace(/,(\s*[}\]])/g, '$1')) as Record<string, unknown>;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The Next.js `app` folder a file is in, if its package depends on `next`. */
+function appOf(file: string, apps: Map<string, App | undefined>): App | undefined {
+  const parts = resolve(file).split(/[/\\]/);
+  for (let index = parts.length - 2; index > 0; index--) {
+    if (parts[index] !== 'app') continue;
+    const dir = parts.slice(0, index + 1).join(sep);
+    if (!apps.has(dir)) apps.set(dir, readApp(dir, parts.slice(0, parts[index - 1] === 'src' ? index - 1 : index).join(sep)));
+    if (apps.get(dir)) return apps.get(dir);
+  }
+  return undefined;
+}
+
+function readApp(dir: string, pkg: string): App | undefined {
+  const manifest = readJson(join(pkg, 'package.json'));
+  if (!manifest) return undefined;
+  const depends = ['dependencies', 'devDependencies'].some((field) => !!(manifest[field] as Record<string, string> | undefined)?.next);
+  if (!depends) return undefined;
+  const aliases: App['aliases'] = [];
+  const config = readJson(join(pkg, 'tsconfig.json')) ?? readJson(join(pkg, 'jsconfig.json'));
+  const options = (config?.compilerOptions ?? {}) as { baseUrl?: string; paths?: Record<string, string[]> };
+  const base = resolve(pkg, options.baseUrl ?? '.');
+  for (const [pattern, targets] of Object.entries(options.paths ?? {})) {
+    const [prefix, suffix = ''] = pattern.split('*');
+    aliases.push({ prefix: prefix!, suffix, targets: targets.map((target) => resolve(base, target)) });
+  }
+  if (options.baseUrl) aliases.push({ prefix: '', suffix: '', targets: [join(base, '*')] });
+  return { dir, pkg, aliases };
+}
+
+/** The file a path names, trying the extensions and index files a bundler would, and Sass's partials. */
+function fileAt(path: string): string | undefined {
+  const name = basename(path);
+  const candidates = [path, ...[...CODE_FILES, ...STYLE_FILES].map((extension) => path + extension), join(dirname(path), `_${name}.scss`), join(dirname(path), `_${name}`)];
+  candidates.push(...[...CODE_FILES, '.scss', '.css'].flatMap((extension) => [join(path, `index${extension}`), join(path, `_index${extension}`)]));
+  return candidates.find((candidate) => {
+    try {
+      return statSync(candidate).isFile();
+    } catch {
+      return false;
+    }
+  });
+}
+
+/** What a file imports: code's `import`, `export … from`, `require()` and `import()`, and a stylesheet's `@import`, `@use` and `@forward`. */
+function importsOf(file: string, text: string): string[] {
+  if (isStylesheet(file)) {
+    return [...text.matchAll(/@(?:import|use|forward)\s+(?:url\(\s*)?['"]([^'"]+)['"]/g)].map((match) => match[1]!);
+  }
+  const plain = text.replace(/\/\*[\s\S]*?\*\/|(^|[^:])\/\/[^\n]*/g, '$1');
+  const found: string[] = [];
+  for (const [, type, specifier] of plain.matchAll(/\b(?:import|export)\s+(type\s+)?(?:[^'"`;]*?\s+from\s+)?['"]([^'"\n]+)['"]/g)) if (!type) found.push(specifier!);
+  for (const [, specifier] of plain.matchAll(/\b(?:require|import)\s*\(\s*['"]([^'"\n]+)['"]\s*\)/g)) found.push(specifier!);
+  return found;
+}
+
+type Target = { file: string } | { package: string } | { unknown: true } | undefined;
+
+/** Where an import leads: a file of the project's, an installed package, or somewhere that can't be told. */
+function follow(specifier: string, from: string, app: App): Target {
+  let spec = specifier.replace(/[?#].*$/, '');
+  if (/^(?:node|sass|data|https?|virtual|bun):/.test(spec) || builtinModules.includes(spec)) return undefined;
+  if (spec.startsWith('.') || spec.startsWith('/')) {
+    const file = fileAt(resolve(dirname(from), spec));
+    return file ? { file } : { unknown: true };
+  }
+  if (spec.startsWith('~')) spec = spec.slice(1);
+  // A stylesheet's `@import 'theme'` is relative first, as Sass and CSS read it.
+  const beside = isStylesheet(from) ? fileAt(resolve(dirname(from), spec)) : undefined;
+  if (beside) return { file: beside };
+  for (const { prefix, suffix, targets } of app.aliases) {
+    if (!spec.startsWith(prefix) || !spec.endsWith(suffix) || (!prefix && !suffix && spec.includes('*'))) continue;
+    const middle = spec.slice(prefix.length, spec.length - suffix.length);
+    for (const target of targets) {
+      const file = fileAt(target.replace('*', middle));
+      if (file) return { file };
+    }
+  }
+  // A package, if it's installed, and not one of the workspace's own, whose code is the project's too.
+  const name = packageName(spec);
+  for (let dir = dirname(from); ; dir = dirname(dir)) {
+    const path = join(dir, 'node_modules', name);
+    try {
+      if (lstatSync(path).isSymbolicLink()) return { unknown: true };
+      return { package: spec };
+    } catch {
+      // Not installed here.
+    }
+    if (dirname(dir) === dir) return { unknown: true };
+  }
+}
+
+/** Whether anything a file loads, followed all the way, is the system's stylesheet, or might be. */
+function loadsSystem(entry: string, app: App, system: { files: Set<string>; packages: Set<string> }, memo: Map<string, boolean>): boolean {
+  if (memo.has(entry)) return memo.get(entry)!;
+  const seen = new Set<string>();
+  const queue = [entry];
+  let loads = false;
+  while (queue.length && !loads) {
+    const file = queue.pop()!;
+    if (seen.has(file)) continue;
+    seen.add(file);
+    if (system.files.has(file) || seen.size > MAX_FOLLOWED) {
+      loads = true;
+      break;
+    }
+    const extension = extname(file).toLowerCase();
+    if (!CODE_FILES.includes(extension) && !isStylesheet(file)) continue;
+    let text: string;
+    try {
+      text = readFileSync(file, 'utf8');
+    } catch {
+      loads = true;
+      break;
+    }
+    for (const specifier of importsOf(file, text)) {
+      const target = follow(specifier, file, app);
+      if (!target) continue;
+      if ('unknown' in target) loads = true;
+      else if ('package' in target) loads ||= system.packages.has(packageName(target.package)) && isStylesheet(target.package);
+      else queue.push(target.file);
+      if (loads) break;
+    }
+  }
+  memo.set(entry, loads);
+  return loads;
+}
+
+/** Every code file in an `app` folder, by what it imports there, the other way around. */
+function importersIn(app: App): Map<string, Set<string>> {
+  const importers = new Map<string, Set<string>>();
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name !== 'node_modules') walk(path);
+        continue;
+      }
+      if (!CODE_FILES.includes(extname(entry.name).toLowerCase())) continue;
+      let text: string;
+      try {
+        text = readFileSync(path, 'utf8');
+      } catch {
+        continue;
+      }
+      for (const specifier of importsOf(path, text)) {
+        const target = follow(specifier, path, app);
+        if (!target || !('file' in target)) continue;
+        if (!importers.has(target.file)) importers.set(target.file, new Set());
+        importers.get(target.file)!.add(path);
+      }
+    }
+  };
+  walk(app.dir);
+  return importers;
+}
+
+/** The layouts and templates that wrap a file's folder, from it up to `app/`. */
+function wrappersOf(file: string, app: App): string[] {
+  const found: string[] = [];
+  for (let dir = dirname(file); ; dir = dirname(dir)) {
+    for (const name of WRAPPERS) {
+      const wrapper = fileAt(join(dir, name));
+      if (wrapper && CODE_FILES.includes(extname(wrapper))) found.push(wrapper);
+    }
+    if (dir === app.dir || dirname(dir) === dir) return found;
+  }
+}
+
+/**
+ * The files among these in a Next.js route whose layouts never load the system's stylesheet, with why. `css` is what
+ * the config reads the system's tokens from: its own files, and the packages under `node_modules` they're in.
+ */
+export function outsideRoutes(files: Iterable<string>, css: Iterable<string>): Map<string, string> {
+  const found = new Map<string, string>();
+  const system = { files: new Set<string>(), packages: new Set<string>() };
+  for (const file of css) {
+    const path = resolve(file);
+    system.files.add(path);
+    const inside = path.split(/[/\\]node_modules[/\\]/)[1];
+    if (inside) system.packages.add(packageName(inside.replaceAll('\\', '/')));
+  }
+  // Without a package to name, only its files say what the system is, and none of those may be imported anywhere.
+  if (system.files.size === 0) return found;
+  const apps = new Map<string, App | undefined>();
+  const importers = new Map<App, Map<string, Set<string>>>();
+  const memo = new Map<string, boolean>();
+  for (const file of new Set([...files].map((one) => resolve(one)))) {
+    const app = appOf(file, apps);
+    if (!app || !fileAt(file)) continue;
+    if (!importers.has(app)) importers.set(app, importersIn(app));
+    const by = importers.get(app)!;
+    // The file, and everything in `app/` that brings it in, with the layouts around each.
+    const users = new Set([file]);
+    for (const user of users) for (const next of by.get(user) ?? []) users.add(next);
+    const entries = new Set([...users].flatMap((user) => [user, ...wrappersOf(user, app)]));
+    if (wrappersOf(file, app).length === 0) continue;
+    if (![...entries].some((entry) => loadsSystem(entry, app, system, memo))) found.set(file, ROUTE_WHY);
   }
   return found;
 }

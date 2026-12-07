@@ -13,7 +13,7 @@ import { readStyles, readStyleText, type StyleDeclaration, type Styles } from '.
 import { loadTokenLayers } from './tokens.js';
 import { setByPackages } from './packages.js';
 import { forgetUsage, unusedKey, unusedStyles, type Unused } from './unused.js';
-import { unreached } from './reach.js';
+import { outsideRoutes, unreached } from './reach.js';
 import { hasLightDark, isDark, pickScheme } from './scheme.js';
 import type { Finding, OffplumbConfig, Report, ThemeConfig } from './types.js';
 
@@ -87,7 +87,8 @@ function runRules(config: OffplumbConfig, layers: ThemeLayers, before?: { view: 
   const findings = [...result.findings, ...more];
   const stats = withMore(result.stats, more);
   setAside(findings, unusedStyles(styles.declarations, config.root ?? process.cwd(), cssOf(config)), stats);
-  setAsideUnreached(findings, unreached(findings.map(({ file }) => file)), stats);
+  const files = findings.map(({ file }) => file);
+  setAsideUnreached(findings, new Map([...outsideRoutes(files, cssOf(config)), ...unreached(files)]), stats);
   return {
     findings: [...themes.findings, ...findings],
     stats: { ...themes.stats, styles: stats },

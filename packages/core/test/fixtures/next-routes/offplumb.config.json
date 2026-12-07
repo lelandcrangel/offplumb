@@ -1,0 +1,5 @@
+{
+  "css": ["src/system/tokens.css"],
+  "themes": [{ "name": "light", "selector": ":root" }],
+  "styles": ["src"]
+}

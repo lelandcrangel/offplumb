@@ -1,0 +1,7 @@
+{
+  // The `@/` alias, as create-next-app writes it.
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "paths": { "@/*": ["./src/*"], },
+  },
+}
