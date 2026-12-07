@@ -311,13 +311,46 @@ function importOf(source: Source, name: string): { source: Source; name: string 
     // `import { x as y }` gives the name `y` here; `export { x as y } from` gives it to whoever imports this file.
     for (const [as, from] of namesIn(named)) if (as === name) exported = from;
     if (!exported || (whole.startsWith('export') && !named)) continue;
-    const base = /^\.{1,2}\//.test(path!) ? resolve(dirname(source.file), path!) : (aliased(source, path!) ?? packageEntry(source, path!));
-    if (!base) continue;
-    for (const ending of ENDINGS) {
-      const file = base + ending;
-      const text = file === base && !/\.[cm]?[jt]sx?$/.test(file) ? undefined : source.read(file);
-      if (text !== undefined && text.length <= MAX_SIZE) return { source: sourceAt(file, text, source), name: exported };
-    }
+    const found = moduleAt(source, path!);
+    if (found) return { source: found, name: exported };
+  }
+  // `export * from './tokens.js'` hands on every name that file exports: MedBrains' design system gets its spacing
+  // this way (accuracy/README.md, unseen14).
+  for (const [, path] of source.text.matchAll(EXPORT_ALL)) {
+    const found = moduleAt(source, path!);
+    if (found && exports(found, name)) return { source: found, name };
+  }
+  return undefined;
+}
+
+/** `export * from 'x'`, which hands on all that `x` exports. */
+const EXPORT_ALL = /\bexport\s*\*\s*from\s*['"]([^'"]+)['"]/g;
+
+/** Whether a module exports a name, itself or by handing on another's. */
+function exports(source: Source, name: string): boolean {
+  const word = name.replace(/\$/g, '\\$');
+  if (new RegExp(`\\bexport\\s+(?:const|let|var|function\\*?|class)\\s+${word}(?![\\w$])`).test(source.text)) return true;
+  for (const list of source.text.matchAll(/\bexport\s*\{([^}]*)\}/g)) if (namesIn(list[1]).has(name)) return true;
+  if (source.depth > 4) return false;
+  for (const [, path] of source.text.matchAll(EXPORT_ALL)) {
+    const found = moduleAt(source, path!);
+    if (found && exports(found, name)) return true;
+  }
+  return false;
+}
+
+/**
+ * The module an import's path leads to. TypeScript lets `./tokens.js` name `./tokens.ts`, so a script's own
+ * extension is tried as the TypeScript one too.
+ */
+function moduleAt(source: Source, path: string): Source | undefined {
+  const base = /^\.{1,2}\//.test(path) ? resolve(dirname(source.file), path) : (aliased(source, path) ?? packageEntry(source, path));
+  if (!base) return undefined;
+  const typed = base.match(/^(.*)\.([cm]?)js(x?)$/);
+  const candidates = [...ENDINGS.map((ending) => base + ending), ...(typed ? [`${typed[1]}.${typed[2]}ts${typed[3]}`] : [])];
+  for (const file of candidates) {
+    const text = file === base && !/\.[cm]?[jt]sx?$/.test(file) ? undefined : source.read(file);
+    if (text !== undefined && text.length <= MAX_SIZE) return sourceAt(file, text, source);
   }
   return undefined;
 }
@@ -910,7 +943,7 @@ const RESOLVER = /\b(?:const|let|var)\s+[\w$]+\s*:\s*CSSVariablesResolver\s*=/g;
 
 /** True for a script that may hand Mantine a theme. */
 export const hasMantineTheme = (text: string) =>
-  /\b(?:createTheme|mergeMantineTheme|mergeThemeOverrides)\s*\(|\bMantineThemeOverride\b|\bCSSVariablesResolver\b|\bcssVariablesResolver\s*=\s*\{|<\w*Provider\b[^>]*\btheme=\{/.test(text);
+  /\b(?:createTheme|mergeMantineTheme|mergeThemeOverrides)\s*(?:\(|as\s+[\w$]+)|\bMantineThemeOverride\b|\bCSSVariablesResolver\b|\bcssVariablesResolver\s*=\s*\{|<\w*Provider\b[^>]*\btheme=\{/.test(text);
 
 /** Every custom property the Mantine themes in a script make Mantine set. */
 export function mantineDeclarations(file: string, text: string, read: Reader): MantineDeclaration[] {
@@ -939,6 +972,12 @@ export function mantineDeclarations(file: string, text: string, read: Reader): M
   for (const match of source.text.matchAll(THEME)) {
     const start = match[0].endsWith('=') ? match.index + match[0].length : match.index;
     addTheme(reading.expression(start).value);
+  }
+  // The same under another name: `import { createTheme as createMantineTheme }`, as itskai.me writes it.
+  for (const [as, name] of mantineNames(source)) {
+    if (as === name || !/^(?:createTheme|mergeMantineTheme|mergeThemeOverrides)$/.test(name)) continue;
+    const call = new RegExp(`(?<![\\w$.])${as.replace(/\$/g, '\\$')}\\s*\\(`, 'g');
+    for (const match of source.text.matchAll(call)) addTheme(reading.expression(match.index).value);
   }
   // What a provider is handed: `<MantineProvider theme={{ … }} cssVariablesResolver={resolver}>`.
   for (const tag of source.text.matchAll(/<(\w*Provider)\b/g)) {

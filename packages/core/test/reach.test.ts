@@ -47,6 +47,20 @@ describe('a page out of the system’s reach', () => {
     expect(outsideReach('/app/plain.html', '<!doctype html><html><body style="color: var(--text)"></body></html>')).toBeUndefined();
   });
 
+  it('is a component built with an email library', () => {
+    // itskai.me's and the Registry's emails, from the fourteenth unseen round.
+    const email = "import { Heading, Link, Text, Hr, Section } from '@react-email/components';\nexport const Details = () => <Text style={{ fontSize: '14px', color: '#78350f' }} />;";
+    expect(outsideReach('/app/emails/_components/ProductDetails.tsx', email)).toMatch(/email/);
+    expect(outsideReach('/app/components/EmailLayout.tsx', 'import {\n  Body,\n  Section,\n} from "@react-email/components";')).toMatch(/email/);
+    expect(outsideReach('/app/mail/Welcome.jsx', "import { Html } from 'jsx-email';")).toMatch(/email/);
+    expect(outsideReach('/app/mail/Welcome.tsx', "import { Mjml, MjmlBody } from '@faire/mjml-react';")).toMatch(/email/);
+  });
+
+  it('isn’t code that only names an email library, or another component', () => {
+    expect(outsideReach('/app/src/Settings.tsx', "// Emails are sent with @react-email/components\nexport const S = () => <div style={{ padding: 16 }} />;")).toBeUndefined();
+    expect(outsideReach('/app/src/Card.tsx', "import { Card } from '@mantine/core';")).toBeUndefined();
+  });
+
   it('isn’t an app’s own code about mail, only a template', () => {
     expect(outsideReach('/app/src/mail/Inbox.tsx', '<div style={{ padding: 16 }} />')).toBeUndefined();
     expect(outsideReach('/app/mailbox/list.html', '<div style="padding: 16px"></div>')).toBeUndefined();

@@ -321,12 +321,13 @@ export function detect(root: string): Found[] {
       const styles = apps.map((app) => (existsSync(join(app, 'src')) ? join(app, 'src') : app));
       const notes: string[] = [];
       // The themes the apps hand Mantine in JavaScript, read for the custom properties Mantine sets from them.
-      // A test's or an example's theme isn't the app's.
+      // A test's, a mock's or an example's theme isn't the app's: UP-admin hands one to its tests in
+      // `__mocks__/MockContexts.tsx`, and OpenTAKServer UI in `test-utils/render.tsx` (accuracy/README.md, unseen14).
       const read = (file: string) => (existsSync(file) && statSync(file).isFile() ? readFileSync(file, 'utf8') : undefined);
       // A Next app keeps its theme in `pages` or `app`, beside its `src`.
       const themed = apps
         .flatMap((dir) => filesWith(dir, hasMantineTheme, apps.filter((other) => other !== dir && other.startsWith(dir + sep))))
-        .filter((file) => !/[\\/](?:examples?|__tests__|tests?|stories)[\\/]|\.(?:test|spec|stories)\.[cm]?[jt]sx?$/.test(file))
+        .filter((file) => !/[\\/](?:examples?|__tests__|__mocks__|__fixtures__|tests?|test-utils|mocks?|fixtures?|stories)[\\/]|\.(?:test|spec|stories|mock)\.[cm]?[jt]sx?$/.test(file))
         .map((file) => ({ file, set: mantineDeclarations(file, readFileSync(file, 'utf8'), read) }))
         .filter(({ set }) => set.length > 0);
       // What a theme sets that can only be worked out as the page runs, like generated colors or a font from next/font.

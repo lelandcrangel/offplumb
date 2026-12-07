@@ -198,6 +198,35 @@ describe("a Mantine theme's", () => {
     expect(found).toContain('1 all --mantine-color-base-1 #1b1b1b');
   });
 
+  it('theme, from createTheme imported under another name and built in a function', () => {
+    // As itskai.me writes it, from the fourteenth unseen round.
+    const found = sets({
+      'src/theme.tsx': [
+        'import {',
+        '  createTheme as createMantineTheme,',
+        '  type MantineThemeOverride,',
+        '} from "@mantine/core";',
+        'const ROSE: MantineColorsTuple = ["#fff1f2", "#ffe4e6", "#fecdd3", "#fda4af", "#fb7185", "#f43f5e", "#e11d48", "#be123c", "#9f1239", "#881337"];',
+        'const createTheme = (rect): MantineThemeOverride => {',
+        '  return createMantineTheme({ colors: { primary: ROSE }, primaryColor: "primary" });',
+        '};',
+      ].join('\n'),
+    });
+    expect(found).toContain('5 all --mantine-color-primary-0 #fff1f2');
+    expect(found.some((line) => line.includes('--mantine-color-primary-filled'))).toBe(true);
+  });
+
+  it('sizes, from a file that hands on another\'s names with export *', () => {
+    // As MedBrains' design system writes them: `export * from "./tokens.js"`, where the file is tokens.ts.
+    const found = sets({
+      'src/theme/tokens.ts': 'export const space = {\n  xs: "10px",\n  xl: "24px",\n};',
+      'src/theme/primitives.ts': 'export * from "./other.js";\nexport * from "./tokens.js";',
+      'src/theme/other.ts': 'export const zIndex = { modal: 200 };',
+      'src/theme.tsx': 'import { space } from "./theme/primitives";\nexport const theme = createTheme({ spacing: { xs: rem(space.xs), xl: rem(space.xl) } });',
+    });
+    expect(found).toContain('2 all --mantine-spacing-xl calc(1.5rem * var(--mantine-scale))');
+  });
+
   it("theme, and nothing else in the file: a component's styles aren't the theme's", () => {
     expect(sets({ 'src/theme.tsx': 'createTheme({ components: { Alert: Alert.extend({ vars: () => ({ root: { "--alert-bg": "red" } }) }) } })' })).toEqual([]);
   });

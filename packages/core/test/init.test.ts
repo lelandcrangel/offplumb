@@ -104,6 +104,9 @@ describe('init', () => {
       'packages/app/package.json': JSON.stringify({ dependencies: { '@mantine/core': '^8.3.0' } }),
       'packages/app/src/main.tsx': 'const theme = createTheme({ fontSizes: { xs: "0.6875rem" }, colors: { brand: generateColors("#fa9549") } });',
       'packages/app/src/main.test.tsx': 'const theme = createTheme({ fontSizes: { xs: "1rem" } });',
+      // A mock's and a test helper's, as UP-admin and OpenTAKServer UI keep them (fourteenth unseen round).
+      'packages/app/__mocks__/MockContexts.tsx': 'const theme = createTheme({ fontSizes: { xs: "1rem" } });',
+      'packages/app/test-utils/render.tsx': 'const theme = createTheme({ fontSizes: { xs: "1rem" } });',
       'packages/app/src/App.module.css': '.a { padding: 16px }',
       'packages/ui/package.json': JSON.stringify({ peerDependencies: { '@mantine/core': '^8.3.0' } }),
       'packages/ui/src/Card.module.css': '.b { color: var(--mantine-color-text) }',
