@@ -2,7 +2,9 @@
 
 Until 1.0, a minor version can add rules, so it can find things the one before didn't.
 
-## Unreleased
+## 0.8.5 (2026-12-07)
+
+Expect fewer errors than 0.8.4 on the same code where a project sizes things by the pixel and never uses a scale's tokens (those are warnings now), and in email templates and pages that load no stylesheet (those are set aside). `init` changed too, but a config it already wrote stays as it is until `offplumb init --force`. To stay put, use `@v0.8.4`.
 
 - **A stylesheet URL ending in `.css` no longer stops the check.** A link written as a template string, `` `https://…/github.min.css` ``, was read as the start of a `` css` `` template, and its parse error stopped the whole check. A template that won't parse as CSS is now left out of a file's tokens instead ([accuracy](accuracy/README.md#what-unseen15-found-fixed)).
 

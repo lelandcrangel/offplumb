@@ -122,7 +122,7 @@ export interface ServerOptions {
 
 /** The server, without a transport. The config is read on each call, so an edit to it counts. */
 export function createServer(options: ServerOptions = {}): McpServer {
-  const server = new McpServer({ name: 'offplumb', version: '0.8.4' }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: 'offplumb', version: '0.8.5' }, { instructions: INSTRUCTIONS });
   const from = options.directory ?? process.cwd();
 
   const load = (): { config: OffplumbConfig; root: string } => {
