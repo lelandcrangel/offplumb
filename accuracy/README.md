@@ -496,6 +496,31 @@ What was wrong:
 
 Data in `offplumb-rounds/unseen14`.
 
+#### What unseen14 found, fixed
+
+Three of those were the check's, and are fixed. A fourth was `init`'s:
+
+- **Emails written in React.** A file that imports an email library's components (`@react-email/components`, JSX Email, MJML's React bindings) is an email template, and its findings are set aside as an HTML email's are.
+- **A theme made with `createTheme` under another name.** itskai.me writes `createTheme as createMantineTheme` and calls it inside a function. A call under the imported name is read now.
+- **Names handed on with `export *`.** MedBrains' theme imports its scales from a file that writes `export * from "./tokens.js"`, where the file is `tokens.ts`. Both are followed now, so its spacing and font sizes are its own and not Mantine's.
+- **A theme handed to tests.** `init` leaves out `__mocks__`, `test-utils`, fixtures and `.mock` files, as it did tests and stories. UP-admin's mock and OpenTAKServer UI's test helper had been read as themes.
+
+Its theme's gray ramp is built by a function that can't be read, so MedBrains still gets Mantine's grays for those names. Forgetting a default wherever a theme's value can't be read was tried, and dropped: on MedBrains it took away two errors judged right, a gray used where a scheme token belongs and a light box that can't be read in dark, to take away one judged false.
+
+This is a re-count on the three rounds still installed, 64 projects, with the build before the change and after it. unseen10, 11 and 12 couldn't be rerun: their packages were removed for space.
+
+| Round | Errors right before | After |
+| --- | --- | --- |
+| unseen9 | 85 of 137 | 85 of 137 |
+| unseen13 | 71 of 105 | 71 of 105 |
+| unseen14 | 45 of 87 | 45 of 78 |
+
+The re-count finds one fewer of unseen14's judged errors than the round did under both builds: a Noeko error has a warning on the same line with the same value, and the join keeps the warning. Three projects changed, and every change was a finding going: itskai.me's nine errors on its `primary` color, and the emails of itskai.me, the Registry and Impactful Events (16 errors and 24 warnings). Nine of those errors had been judged, all wrong. No finding was added.
+
+MedBrains' Mantine apps, checked apart, went from 43 errors to 99, and readers hadn't seen 58 of them, all sizes now equal to a step of its own scale. A reader judged the nine drawn: seven drift, and two taste (a specimen page with a rhythm of its own, and Storybook's frame). The answer key (88% of 41) and the kit (54 of 68) are unchanged.
+
+Data in `offplumb-rounds/fixes15`.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.

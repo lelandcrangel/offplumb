@@ -14,7 +14,7 @@ Until 1.0, a minor version can add rules, so it can find things the one before d
 
 - **A custom property set to itself no longer stops the check.** Tailwind 4's `@theme { --color-text: var(--color-text) }` names a color whose value comes from elsewhere, and the contrast rule followed it into itself until the stack ran out, so the whole check failed with "Maximum call stack size exceeded" ([accuracy](accuracy/README.md#the-fresh-round-for-it-unseen13)). Such a value is one it can't tell now.
 
-- **A Mantine theme made with `createTheme` under another name is read,** as in `import { createTheme as createMantineTheme }`, and so are names a theme imports from a file that hands them on with `export * from './tokens.js'`, where the file is `tokens.ts`. A theme written either way was read by name alone, so its colors were called unknown or its sizes compared with Mantine's defaults ([accuracy](accuracy/README.md#a-fresh-round-for-the-unreleased-fixes-unseen14)).
+- **A Mantine theme made with `createTheme` under another name is read,** as in `import { createTheme as createMantineTheme }`, and so are names a theme imports from a file that hands them on with `export * from './tokens.js'`, where the file is `tokens.ts`. A theme written either way was read by name alone, so its colors were called unknown or its sizes compared with Mantine's defaults ([accuracy](accuracy/README.md#what-unseen14-found-fixed)).
 
 - **`init` leaves out a theme handed to tests,** in `__mocks__`, `test-utils`, fixtures or a `.mock` file, as it already did for tests, examples and stories.
 

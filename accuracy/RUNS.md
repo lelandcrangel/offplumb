@@ -56,6 +56,7 @@ The same judged findings counted again under a change. They say what a change do
 | 2026-12-05 | `pkgtheme` | [74e64a0] a Mantine theme from a package of the project's own | the 40 projects of rounds 13 and 14 | 10 judged findings changed, all judged wrong before |
 | 2026-12-06 | `fixes13` | [8022c68] `as const` tables, `Object.fromEntries` palettes, emails and stand-alone pages set aside | rounds 12 to 15, 81 projects | 85 of 142 → 85 of 137; 57 of 101 → 56 of 89; the rest unchanged; new-only errors 16 of 19 right |
 | 2026-12-06 | `fixes14` | [4750b40] a property set to itself no longer stops the check; pages with only their own variables set aside | rounds 12, 15 and 16, 59 projects | 71 of 107 → 71 of 105 in round 16, the rest unchanged; Excalimate checked, its one error judged false |
+| 2026-12-06 | `fixes15` | [e2eec5b] React emails set aside; `createTheme` under another name and `export *` read; test mocks left out by `init` | rounds 12, 16 and 17, 64 projects | 45 of 87 → 45 of 78 in round 17, the rest unchanged; MedBrains' apps 43 → 99 errors, 7 of 9 judged right |
 
 ## What it misses
 
@@ -72,7 +73,7 @@ Problems a reader found by hand in the source, and how many the rules report. Th
 
 On Linux, Windows and macOS, with the history in [GitHub Actions](https://github.com/lelandcrangel/offplumb/actions):
 
-- **The test suite:** 426 tests in 19 files at [4750b40].
+- **The test suite:** 430 tests in 19 files at [e2eec5b].
 - **The answer key:** 408 labeled findings in `key/`, scored by `score.mjs` against `scores.json`. Errors right went 66% of 61 → 76% of 50 ([7bae4da]) → 90% of 40 ([b15df85]) → 88% of 41 ([abbafdf]), and has held since.
 - **Chrome's facts:** `check-browser.mjs` against `known-differences.json`.
 - **The kit:** 68 listed strays in `examples/kit`. 38 caught at first ([85611dc]), 54 since 0.8.0.
@@ -113,3 +114,4 @@ On Linux, Windows and macOS, with the history in [GitHub Actions](https://github
 [8022c68]: https://github.com/lelandcrangel/offplumb/commit/8022c68
 [13e62ec]: https://github.com/lelandcrangel/offplumb/commit/13e62ec
 [4750b40]: https://github.com/lelandcrangel/offplumb/commit/4750b40
+[e2eec5b]: https://github.com/lelandcrangel/offplumb/commit/e2eec5b
