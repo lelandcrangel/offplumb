@@ -541,7 +541,7 @@ Six of the right errors were bugs: tokens that don't exist (LXCat's `--mantine-f
 
 What was wrong (77):
 
-- **Values that match a token by chance** (25): Shoppy's themes, a Hashnode clone that styles with Tailwind, and Cadara write their own pixels throughout and hardly use Mantine's variables (Shoppy three times, the clone never). The rule that makes a size a warning where a project never uses its scale didn't catch them; why it missed the clone, which uses none, isn't known yet.
+- **Values that match a token by chance** (25): Shoppy's themes, a Hashnode clone that styles with Tailwind, and Cadara write their own pixels throughout and hardly use Mantine's variables (Shoppy three times, the clone never). The rule that makes a size a warning where a project never uses its scale didn't catch them: the clone writes nine font sizes, one short of the ten it asks for, and Shoppy and Cadara use a token once or twice (below).
 - **Parts of the repository that aren't the Mantine app** (21): `init` set Job Hunting's styles to the whole repository, so its browser extension came in: a stylesheet injected into job sites, an admin built on antd, and a Lit component (11). Kakehashi's config takes in its web app, which has its own `--space-*` and radius tokens in `web/tokens.css` and no Mantine variables (7), and its React Native screens, where a CSS variable can't be used at all (3). Two of Kakehashi's right errors were right for the same reason: the fix is `--space-md` from `web/tokens.css`, not the Mantine token the claim names.
 - **A theme package not read** (11): Vue's docs replace VitePress's default theme with `@vue/theme` (`import { VPTheme } from '@vue/theme'`), which declares the `--vt-*` names. `init` read VitePress's default variables instead, so 11 of the 15 unknown-token errors were names that theme declares.
 - **Colors that needn't follow the theme** (6): text on a fixed red card, a pale outline on a nav that's always dark purple, a map popup that's always white, light-only Metabase themes, and a plain blue focus ring.
@@ -552,6 +552,28 @@ What was wrong (77):
 **Paideia stopped the check.** Its `root.tsx` has a stylesheet link written as a template string, `` href={`https://…/github.min.css`} ``. The check finds CSS templates with `` /\bcss`/ ``, and `\b` matches after the dot, so the `` css` `` at the end of the URL was read as the start of a CSS template, and its parse error stopped the whole check. Both builds have it.
 
 Data in `offplumb-rounds/unseen15`.
+
+#### What unseen15 found, fixed
+
+Three of the four were fixed in [18c4f61](https://github.com/lelandcrangel/offplumb/commit/18c4f61):
+
+- **A URL ending in `.css` no longer stops the check.** A `` css` `` straight after a name, a `.` or a `$` isn't the start of a template now, and a template that won't parse as CSS is left out of a file's tokens instead of stopping the check. Paideia now runs: 38 errors and 46 warnings. A reader judged the 10 errors and 9 warnings drawn as before. Seven errors were right: two bugs, an outline in `purple`, which Mantine has no palette for, and five drift, Mantine's light grays written in by hand in an app with a dark theme. One warning was right: a table's total row forced to `gray-0`, which is near-white in dark mode too.
+- **A VitePress theme package is read.** Where a site's theme doesn't extend VitePress's default theme and imports another package's (`import { VPTheme } from '@vue/theme'`), `init` reads that package's stylesheets in place of the default's. Vue's docs went from 70 errors to 3. The 11 unknown-token errors judged false are gone, and the bug, `--c-text`, is still there.
+- **`init` keeps to the code that uses Mantine.** A Mantine app is now a folder whose code imports from `@mantine/` or whose stylesheets use a `--mantine-` variable. In a workspace that keeps every package's dependencies at its root, the config covers the packages that do: Job Hunting's is `apps/server-ui/src`, not the whole repository. Its errors went from 99 to 13 and its warnings from 249 to 40. Eleven judged errors went, all false, and so did one judged warning that was a bug: `--lightgray`, which the browser extension uses and nothing declares. Where nothing uses Mantine, `init` writes no Mantine config and says why. Kakehashi and Drafto have Mantine only because BlockNote's editor brings it. Kakehashi's 522 errors and 7,209 warnings went: 14 judged errors, 2 of them right, both drift where the fix is its own `--space-md`. Drafto's one warning went too; it was judged false. One project from unseen14, Konkrad CMS, is the same case: its 40 warnings went, and none of the four judged was right.
+
+The fourth, values that match a token by chance, is left as it is. The rule that makes such a size a warning asks for ten values written in and no token, and the misses were just past either edge: the Hashnode clone's nine font sizes, Shoppy's radii with two tokens, Cadara's spacing with one. The rounds before this one don't back moving either edge. Errors on a scale with five to nine values written in and no token were right 17 times in 38, near the rest. Errors where a token was used once or twice were right 40 times in 60, so a token or two is a good sign that the scale is taken up. A project with no size token anywhere had only two errors before, both right. Moving an edge would fit this round and no other.
+
+This is a re-count on the rounds still installed, 64 projects, with the build before the change and after it. unseen13 couldn't be rerun: its packages were removed for space.
+
+| Round | Errors right before | After |
+| --- | --- | --- |
+| unseen9 | 85 of 137 | 85 of 137 |
+| unseen14 | 45 of 78 | 45 of 78 |
+| unseen15 | 47 of 124 | 45 of 88 |
+
+No error was added anywhere but Paideia's. A re-count is on findings the changes were made from, so the next fresh round is what says whether they hold.
+
+Data in `offplumb-rounds/fixes16`.
 
 ## What it misses
 

@@ -60,6 +60,7 @@ The same judged findings counted again under a change. They say what a change do
 | 2026-12-06 | `fixes13` | [8022c68] `as const` tables, `Object.fromEntries` palettes, emails and stand-alone pages set aside | rounds 12 to 15, 81 projects | 85 of 142 → 85 of 137; 57 of 101 → 56 of 89; the rest unchanged; new-only errors 16 of 19 right |
 | 2026-12-06 | `fixes14` | [4750b40] a property set to itself no longer stops the check; pages with only their own variables set aside | rounds 12, 15 and 16, 59 projects | 71 of 107 → 71 of 105 in round 16, the rest unchanged; Excalimate checked, its one error judged false |
 | 2026-12-06 | `fixes15` | [e2eec5b] React emails set aside; `createTheme` under another name and `export *` read; test mocks left out by `init` | rounds 12, 16 and 17, 64 projects | 45 of 87 → 45 of 78 in round 17, the rest unchanged; MedBrains' apps 43 → 99 errors, 7 of 9 judged right |
+| 2026-12-07 | `fixes16` | [18c4f61] a URL ending in `.css` no longer stops the check; a VitePress theme package read; `init` keeps to the code that uses Mantine | rounds 12, 17 and 18, 64 projects | 47 of 124 → 45 of 88 in round 18, the rest unchanged; Paideia checked, 7 of 10 judged right |
 
 ## What it misses
 
@@ -120,3 +121,4 @@ On Linux, Windows and macOS, with the history in [GitHub Actions](https://github
 [e2eec5b]: https://github.com/lelandcrangel/offplumb/commit/e2eec5b
 [cde51f0]: https://github.com/lelandcrangel/offplumb/commit/cde51f0
 [34453f1]: https://github.com/lelandcrangel/offplumb/commit/34453f1
+[18c4f61]: https://github.com/lelandcrangel/offplumb/commit/18c4f61
