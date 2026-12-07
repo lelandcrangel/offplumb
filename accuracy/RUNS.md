@@ -28,8 +28,11 @@ Projects no round had seen, with the rules left alone and a reader who couldn't 
 | 16 | 2026-12-06 | `unseen13` | [8022c68] | [13e62ec] | 24, 19 with findings, 1 crashed | 71 of 107 | same findings | 14 of 120 |
 | 17 | 2026-12-06 | `unseen14` | [4750b40] | [13e62ec] | 24, 17 with findings | 46 of 88 | same findings | 7 of 93 |
 | 18 | 2026-12-07 | `unseen15` | [cde51f0] | [34453f1] | 24, 19 with findings, 1 crashed | 47 of 124 | same findings | 8 of 110 |
+| 19 | 2026-12-07 | `unseen16` | 0.8.5 ([95aaad8]) | [040d20e] | 13, 9 with findings | 20 of 33 | same findings | 8 of 54 |
 
 Rounds 1 to 3 were judged in groups of the same cause, and their data from before `offplumb-rounds` existed wasn't all kept.
+
+Round 19 was the first run by the agents in `.claude/agents`: blind `offplumb-reviewer` agents judged it, held by a hook to the sample and the projects' source, and `accuracy/round-score.mjs` scored it. The two builds reported the same findings everywhere.
 
 In round 18 the two builds reported the same findings everywhere: of [e2eec5b]'s fixes only `init` leaving out a test fixture came up, in Cadara, and it changed no finding. The emails picked for it had no findings under either build. Paideia stopped the check under both on a stylesheet URL ending in `.css` written as a template string.
 
@@ -61,6 +64,7 @@ The same judged findings counted again under a change. They say what a change do
 | 2026-12-06 | `fixes14` | [4750b40] a property set to itself no longer stops the check; pages with only their own variables set aside | rounds 12, 15 and 16, 59 projects | 71 of 107 → 71 of 105 in round 16, the rest unchanged; Excalimate checked, its one error judged false |
 | 2026-12-06 | `fixes15` | [e2eec5b] React emails set aside; `createTheme` under another name and `export *` read; test mocks left out by `init` | rounds 12, 16 and 17, 64 projects | 45 of 87 → 45 of 78 in round 17, the rest unchanged; MedBrains' apps 43 → 99 errors, 7 of 9 judged right |
 | 2026-12-07 | `fixes16` | [18c4f61] a URL ending in `.css` no longer stops the check; a VitePress theme package read; `init` keeps to the code that uses Mantine | rounds 12, 17 and 18, 64 projects | 47 of 124 → 45 of 88 in round 18, the rest unchanged; Paideia checked, 7 of 10 judged right |
+| 2026-12-07 | `unseen16/fixer`, `unseen16/recount-lead`, `fixes17` | [6b2871e] a file in a Next.js route whose layouts never load the system is set aside; made by the `offplumb-fixer` agent | round 19, and rounds 12, 17 and 18 (52 projects) | 20 of 33 → 20 of 31 in round 19, one warning judged right lost; the rest unchanged |
 
 ## What it misses
 
@@ -122,3 +126,6 @@ On Linux, Windows and macOS, with the history in [GitHub Actions](https://github
 [cde51f0]: https://github.com/lelandcrangel/offplumb/commit/cde51f0
 [34453f1]: https://github.com/lelandcrangel/offplumb/commit/34453f1
 [18c4f61]: https://github.com/lelandcrangel/offplumb/commit/18c4f61
+[040d20e]: https://github.com/lelandcrangel/offplumb/commit/040d20e
+[95aaad8]: https://github.com/lelandcrangel/offplumb/commit/95aaad8
+[6b2871e]: https://github.com/lelandcrangel/offplumb/commit/6b2871e

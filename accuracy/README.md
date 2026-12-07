@@ -575,6 +575,40 @@ No error was added anywhere but Paideia's. A re-count is on findings the changes
 
 Data in `offplumb-rounds/fixes16`.
 
+#### The first round run by agents: unseen16
+
+Thirteen projects nobody had checked, with the configs `offplumb init` wrote, under 0.8.5's rules (95aaad8) and the build before 0.8.5's fixes (040d20e). Six are Mantine apps: Publa, a TorBox client, SHM's client, JustJot, a Tesla dashcam viewer and the SMX config tool. Two are Docusaurus sites (Nightbot's and Golioth's docs), two Starlight (Enact's docs and ada-url's site) and three VitePress (Vala's, MagicMirror's and LaraDumps' docs). Nine had findings. JustJot, Nightbot, Vala and ada-url had none, and LaraDumps only warnings. 87 findings were drawn as before and judged from the source alone.
+
+This round was the first run by the agents in `.claude/agents`. Picking, installing and running the builds were scripts, as before. Three `offplumb-reviewer` agents judged, each a Claude Code process of its own (`scripts/agent.sh`). A hook let them read only each project's `judge-<project>.json` and source, and write only `judged-<project>.json`. It stopped one from listing the folder of every round. `round-score.mjs` scored the labels. An `offplumb-fixer` agent then fixed one group in a worktree of its own.
+
+| | Right |
+| --- | --- |
+| Errors | 20 of 33 |
+| Sizes | 17 of 24 |
+| Colors | 3 of 9 |
+| Warnings | 8 of 54 |
+
+Errors were right 61% of the time, against 38% in unseen15 and 52% in unseen14. The round is smaller than those, so that comes with a wide margin. The two builds reported the same findings in every project, so 0.8.5's fixes didn't come up either.
+
+All 20 right errors were drift, nearly all Mantine sizes written by hand in apps that use the scale elsewhere: the TorBox client 6 of 8, Publa 5 of 9, the dashcam viewer 5 of 6, SHM's client 4 of 6. Two warnings were bugs, both contrast in Enact's docs: an orange header and yellow-green parameter names, each about 2:1 on the light page.
+
+What was wrong (13):
+
+- **Parts that aren't on the system** (4). Publa loads Mantine's CSS only in its `(admin)` route group, so its public pages never have Mantine's tokens (2, fixed below). Also a hand-made copy of Telegram's login button, and MagicMirror's copy of VitePress's own button defaults.
+- **Colors that needn't follow the theme** (4): Publa's admin, which is only light (2), white text on Enact's footer, which is slate in both themes, and the TorBox client's icon rail, which is always dark.
+- **A token of the same value with another job** (3): two line heights of 1.4 matched to Mantine's `xs`, and a 2px corner on a drawing of a switch.
+- **Never drawn** (2). SHM's `App.css` is the one Vite's template writes, and nothing imports it, but its `#root` rule wasn't set aside. Golioth's root footer color is always replaced by Docusaurus's `.footer` rule.
+
+Data in `offplumb-rounds/unseen16`.
+
+#### What unseen16 found, fixed
+
+The fixer took the clearest group, Publa's public pages. In a Next.js app router, a layout wraps only the routes in its folder. Publa's `app/(admin)/layout.tsx` renders a shell that imports `@mantine/core/styles.css`, so the routes beside `(admin)` get none of Mantine's tokens, and their sizes were errors for not using them. Now a file under a Next.js `app/` folder is set aside, as a page that loads no stylesheet is, if three things load no stylesheet the config reads and none from the system's package: the file itself, every file in `app/` that imports it, and every layout and template from its folder up to `app/`. Each is followed through everything it imports. If an import can't be followed, it counts as loading the system. Files outside `app/` are left alone, since both sides may use them.
+
+In unseen16 only Publa changed: 22 errors and 36 warnings became 16 and 28. Errors right went from 20 of 33 to 20 of 31, and warnings from 8 of 54 to 7 of 52. The warning lost was judged right: a `#888` on the category page, which the reader called drift from the frontend's own `--color-text-secondary`. That frontend is a system of its own that the config doesn't read, so the check can't say so either way. The key (88% of 41) and the kit (54 of 68) didn't move. On the 52 projects still installed from rounds 12, 17 and 18, the build before and after reported the same findings, since none is a Next.js app with a route group like Publa's. Publa was this round's only one, so this is a re-count of the case the change was written for, and only a fresh round with more app-router apps can say whether it holds.
+
+Data in `offplumb-rounds/unseen16` (the fixer's re-count in `fixer/`, the lead's own in `recount-lead/`) and `offplumb-rounds/fixes17`.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.
