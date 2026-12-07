@@ -70,6 +70,24 @@ describe('init', () => {
     ]);
   });
 
+  it("reads the variables of a theme package a VitePress site uses in place of the default theme", () => {
+    const files = {
+      '.vitepress/config.ts': 'export default {}',
+      '.vitepress/theme/index.ts': "import './styles/index.css';\nimport { h } from 'vue';\nimport { VPTheme } from '@vue/theme';\nexport default VPTheme;",
+      '.vitepress/theme/styles/index.css': ':root { --brand-gradient: #42d392 }',
+      'node_modules/@vue/theme/package.json': '{ "name": "@vue/theme", "exports": { ".": "./src/index.ts" } }',
+      'node_modules/@vue/theme/src/index.ts': "export * from './vitepress';",
+      'node_modules/@vue/theme/src/vitepress/index.ts': "import './styles/index.css';\nexport const VPTheme = {};",
+      'node_modules/@vue/theme/src/vitepress/styles/index.css': "@import '../../core/variables.css';",
+      'node_modules/@vue/theme/src/core/variables.css': ':root { --vt-c-bg: #fff } .dark { --vt-c-bg: #1a1a1a }',
+      'node_modules/vitepress/dist/client/theme-default/styles/vars.css': ':root { --vp-c-bg: #fff } .dark { --vp-c-bg: #1b1b1f }',
+    };
+    expect(detect(project(files))[0]!.config!.css).toEqual(['node_modules/@vue/theme/src/vitepress/styles/index.css', '.vitepress/theme/styles/index.css']);
+    // A site that extends the default theme keeps its variables, whatever else it imports.
+    const extending = project({ ...files, '.vitepress/theme/index.ts': "import DefaultTheme from 'vitepress/theme';\nimport { VPTheme } from '@vue/theme';\nexport default DefaultTheme;" });
+    expect(detect(extending)[0]!.config!.css).toEqual(['node_modules/vitepress/dist/client/theme-default/styles/vars.css', '.vitepress/theme/styles/index.css']);
+  });
+
   it("takes a Starlight site's own rules for dark, and one theme where a Docusaurus site turns the switch off", () => {
     const starlight = project({
       'astro.config.mjs': "import starlight from '@astrojs/starlight'; export default { integrations: [starlight({ customCss: ['./src/custom.css'] })] };",
@@ -102,7 +120,7 @@ describe('init', () => {
   it("writes one config for a project's Mantine apps, with the theme it sets in code", () => {
     const root = project({
       'packages/app/package.json': JSON.stringify({ dependencies: { '@mantine/core': '^8.3.0' } }),
-      'packages/app/src/main.tsx': 'const theme = createTheme({ fontSizes: { xs: "0.6875rem" }, colors: { brand: generateColors("#fa9549") } });',
+      'packages/app/src/main.tsx': 'import { createTheme } from "@mantine/core";\nconst theme = createTheme({ fontSizes: { xs: "0.6875rem" }, colors: { brand: generateColors("#fa9549") } });',
       'packages/app/src/main.test.tsx': 'const theme = createTheme({ fontSizes: { xs: "1rem" } });',
       // A mock's and a test helper's, as UP-admin and OpenTAKServer UI keep them (fourteenth unseen round).
       'packages/app/__mocks__/MockContexts.tsx': 'const theme = createTheme({ fontSizes: { xs: "1rem" } });',
@@ -123,10 +141,36 @@ describe('init', () => {
     ]);
   });
 
+  it('checks the workspace package that uses Mantine, not the whole workspace, and none where no code does', () => {
+    const mantine = { 'node_modules/@mantine/core/styles/default-css-variables.css': ':root { --mantine-spacing-md: 16px }' };
+    // Every package's dependencies at the root, as Job Hunting keeps them, with a browser extension built on antd beside the app.
+    const workspace = project({
+      ...mantine,
+      'package.json': JSON.stringify({ dependencies: { '@mantine/core': '^8.3.0', antd: '^5' } }),
+      'pnpm-workspace.yaml': 'packages:\n  - apps/*',
+      'apps/server-ui/package.json': '{}',
+      'apps/server-ui/src/main.tsx': "import { Button } from '@mantine/core';",
+      'apps/extension/package.json': '{}',
+      'apps/extension/src/popup.tsx': "import { Button } from 'antd';",
+      'apps/extension/src/app.css': '.a { padding: 16px }',
+    });
+    expect(detect(workspace)[0]!.config!.styles).toEqual(['apps/server-ui/src']);
+    // A dependency that comes with something else, as Kakehashi's comes with BlockNote's editor.
+    const unused = project({
+      ...mantine,
+      'package.json': JSON.stringify({ dependencies: { '@mantine/core': '^8.3.0', '@blocknote/mantine': '^0.30' } }),
+      'src/editor.tsx': "import { BlockNoteView } from '@blocknote/mantine';",
+    });
+    const [found] = detect(unused);
+    expect(found!.config).toBeUndefined();
+    expect(found!.notes).toEqual(["@mantine/core is a dependency, but no code imports it, so there's no Mantine app to check."]);
+  });
+
   it("reads Mantine 7.1's stylesheet where it was kept then, and says Mantine 5 has none", () => {
     const seven = project({
       'package.json': JSON.stringify({ dependencies: { '@mantine/core': '7.1.0' } }),
       'src/App.module.css': '.a { padding: 16px }',
+      'src/main.tsx': "import '@mantine/core/styles.css';",
       'node_modules/@mantine/core/package.json': JSON.stringify({ version: '7.1.0' }),
       'node_modules/@mantine/core/esm/index.css': ":root { --mantine-spacing-md: 16px } [data-mantine-color-scheme='dark'] { --mantine-color-text: #c9c9c9 }",
     });

@@ -240,6 +240,19 @@ describe('readStyles', () => {
     expect(unreadable[0]!.line).toBe(1);
   });
 
+  it('does not take a URL ending in .css` for a css template', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'offplumb-'));
+    const path = join(directory, 'root.tsx');
+    writeFileSync(path, 'const link = `https://cdn.example/github.min.css`;\nconst a = { b: () => {} };\nconst c = css`.c { color: var(--brand) }`;\n');
+    const { unreadable, declarations } = readStyles([path]);
+    expect(unreadable).toEqual([]);
+    expect(declarations.map((declaration) => declaration.value)).toEqual(['var(--brand)']);
+    // Nor does a stray template stop the tokens of the file being read.
+    writeFileSync(join(directory, 'theme.tsx'), 'const x = css`}`;\nconst t = css`:root { --brand: #123456 }`;\n');
+    const config = configFor('', { css: [join(directory, 'theme.tsx')], styles: [path], themes: [{ name: 'light', selector: ':root' }] });
+    expect(check(config, { strict: true }).findings).toEqual([]);
+  });
+
   it('refuses a path that is not there', () => {
     expect(() => readStyles(['/nope'])).toThrow(/not found/);
   });

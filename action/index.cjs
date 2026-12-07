@@ -7368,7 +7368,7 @@ function closing(text2, open) {
 var withoutComments = (text2) => text2.replace(/(?<=^|\s)\/\*[\s\S]*?\*\//g, blank).replace(/(?<=^|\s)\/\/.*$/gm, blank);
 function cssTemplates(text2) {
   const found = [];
-  for (const match of text2.matchAll(/\bcss`/g)) {
+  for (const match of text2.matchAll(/(?<![\w$.])css`/g)) {
     const start = match.index + match[0].length;
     let css = "";
     let index = start;
@@ -7411,9 +7411,20 @@ function disabledLines(css) {
   });
   return (line) => off.has(line);
 }
+var parses = (css) => {
+  try {
+    postcss_default.parse(css);
+    return true;
+  } catch {
+    return false;
+  }
+};
 function cssIn(file, text2) {
   const extension = (0, import_node_path3.extname)(file);
-  const parts = SCRIPT.has(extension) ? cssTemplates(withoutComments(text2)).map(({ css, offset }) => ({ css, offset })) : [...text2.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((block) => ({
+  const parts = SCRIPT.has(extension) ? (
+    // A template that isn't CSS after all is left out, so it can't stop the file's tokens being read.
+    cssTemplates(withoutComments(text2)).filter(({ css }) => parses(css))
+  ) : [...text2.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((block) => ({
     css: block[1],
     offset: block.index + block[0].indexOf(">") + 1
   }));

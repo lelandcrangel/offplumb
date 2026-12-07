@@ -108,7 +108,8 @@ const withoutComments = (text: string) =>
 /** Each css`…` in a script, with its expressions blanked. */
 function cssTemplates(text: string): { css: string; offset: number }[] {
   const found: { css: string; offset: number }[] = [];
-  for (const match of text.matchAll(/\bcss`/g)) {
+  // Not `foo.css\`` at the end of a URL in a template string, nor a property named css.
+  for (const match of text.matchAll(/(?<![\w$.])css`/g)) {
     const start = match.index + match[0].length;
     let css = '';
     let index = start;
@@ -150,11 +151,21 @@ function disabledLines(css: string): (line: number) => boolean {
   return (line) => off.has(line);
 }
 
+const parses = (css: string) => {
+  try {
+    postcss.parse(css);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 /** All the CSS in a file that isn't a stylesheet, on the lines it's on. */
 export function cssIn(file: string, text: string): string {
   const extension = extname(file);
   const parts = SCRIPT.has(extension)
-    ? cssTemplates(withoutComments(text)).map(({ css, offset }) => ({ css, offset }))
+    ? // A template that isn't CSS after all is left out, so it can't stop the file's tokens being read.
+      cssTemplates(withoutComments(text)).filter(({ css }) => parses(css))
     : [...text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((block) => ({
         css: block[1]!,
         offset: block.index + block[0].indexOf('>') + 1,

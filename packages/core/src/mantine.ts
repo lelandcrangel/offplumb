@@ -388,7 +388,7 @@ function packageEntry(source: Source, path: string): string | undefined {
 }
 
 /** The file an `exports` field gives for a subpath, taking the conditions for code that runs: not `types`. */
-function exportFor(exports: unknown, subpath: string): string | undefined {
+export function exportFor(exports: unknown, subpath: string): string | undefined {
   if (typeof exports === 'string') return subpath === '.' ? exports : undefined;
   if (!exports || typeof exports !== 'object') return undefined;
   const entries = exports as Record<string, unknown>;

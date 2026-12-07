@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'n
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import postcss from 'postcss';
 import { normalize, ROOT } from './css-vars.js';
-import { hasMantineTheme, mantineDeclarations } from './mantine.js';
+import { exportFor, hasMantineTheme, mantineDeclarations } from './mantine.js';
 import type { OffplumbConfig, ThemeConfig } from './types.js';
 
 /** A site or app whose design system Offplumb knows, and the config that checks it. */
@@ -147,6 +147,38 @@ function importedCss(entry: string, seen = new Set<string>()): string[] {
   return found;
 }
 
+/** A test's, a mock's, an example's or a story's file, not the app's. */
+const NOT_THE_APP = /[\\/](?:examples?|__tests__|__mocks__|__fixtures__|tests?|test-utils|mocks?|fixtures?|stories)[\\/]|\.(?:test|spec|stories|mock)\.[cm]?[jt]sx?$/;
+
+const MANTINE_IMPORT = /\bfrom\s*['"`]@mantine\/|\b(?:import|require)\s*\(?\s*['"`]@mantine\//;
+
+/** A folder that holds a workspace of packages. */
+function isWorkspace(dir: string): boolean {
+  if (existsSync(join(dir, 'pnpm-workspace.yaml'))) return true;
+  try {
+    return !!JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).workspaces;
+  } catch {
+    return false;
+  }
+}
+
+/** A VitePress site's theme entry. */
+const vitepressTheme = (dir: string) =>
+  ['ts', 'mts', 'js', 'mjs'].map((ext) => join(dir, `.vitepress/theme/index.${ext}`)).find((file) => existsSync(file));
+
+/** The file a package's `import` of its bare name loads. */
+function packageMain(from: string, name: string): string | undefined {
+  const manifest = installed(from, name, ['package.json']);
+  if (!manifest) return undefined;
+  try {
+    const json = JSON.parse(readFileSync(manifest, 'utf8')) as { exports?: unknown; module?: string; main?: string };
+    const file = resolve(dirname(manifest), exportFor(json.exports, '.') ?? json.module ?? json.main ?? 'index.js');
+    return existsSync(file) ? file : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 interface System {
   name: string;
   /** The file that says a folder is one of these, or a test of the folder. */
@@ -162,6 +194,8 @@ interface System {
   named?(dir: string, marker: string): string[];
   /** The themes a site has, where it can turn some off. */
   themesFor?(marker: string): Theme[];
+  /** The stylesheet of a theme package the site uses in place of the system's own, like the one vuejs.org's docs are built on. */
+  instead?(dir: string): string | undefined;
 }
 
 const DOCUSAURUS_THEMES: Theme[] = [
@@ -197,8 +231,22 @@ const SYSTEMS: System[] = [
     styles: (dir) => [join(dir, '.vitepress')],
     // A later stylesheet wins, so they're listed as the theme imports them: Altair's custom.css comes after its vars.css.
     named: (dir) => {
-      const entry = ['ts', 'mts', 'js', 'mjs'].map((ext) => join(dir, `.vitepress/theme/index.${ext}`)).find((file) => existsSync(file));
+      const entry = vitepressTheme(dir);
       return entry ? importedCss(entry) : [];
+    },
+    // A theme that doesn't extend the default one brings its own variables: `import { VPTheme } from '@vue/theme'`.
+    instead: (dir) => {
+      const entry = vitepressTheme(dir);
+      if (!entry) return undefined;
+      const text = readFileSync(entry, 'utf8');
+      if (/['"`]vitepress\/theme(?:-without-fonts)?['"`]/.test(text)) return undefined;
+      for (const [, name] of text.matchAll(/^\s*import\b[^'"`;]*?\bfrom\s*['"`]((?:@[\w.-]+\/)?[\w.-]+)['"`]/gm)) {
+        if (name === 'vue' || name === 'vitepress') continue;
+        const main = packageMain(dir, name!);
+        const css = main ? importedCss(main) : [];
+        if (css.length > 0) return css[0];
+      }
+      return undefined;
     },
   },
   {
@@ -270,6 +318,7 @@ export function detect(root: string): Found[] {
       taken.add(dir);
       const [name, files] = system.package;
       const tokens =
+        system.instead?.(dir) ??
         installed(dir, name, files) ??
         (system.through &&
           (installedThrough(dir, system.through, name, files) ?? installedThrough(dir, system.through.slice(1), name, files)));
@@ -318,7 +367,25 @@ export function detect(root: string): Found[] {
     } else if (!tokens) {
       found.push({ system: 'Mantine', dir: root, notes: ["@mantine/core isn't installed, so its tokens can't be read. Install the project's packages and run this again."] });
     } else {
-      const styles = apps.map((app) => (existsSync(join(app, 'src')) ? join(app, 'src') : app));
+      const styles = apps.flatMap((app) => {
+        const nested = apps.filter((other) => other !== app && other.startsWith(app + sep));
+        // Code that imports Mantine, or a stylesheet that uses its variables.
+        const using = [
+          ...filesWith(app, (text) => MANTINE_IMPORT.test(text), nested),
+          ...cssUnder(app).filter((file) => !nested.some((dir) => file.startsWith(dir + sep)) && readFileSync(file, 'utf8').includes('var(--mantine-')),
+        ].filter((file) => !NOT_THE_APP.test(file));
+        // A workspace that keeps every package's dependencies at its root has its Mantine app in one of
+        // them: Job Hunting's is apps/server-ui, beside a browser extension built on antd (accuracy/README.md, unseen15).
+        const packages = isWorkspace(app) ? dirs.filter((dir) => dir.startsWith(app + sep) && existsSync(join(dir, 'package.json'))) : [];
+        const parts = packages.filter((dir) => using.some((file) => file.startsWith(dir + sep)));
+        if (using.some((file) => !packages.some((dir) => file.startsWith(dir + sep)))) parts.unshift(app);
+        return parts.filter((dir) => !parts.some((other) => other !== dir && dir.startsWith(other + sep))).map((dir) => (existsSync(join(dir, 'src')) ? join(dir, 'src') : dir));
+      });
+      if (styles.length === 0) {
+        // It's in the dependencies for something else, like Kakehashi's, which comes with BlockNote's editor.
+        found.push({ system: 'Mantine', dir: root, notes: ["@mantine/core is a dependency, but no code imports it, so there's no Mantine app to check."] });
+        return found.map(({ styles: _, ...site }) => site);
+      }
       const notes: string[] = [];
       // The themes the apps hand Mantine in JavaScript, read for the custom properties Mantine sets from them.
       // A test's, a mock's or an example's theme isn't the app's: UP-admin hands one to its tests in
@@ -327,7 +394,7 @@ export function detect(root: string): Found[] {
       // A Next app keeps its theme in `pages` or `app`, beside its `src`.
       const themed = apps
         .flatMap((dir) => filesWith(dir, hasMantineTheme, apps.filter((other) => other !== dir && other.startsWith(dir + sep))))
-        .filter((file) => !/[\\/](?:examples?|__tests__|__mocks__|__fixtures__|tests?|test-utils|mocks?|fixtures?|stories)[\\/]|\.(?:test|spec|stories|mock)\.[cm]?[jt]sx?$/.test(file))
+        .filter((file) => !NOT_THE_APP.test(file))
         .map((file) => ({ file, set: mantineDeclarations(file, readFileSync(file, 'utf8'), read) }))
         .filter(({ set }) => set.length > 0);
       // What a theme sets that can only be worked out as the page runs, like generated colors or a font from next/font.
