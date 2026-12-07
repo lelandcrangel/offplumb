@@ -1,6 +1,8 @@
 // Appends every tool call to accuracy/trace.log: time, agent, tool, target. It is written by the harness,
 // not by the agents, so it's a record of what they did rather than their own account of it.
-// It never blocks anything. accuracy/trace.log is gitignored.
+// It never blocks anything. accuracy/trace.log is gitignored, and the guard keeps everyone's tools off it.
+// An agent run from scripts/agent.sh in a clone of its own gets OFFPLUMB_TRACE, the repository's log, so there is one
+// trace for every agent; a process can't change the environment its hooks run in.
 import { appendFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -17,5 +19,5 @@ const target =
 const agent = input.agent_type ?? (input.agent_id ? `agent ${input.agent_id}` : 'main');
 const line = [new Date().toISOString(), agent, (input.session_id ?? '').slice(0, 8), tool, String(target).replace(/\s+/g, ' ').slice(0, 300)].join('\t');
 try {
-  appendFileSync(join(process.env.CLAUDE_PROJECT_DIR ?? process.cwd(), 'accuracy', 'trace.log'), `${line}\n`);
+  appendFileSync(process.env.OFFPLUMB_TRACE || join(process.env.CLAUDE_PROJECT_DIR ?? process.cwd(), 'accuracy', 'trace.log'), `${line}\n`);
 } catch {}

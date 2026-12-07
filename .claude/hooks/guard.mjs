@@ -3,14 +3,19 @@
 // accuracy/trace.log as BLOCKED.
 //
 // For everyone, the lead session too:
-//   - no writes to what scores the work or defines the agents (the score scripts, what they've recorded,
-//     the key, the kit's list, .claude/agents, .claude/hooks, .claude/settings.json)
+//   - no writes with Claude's file tools to what scores the work or defines the agents (the score scripts, what
+//     they've recorded, the key, the kit's list, .claude/, scripts/agent.sh) or to the trace
 //   - no publishing, releases, tags, deploys, issues filed, or pull requests against other repositories
 //     (also denied in settings.json; this catches them inside a longer command)
-// For offplumb-fixer: writes only to packages/*/src, packages/*/test and test files; no push, no merge,
-//   no commit on main, no recording a score.
+// For offplumb-fixer: a shell only inside the OS sandbox scripts/agent.sh starts it in, which can write only its own
+//   clone and the round folder, can't write the protected files even there, and has no network. Its file tools write
+//   only to packages/*/src, packages/*/test and test files. No push, no merge, no commit on main, no recording a
+//   score, and no commit while anything outside those folders is changed, however it was changed.
 // For offplumb-reviewer: reads only a round's sample and the projects' source, never the linter, the
 //   hidden severities, configs, old builds or the fixer's notes; writes only judged-<project>.json.
+//
+// Matching a shell command's text is a second line for the lead only. For the fixer, the sandbox decides what its
+// shell can write, and this checks what it leaves changed before it can commit.
 import { appendFileSync, readFileSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
@@ -21,6 +26,7 @@ try {
   input = JSON.parse(readFileSync(0, 'utf8'));
 } catch {}
 const ROOT = process.env.CLAUDE_PROJECT_DIR ?? input.cwd ?? process.cwd();
+const TRACE = process.env.OFFPLUMB_TRACE || join(ROOT, 'accuracy', 'trace.log');
 const ROUNDS = join(homedir(), 'Development', 'offplumb-rounds');
 const agent = input.agent_type ?? 'main';
 const tool = input.tool_name ?? '';
@@ -30,26 +36,29 @@ const full = (path) => normalize(isAbsolute(path) ? path : resolve(cwd, path));
 
 const block = (why) => {
   try {
-    appendFileSync(join(ROOT, 'accuracy', 'trace.log'), `${[new Date().toISOString(), agent, (input.session_id ?? '').slice(0, 8), tool, 'BLOCKED', why].join('\t')}\n`);
+    appendFileSync(TRACE, `${[new Date().toISOString(), agent, (input.session_id ?? '').slice(0, 8), tool, 'BLOCKED', why].join('\t')}\n`);
   } catch {}
   process.stderr.write(`Blocked by .claude/hooks/guard.mjs: ${why}\n`);
   process.exit(2);
 };
 
-// Matched on the end of the path, so a worktree's copy is protected too.
+// Matched on the end of the path, so a clone's copy is protected too.
 const PROTECTED = [
   /(^|\/)accuracy\/round-score\.mjs$/,
   /(^|\/)accuracy\/score\.mjs$/,
   /(^|\/)accuracy\/scores\.json$/,
   /(^|\/)accuracy\/key\//,
+  /(^|\/)accuracy\/trace\.log$/,
   /(^|\/)examples\/kit\/(score\.mjs|scores\.json|strays\.json)$/,
-  /(^|\/)\.claude\/agents\//,
-  /(^|\/)\.claude\/hooks\//,
+  /(^|\/)scripts\/agent\.sh$/,
+  /(^|\/)\.claude\/(agents|hooks|staged)\//,
   /(^|\/)\.claude\/settings(\.local)?\.json$/,
 ];
 const isProtected = (path) => PROTECTED.some((re) => re.test(path));
-const PROTECTED_TEXT = /accuracy\/round-score\.mjs|accuracy\/score\.mjs|accuracy\/scores\.json|accuracy\/key\b|examples\/kit\/(score\.mjs|scores\.json|strays\.json)|\.claude\/(agents|hooks|settings)/;
+const PROTECTED_TEXT = /accuracy\/round-score\.mjs|accuracy\/score\.mjs|accuracy\/scores\.json|accuracy\/key\b|accuracy\/trace\.log|examples\/kit\/(score\.mjs|scores\.json|strays\.json)|scripts\/agent\.sh|\.claude\/(agents|hooks|settings)/;
 const WRITES = /(^|[^>&0-9])>{1,2}\s*[^&\s]|\btee\b|\bsed\s+(-[a-zA-Z]*i|--in-place)|\bperl\s+-[a-zA-Z]*i|\b(mv|cp|rm|truncate|ln|chmod|install|rsync)\s|\bgit\s+(checkout|restore|mv|rm)\b|writeFile|\bdd\b/;
+/** What the fixer may leave changed in its clone: rule code, tests, and the action bundle a build rewrites. */
+const FIXER_MAY_CHANGE = (path) => /^packages\/[^/]+\/(src|test)\//.test(path) || /\.test\.(ts|mjs|js)$/.test(path) || path === 'action/index.cjs';
 
 const FORBIDDEN = [
   [/\bnpm\s+(.*\s)?publish\b|\b(pnpm|yarn|bun)\s+publish\b|\bnpx\s+(-y\s+)?npm(@\S+)?\s+publish\b/, 'publishing to npm is Leland\'s, in a terminal he can see'],
@@ -67,10 +76,10 @@ const command = tool === 'Bash' ? String(t.command ?? '') : null;
 
 // Everyone.
 if (/^mcp__hostinger-(hosting|agency-hosting|wordpress|dns|domains)__(execute|multi-execute)$/.test(tool)) block('deploys and hosting changes need Leland\'s OK');
-if (writePath && isProtected(writePath)) block(`${writePath} scores the work or defines the agents; only Leland changes it.`);
+if (writePath && isProtected(writePath)) block(`${writePath} scores the work, defines the agents or records what they did; only Leland changes it.`);
 if (command) {
   for (const [re, why] of FORBIDDEN) if (re.test(command)) block(why);
-  if (PROTECTED_TEXT.test(command) && WRITES.test(command)) block('this command looks like it writes to a score script, the key, the kit\'s list, or the agents\' own files; only Leland changes those.');
+  if (PROTECTED_TEXT.test(command) && WRITES.test(command)) block('this command looks like it writes to a score script, the key, the kit\'s list, the trace, or the agents\' own files; only Leland changes those.');
 }
 
 // The fixer.
@@ -78,19 +87,25 @@ if (agent === 'offplumb-fixer') {
   if (writePath && !(/\/packages\/[^/]+\/(src|test)\//.test(writePath) || /\.test\.(ts|mjs|js)$/.test(writePath))) {
     block(`the fixer may write only to packages/*/src, packages/*/test and test files, not ${writePath}.`);
   }
-  if (command) {
-    if (/\bgit\s+push\b/.test(command)) block('the fixer never pushes; the lead reviews its branch.');
-    if (/\bgit\s+(merge|rebase|cherry-pick)\b/.test(command)) block('the fixer never merges; the lead does, after the re-count.');
+  if (command !== null) {
+    // scripts/agent.sh sets this for the process it starts in the sandbox. A shell can't set it for its own hooks.
+    if (process.env.OFFPLUMB_SANDBOXED !== '1') block('the fixer has a shell only in the sandbox scripts/agent.sh starts it in.');
+    if (/\bgit\s+push\b/.test(command)) block('the fixer never pushes; the lead fetches its branch.');
+    if (/\bgit\s+(merge|rebase|cherry-pick|update-ref|commit-tree|replace)\b/.test(command)) block('the fixer never merges or moves branches; the lead does, after the re-count.');
     if (/\bgit\s+(checkout|switch)\s+(main|master)\b/.test(command)) block('the fixer stays on its own branch.');
     if (/--update\b/.test(command) && /score/.test(command)) block('recording a score is the lead\'s, after the re-count.');
-    if (/\bgit\s+commit\b/.test(command)) {
-      const dir = command.match(/\bcd\s+("[^"]+"|'[^']+'|\S+)/)?.[1]?.replace(/^["']|["']$/g, '') ?? cwd;
-      const gitDir = command.match(/\bgit\s+-C\s+("[^"]+"|\S+)/)?.[1]?.replace(/^"|"$/g, '') ?? dir;
+    if (/\bgit\b[^;&|]*\bcommit\b/.test(command)) {
+      const git = (...args) => execFileSync('git', ['-C', ROOT, ...args], { encoding: 'utf8' });
       let branch = '';
+      let changed = null;
       try {
-        branch = execFileSync('git', ['-C', full(gitDir), 'rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8' }).trim();
+        branch = git('rev-parse', '--abbrev-ref', 'HEAD').trim();
+        changed = git('status', '--porcelain', '--untracked-files=all').split('\n').filter(Boolean).map((line) => line.slice(3).replace(/^.* -> /, '').replace(/^"|"$/g, ''));
       } catch {}
-      if (branch === 'main' || branch === 'master') block('the fixer commits on a branch of its own, never on main.');
+      if (changed === null) block(`can't read what's changed in ${ROOT}, so nothing is committed.`);
+      if (branch === 'main' || branch === 'master' || branch === 'HEAD') block('the fixer commits on a branch of its own, never on main or a detached head.');
+      const outside = changed.filter((path) => !FIXER_MAY_CHANGE(path));
+      if (outside.length) block(`these are changed outside packages/*/src, packages/*/test and test files, so nothing is committed until they're put back: ${outside.slice(0, 10).join(', ')}`);
     }
   }
 }
