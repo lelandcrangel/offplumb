@@ -25,8 +25,11 @@ Projects no round had seen, with the rules left alone and a reader who couldn't 
 | 13 | 2026-12-04 | `unseen10` | [f1b4515] | [0f8dff5] | 24, 18 with findings | 52 of 92 | same errors | 20 of 116 |
 | 14 | 2026-12-05 | `unseen11` | [596e3cb] | 0.8.4 | 24, 16 with findings | 45 of 73 | 45 of 75 | 14 of 100 |
 | 15 | 2026-12-05 | `unseen12` | [74e64a0] | [c69dd59] | 24, 22 with findings | 57 of 101 | 57 of 101 | 19 of 128 |
+| 16 | 2026-12-06 | `unseen13` | [8022c68] | [13e62ec] | 24, 19 with findings, 1 crashed | 71 of 107 | same findings | 14 of 120 |
 
 Rounds 1 to 3 were judged in groups of the same cause, and their data from before `offplumb-rounds` existed wasn't all kept.
+
+In round 16 the two builds reported the same findings in every project: none of [8022c68]'s fixes came up. Excalimate stopped the check under both with a stack overflow in the contrast rule.
 
 In round 15 the build before had 50 more warnings, all names a package sets as the page runs. One reader judged 15 of them, and all 15 were false.
 
@@ -104,3 +107,4 @@ On Linux, Windows and macOS, with the history in [GitHub Actions](https://github
 [4e14f61]: https://github.com/lelandcrangel/offplumb/commit/4e14f61
 [85611dc]: https://github.com/lelandcrangel/offplumb/commit/85611dc
 [8022c68]: https://github.com/lelandcrangel/offplumb/commit/8022c68
+[13e62ec]: https://github.com/lelandcrangel/offplumb/commit/13e62ec

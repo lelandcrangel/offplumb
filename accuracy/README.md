@@ -412,6 +412,38 @@ With its theme read, TapCanvas has 2,120 errors where it had 992: hand-written s
 
 Still not handled: TapCanvas gives its theme only to `MantineThemeProvider`, which writes no CSS variables, so on the page Mantine's tokens keep their defaults; the check reads the theme as what the project means. And Web Monetization's docs components load a different system from the one its config reads. A fresh round is next. Data in `offplumb-rounds/fixes13`.
 
+#### The fresh round for it: unseen13
+
+Twenty-four projects nobody had checked, with the configs `offplumb init` wrote. Nineteen are Mantine apps: StoryGen Atelier, Veritas Kanban, Calagopus, Meilisearch UI, PostyBirb, Surmai, OMSHub, Werkyn, Info Pride, FitGirl Repacks Manager, Progeny, Broken Link Website, Excalimate, Planit, Ottabase, IceSlab, Google's Stax, Cyrene Agent and Noise Canvas. Six of them send mail. Two are Docusaurus sites (PlayCanvas's developer site, NeXT's docs), two Starlight (GPT Wordbook, Catppuccin's theme) and one VitePress (Lumen). Nineteen had findings: four had none, and Excalimate stopped the check (below). Seven readers judged 227 drawn as before, from the source alone.
+
+| | Right |
+| --- | --- |
+| Errors | 71 of 107 |
+| Sizes | 47 of 78 |
+| Unknown tokens | 10 of 11 |
+| Colors | 14 of 18 |
+| Warnings | 14 of 120 |
+
+Errors were right 66% of the time, against 56% in unseen12, 62% in unseen11 and 57% in unseen10.
+
+None of the change came up. The two builds reported the same findings in every project. Four themes have a table marked `as const`, but each ends in a semicolon, which was already read. No theme builds a palette with `Object.fromEntries`. Every app that sends mail builds it in its backend (Rust, Go, TypeScript) or in scaffolding scripts, outside the folders checked. So the round says how the rules do on code they hadn't seen, and nothing about the fixes, which still need a round where they come up.
+
+Ten of the right errors were bugs, all tokens that don't exist, so the line does nothing. Cyrene writes `--rb-text` and `--rb-border` where its tokens are `--rb-text-body` and `--rb-border-default`, which leaves a modal's `font` shorthand invalid. OMSHub writes `navyBlue` where its theme registers `navy`. PlayCanvas's tables use four Infima names that Infima doesn't have, so their borders and zebra stripes never show.
+
+What was wrong:
+
+- **Values that match a token by chance** (15): 2px corners on swatches, highlights and bars equal to `radius-xs`, line heights of 1.25, 1.5 and 1.6 equal to a step meant for another text size, and paddings inside parts built to fixed sizes.
+- **Files where Mantine isn't the system** (12): Ottabase's pages are styled with its own brand engine on shadcn and mount Mantine on one demo route. Werkyn is a Tailwind app that has Mantine only through its BlockNote editor. StoryGen's hand-written glass skin and Stax's modals write pixels throughout. Progeny keeps a 4px grid of its own beside Mantine's.
+- **A color in the theme's own definitions** (4): Cyrene's and IceSlab's palettes written as hex where they're defined, and a paint-chip frame in Info Pride.
+- **A stand-alone page with variables of its own** (2): FitGirl's Electron splash, `public/loading.html`, loads no stylesheet but declares and uses its own `--bg` and `--primary`. The reach check takes any `var(--` as the system reaching the page, so it wasn't set aside.
+- **Icon glyphs sized as text** (2), and a misspelled token in a line nothing reads (1).
+
+**A crash.** Excalimate stopped the check under both builds with "Maximum call stack size exceeded". In the contrast rule, a component's own custom properties that refer to each other in a loop are followed without end: the depth limit marks the value unknown but doesn't stop the recursion. Its findings aren't in the round.
+
+One reader labeled four of IceSlab's colors drift where the hex is a color of the project's own palette but the suggested Mantine variable has a different job. They count as right here, as the code does stray, but the suggestion was wrong.
+
+Data in `offplumb-rounds/unseen13`.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.
