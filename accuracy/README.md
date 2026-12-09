@@ -647,6 +647,27 @@ What was wrong (44):
 
 So the fixes this round was for hardly came up: one finding, judged taste, in a project with a route group, and none from `declare module`. OwlRecruit is the only project with one, and none of its findings are in a stylesheet at all: they're in its components' inline styles. What came up most is what came up in unseen15: a value that equals a token in a project that keeps its own scale. Data in `offplumb-rounds/unseen17`. The 0.8.5-only finding and its label are in `old-only-hidden.json` and `old-only-judged.json` there, outside the score.
 
+#### Fixing what unseen17 found
+
+Three fixes, one for each cause unseen17 found that the rules could tell apart.
+
+- **Next.js's global error page.** `app/global-error.tsx` replaces the root layout, so the route check no longer looks for layouts above it: it's set aside unless it loads the system's stylesheet itself.
+- **Apps that are only light.** `init` now looks for anything that turns a Mantine app dark: a `defaultColorScheme` or `forceColorScheme` other than `light`, `useMantineColorScheme`, a color scheme manager, or a stylesheet that styles the dark scheme. Where there's none, the config has the light theme alone. Of the 84 Mantine projects still installed from five rounds, 11 got one theme; a search of each for a dark scheme found none that Mantine would show.
+- **Values that match a token by chance.** This one was measured before it was written. Every judged size error the build still called an error, 292 across rounds 12 and 17 to 20, was tagged with what its file and project do: how many of the scale's tokens they read, how many of their sizes no token has, whether the file reads any of the system's tokens, whether it gives a component a step (`p="md"`). No single count split right from wrong well. A project's token count lost about as many right errors as wrong ones, and a file's own scale (the rule since 0.8.4) already took most of what it could. What separated them best: a file that reads none of the system's tokens, gives no component a step, and writes at least one size no token has. Size errors in such files were right 15 times in 48, against 150 in 244 for the rest. Those are warnings now, with a note saying why.
+
+Counted again on the same judged findings ([RUNS.md](RUNS.md#re-counts)), the three fixes took 32 errors away and 6 of them were right, all six from the chance-match rule:
+
+| | Errors removed | Of them right |
+| --- | --- | --- |
+| Chance matches | 22 | 6 |
+| `global-error.tsx` | 2 | 0 |
+| Light only | 8 | 0 |
+| All | 32 | 6 |
+
+Errors went from 232 right of 414 (56%) to 226 of 382 (59%). The light-only fix also took away three warnings judged drift, primitive grays a single theme can't get wrong. The key stays at 88% of 41 and the kit at 54 of 68.
+
+Two things limit what this says. It's a re-count on the findings the rule was drawn from, so it isn't evidence until a fresh round agrees. And it misses the chance matches unseen17 had most of: CLI Manager's and Ganymede's stylesheets each read a Mantine token or two, so the new rule leaves them errors. In unseen17 itself it took two errors, both right. Data in `offplumb-rounds/habits` (the measurement) and `offplumb-rounds/fixes19` (the re-count).
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.
