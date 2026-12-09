@@ -29,6 +29,7 @@ Projects no round had seen, with the rules left alone and a reader who couldn't 
 | 17 | 2026-12-06 | `unseen14` | [4750b40] | [13e62ec] | 24, 17 with findings | 46 of 88 | same findings | 7 of 93 |
 | 18 | 2026-12-07 | `unseen15` | [cde51f0] | [34453f1] | 24, 19 with findings, 1 crashed | 47 of 124 | same findings | 8 of 110 |
 | 19 | 2026-12-07 | `unseen16` | 0.8.5 ([95aaad8]) | [040d20e] | 13, 9 with findings | 20 of 33 | same findings | 8 of 54 |
+| 20 | 2026-12-09 | `unseen17` | [eb0f22e] | 0.8.5 ([b4c45e1]) | 24, 23 with findings | 38 of 82 | 38 of 83 | 12 of 130 |
 
 Rounds 1 to 3 were judged in groups of the same cause, and their data from before `offplumb-rounds` existed wasn't all kept.
 
@@ -131,3 +132,5 @@ On Linux, Windows and macOS, with the history in [GitHub Actions](https://github
 [95aaad8]: https://github.com/lelandcrangel/offplumb/commit/95aaad8
 [6b2871e]: https://github.com/lelandcrangel/offplumb/commit/6b2871e
 [6991d5b]: https://github.com/lelandcrangel/offplumb/commit/6991d5b
+[eb0f22e]: https://github.com/lelandcrangel/offplumb/commit/eb0f22e
+[b4c45e1]: https://github.com/lelandcrangel/offplumb/commit/b4c45e1

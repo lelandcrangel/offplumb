@@ -619,6 +619,34 @@ Of the 56 projects still installed from rounds 12, 17 and 18, the 44 that `init`
 
 Data in `offplumb-rounds/unseen16` (`fix18/`, and `fix18-before/` with the build before) and `offplumb-rounds/fixes18` (each round's `-old` and `-new` folders, for `--recount`).
 
+#### A fresh round for the route and `declare module` fixes: unseen17
+
+Twenty-four projects nobody had checked, with the configs `offplumb init` wrote, under the current rules (eb0f22e, with both fixes) and 0.8.5's (b4c45e1). Twenty are Mantine apps, picked for the fixes. Twelve are Next.js app-router apps: Ganymede's frontend, Prometheus's docs site, the ESPHome editor, splt, Metaplex's Core UI, Relatle, SafeInsights' management app, OwlRecruit, BuildTheEarth's web apps, and three with route groups like Publa's (a residency portal, Algobet and Candid English). Eight are Vite apps: CLI Manager, CC Mate, Webhook Tester, TyX, EditSVGCode, CodeBloom, Truthy and LinkQ. Two are Docusaurus sites (DevDojo and lailai0916's blog) and two VitePress (a CMS's docs and Linho's notes). Twenty-three had findings; the CMS docs had none. Ten installed only by hand: four keep their app in a folder of its own, and pnpm 11 and Yarn 4 needed older or different flags.
+
+The two builds reported the same findings everywhere but Candid English, where the route fix set aside one error: an 18px font size on a landing page in a `(landing)` group whose layout loads Tailwind and not Mantine. Judged blind beside the rest, it was taste, "outside the system". The `declare module` fix changed nothing. Algobet's route groups each load Mantine's stylesheet in their own layout, so nothing there is outside it.
+
+Four readers judged 212 drawn findings from the source alone, as before. The agents in `.claude/agents` couldn't run as processes of their own this time, since the only Claude Code here with `--agent` is the desktop app's, which waits for a sign-in when started headless. So the readers were subagents of the lead session, each given `offplumb-reviewer.md` and told which files they could open. The hook that holds the reviewer to that didn't apply to them. One had no search tools and judged two "declared nowhere" claims from reading. The lead checked both against the installed packages, and both labels held.
+
+| | Right |
+| --- | --- |
+| Errors | 38 of 82 |
+| Sizes | 30 of 65 |
+| Colors | 5 of 13 |
+| Unknown tokens | 3 of 4 |
+| Warnings | 12 of 130 |
+
+Errors were right 46% of the time, against 61% in the smaller unseen16 and 38% in unseen15. Under 0.8.5 it would have been 38 of 83. Five were bugs: two misspelled tokens in BuildTheEarth (`--mantine-color-gray-200`, a shade Mantine doesn't have, and `var(-root-header-height)` with one dash), VitePress's `--vp-c-text` in Linho's notes, which doesn't exist, a hover in CodeBloom's forced dark scheme at about 2.4:1, and a link color in Prometheus's docs that a double inversion leaves dark on the dark page. The rest right were drift, nearly all Mantine sizes written by hand in apps that use the scale everywhere else: CodeBloom 8 of 11, OwlRecruit 5 of 12, Algobet 4 of 4, Prometheus 4 of 4.
+
+What was wrong (44):
+
+- **Values that match a token by chance** (27). Hand-written sizes in stylesheets that keep their own scale, where Mantine's token only shares the value: CLI Manager 12 of 14, all in plain CSS with its own line heights and spacing; Ganymede 7 of 8, a chat and a queue each with a pixel scale of their own; EditSVGCode and TyX. The unused-scale rule didn't take them, since each project uses a token or two somewhere. This was unseen15's biggest group too.
+- **A size for another job** (9): a line height that a token meant for larger text shares, an icon, a logo wordmark, a glyph in a button, a math field. CLI Manager also sets Mantine's font sizes as the page runs from a user setting, so 18px isn't its `lg`.
+- **Next.js's `global-error.tsx`** (2). In an app router it replaces the root layout and renders its own `<html>`, outside the provider and the stylesheet, so OwlRecruit's plain sizes there are right. The route fix looks for layouts above a file and doesn't know this one has none.
+- **An app that is only light** (2). OwlRecruit never sets a dark scheme or lets anyone pick one, but `init` wrote light and dark themes, so two pale gray borders were called errors for a dark page it never shows.
+- **The rest** (4): DevDojo's search box, styled white in both themes, so its pale borders are meant; a Vite template's leftover root background that Mantine paints over; a hook toast in CLI Manager with its own fixed palette; and a crawler fallback in EditSVGCode that browsers never see.
+
+So the fixes this round was for hardly came up: one finding, judged taste, in a project with a route group, and none from `declare module`. OwlRecruit is the only project with one, and none of its findings are in a stylesheet at all: they're in its components' inline styles. What came up most is what came up in unseen15: a value that equals a token in a project that keeps its own scale. Data in `offplumb-rounds/unseen17`. The 0.8.5-only finding and its label are in `old-only-hidden.json` and `old-only-judged.json` there, outside the score.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.
