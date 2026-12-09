@@ -58,6 +58,28 @@ describe('a Next.js route whose layouts never load the system', () => {
     expect([...found.keys()].map((file) => file.slice(root.length + 1).replaceAll('\\', '/'))).toEqual(['app/about/page.tsx']);
   });
 
+  // OwlRecruit's global-error.tsx, from the seventeenth unseen round: it renders its own <html>, outside Mantine.
+  it('is the global error page, which no layout wraps, unless it loads the system itself', () => {
+    const page = "export default function Page() { return <div style={{ padding: '20px' }} />; }";
+    const files = {
+      'package.json': JSON.stringify({ name: 'app', private: true, dependencies: { next: '16.0.0' } }),
+      'node_modules/@acme/system/styles.css': ':root { --acme-spacing-lg: 20px }',
+      'app/layout.tsx': "import '@acme/system/styles.css';\nexport default function Root({ children }) { return children; }",
+      'app/page.tsx': page,
+      'app/global-error.tsx': "'use client';\nexport default function GlobalError() { return <html><body style={{ padding: '20px' }} /></html>; }",
+      'app/error.tsx': page,
+    };
+    const css = (root: string) => [join(root, 'node_modules/@acme/system/styles.css')];
+    const at = (root: string, ...paths: string[]) => paths.map((path) => join(root, path));
+    const plain = project(files);
+    const found = outsideRoutes(at(plain, 'app/page.tsx', 'app/global-error.tsx', 'app/error.tsx'), css(plain));
+    expect([...found.keys()].map((file) => file.slice(plain.length + 1).replaceAll('\\', '/'))).toEqual(['app/global-error.tsx']);
+    expect(found.get(join(plain, 'app/global-error.tsx'))).toMatch(/global error page/);
+    // One that loads the stylesheet itself is in reach, and so is one in a route's folder, which is an ordinary page there.
+    const loads = project({ ...files, 'app/global-error.tsx': `import '@acme/system/styles.css';\n${files['app/global-error.tsx']}`, 'app/blog/global-error.tsx': page });
+    expect(outsideRoutes(at(loads, 'app/global-error.tsx', 'app/blog/global-error.tsx'), css(loads)).size).toBe(0);
+  });
+
   it('isn’t a route whose layouts import something that can’t be followed, or a project that isn’t on Next.js', () => {
     const page = "export default function Page() { return <div style={{ padding: '20px' }} />; }";
     const files = {

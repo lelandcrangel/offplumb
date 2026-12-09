@@ -138,6 +138,7 @@ describe('init', () => {
     expect(found!.config!.css).toEqual(['node_modules/@mantine/core/styles/default-css-variables.css', 'packages/app/src/main.tsx']);
     expect(found!.notes).toEqual([
       'packages/app/src/main.tsx sets --mantine-color-brand-0, --mantine-color-brand-1, --mantine-color-brand-2 and 7 more as the page runs, so the check knows those names and not their values.',
+      "Nothing here sets Mantine's color scheme to dark or lets anyone switch to it, so only the light theme is checked.",
     ]);
   });
 
@@ -164,6 +165,26 @@ describe('init', () => {
     const [found] = detect(unused);
     expect(found!.config).toBeUndefined();
     expect(found!.notes).toEqual(["@mantine/core is a dependency, but no code imports it, so there's no Mantine app to check."]);
+  });
+
+  // OwlRecruit, from the seventeenth unseen round, never leaves Mantine's light scheme.
+  it('checks a Mantine app only in light when nothing turns it dark, and in both when anything can', () => {
+    const base = {
+      'package.json': JSON.stringify({ dependencies: { '@mantine/core': '^8.3.0' } }),
+      'node_modules/@mantine/core/styles/default-css-variables.css':
+        ":root { --mantine-spacing-md: 16px } :root[data-mantine-color-scheme='dark'] { --mantine-color-text: #c9c9c9 }",
+      'src/App.module.css': '.a { padding: 16px }',
+    };
+    const themes = (files: Record<string, string>) => detect(project({ ...base, ...files }))[0]!.config!.themes.map(({ name }) => name);
+    const light = project({ ...base, 'src/main.tsx': "import { MantineProvider } from '@mantine/core';\nexport const App = () => <MantineProvider defaultColorScheme=\"light\" />;" });
+    const [found] = detect(light);
+    expect(found!.config!.themes.map(({ name }) => name)).toEqual(['light']);
+    expect(found!.notes).toContain("Nothing here sets Mantine's color scheme to dark or lets anyone switch to it, so only the light theme is checked.");
+    const provider = "import { MantineProvider, ColorSchemeScript } from '@mantine/core';\n";
+    expect(themes({ 'src/main.tsx': `${provider}export const App = () => <MantineProvider defaultColorScheme="auto" />;` })).toEqual(['light', 'dark']);
+    expect(themes({ 'src/main.tsx': `${provider}export const App = () => <ColorSchemeScript defaultColorScheme={scheme} />;` })).toEqual(['light', 'dark']);
+    expect(themes({ 'src/main.tsx': provider, 'src/Toggle.tsx': "import { useMantineColorScheme } from '@mantine/core';" })).toEqual(['light', 'dark']);
+    expect(themes({ 'src/main.tsx': provider, 'src/App.module.css': '.a { padding: 16px; @mixin dark { color: white } }' })).toEqual(['light', 'dark']);
   });
 
   it("reads Mantine 7.1's stylesheet where it was kept then, and says Mantine 5 has none", () => {

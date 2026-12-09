@@ -7315,6 +7315,7 @@ var Node = import_postcss.default.Node;
 // packages/core/dist/styles.js
 var import_node_fs3 = require("node:fs");
 var import_node_path3 = require("node:path");
+var STEP_PROP = /\b(?:p|px|py|pt|pb|pl|pr|ps|pe|m|mx|my|mt|mb|ml|mr|ms|me|gap|rowGap|columnGap|fz|size|radius|spacing|lh|h|w|miw|maw|mih|mah|gutter|verticalSpacing|horizontalSpacing)\s*=\s*\{?\s*["'`](?:xs|sm|md|lg|xl)["'`]/g;
 var SCRIPT = /* @__PURE__ */ new Set([".js", ".jsx", ".mjs", ".ts", ".tsx", ".mts"]);
 var MARKUP = /* @__PURE__ */ new Set([".html", ".vue", ".svelte", ".astro"]);
 var TAILWIND = "color font text spacing radius shadow ease animate container tracking leading blur default tw".split(" ").map((name) => `--${name}${name === "spacing" ? "" : "-"}`);
@@ -7466,6 +7467,9 @@ function jsxStyles(text2) {
 }
 function readText(file, text2, styles) {
   const lineAt = (offset) => text2.slice(0, offset).split("\n").length;
+  const reads = new Set([...text2.matchAll(/var\(\s*(--[\w-]+)/g)].map((match) => match[1]));
+  const steps = SCRIPT.has((0, import_node_path3.extname)(file)) || MARKUP.has((0, import_node_path3.extname)(file)) ? (text2.match(STEP_PROP) ?? []).length : 0;
+  (styles.mentions ??= /* @__PURE__ */ new Map()).set(file, { reads, steps });
   const known = /* @__PURE__ */ new Map();
   const setIn = (rule2) => {
     if (!known.has(rule2)) {
@@ -7607,7 +7611,8 @@ var empty = () => ({
   readPrefixes: /* @__PURE__ */ new Set(),
   optional: /* @__PURE__ */ new Set(),
   scripts: false,
-  unreadable: []
+  unreadable: [],
+  mentions: /* @__PURE__ */ new Map()
 });
 function readStyles(paths) {
   const styles = empty();
@@ -10664,6 +10669,15 @@ function checkStyles(styles, layers, config, project) {
     const { tokens, written, own: own2 } = habitsIn.get(`${file} ${scale}`) ?? { ...NONE, own: 0 };
     return own2 >= ENOUGH && own2 >= OWN2 * (tokens + written - own2);
   };
+  const systemPrefix = tokenPrefix.length > 3 ? tokenPrefix : void 0;
+  const isOffSystem = (file, scale) => {
+    const mentions = styles.mentions?.get(file) ?? project?.mentions?.get(file);
+    if (!mentions || mentions.steps > 0)
+      return false;
+    if ([...mentions.reads].some((name) => names.has(name) || systemPrefix && name.startsWith(systemPrefix)))
+      return false;
+    return (habitsIn.get(`${file} ${scale}`)?.own ?? 0) >= 1;
+  };
   for (const { property, value, disabled, file, context } of (project ?? styles).declarations) {
     const on = scalesOf(property).filter((scale) => scales.isScale(scale));
     if (on.length === 0 || disabled || context.some((rule2) => /^font-face/.test(rule2)))
@@ -11022,8 +11036,9 @@ function checkStyles(styles, layers, config, project) {
         const isWeight = first === "fontWeight";
         const isOtherJob = first === "zIndex" || property.startsWith("scroll-");
         const isOwnScale = keepsOwnScale(file, first);
+        const isOffSystemFile = !isOwnScale && isOffSystem(file, first);
         const isUnused = habit.tokens === 0 && habit.written >= PLENTY;
-        report(OFF_SCALE, isInside || isPaired || isWeight || isOtherJob || isOwnScale || isUnused || property.startsWith("--") ? "warning" : "error", written, `${property} has ${written} written in, which is the value of ${either(same)}. It won't move when the token does. Use ${either(same)}${pick}.` + (isPaired ? ` It's beside ${ownSize}, which no token has, so the two may have been chosen together.` : "") + (isOwnScale && !isPaired ? ` Most ${SCALE_LABEL[first]} values in this file are sizes no token has, so it may be on a scale of its own and match by chance.` : "") + (isHabit ? "" : isUnused ? ` All ${habit.written} ${SCALE_LABEL[first]} values here are written in, and none is a token, so the project may not use this scale at all: it's one decision to make rather than a slip.` : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written in like this, so it's one decision to make rather than a slip.`), { suggestions: same, ...!isHabit && { cause: `${OFF_SCALE} ${first}` } });
+        report(OFF_SCALE, isInside || isPaired || isWeight || isOtherJob || isOwnScale || isOffSystemFile || isUnused || property.startsWith("--") ? "warning" : "error", written, `${property} has ${written} written in, which is the value of ${either(same)}. It won't move when the token does. Use ${either(same)}${pick}.` + (isPaired ? ` It's beside ${ownSize}, which no token has, so the two may have been chosen together.` : "") + (isOwnScale && !isPaired ? ` Most ${SCALE_LABEL[first]} values in this file are sizes no token has, so it may be on a scale of its own and match by chance.` : "") + (isOffSystemFile && !isPaired ? ` Nothing in this file uses the system's tokens, and it has ${SCALE_LABEL[first]} values no token has, so it may size things its own way and match by chance.` : "") + (isHabit ? "" : isUnused ? ` All ${habit.written} ${SCALE_LABEL[first]} values here are written in, and none is a token, so the project may not use this scale at all: it's one decision to make rather than a slip.` : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written in like this, so it's one decision to make rather than a slip.`), { suggestions: same, ...!isHabit && { cause: `${OFF_SCALE} ${first}` } });
         return;
       }
       const near = first === "zIndex" ? void 0 : scales.almost(first, amount);
@@ -12818,6 +12833,8 @@ function unreached(files) {
   return found;
 }
 var ROUTE_WHY = "This is in a Next.js route whose layouts never load the system's stylesheet, so its tokens don't reach it";
+var GLOBAL_ERROR_WHY = "This is Next.js's global error page, which takes the root layout's place and loads none of the system's stylesheet, so its tokens don't reach it";
+var isGlobalError = (file, app) => (0, import_node_path12.dirname)(file) === app.dir && /^global-error\.[cm]?[jt]sx?$/.test((0, import_node_path12.basename)(file));
 var CODE_FILES = [".tsx", ".ts", ".jsx", ".js", ".mjs", ".cjs", ".mts", ".cts"];
 var STYLE_FILES = [".css", ".scss", ".sass", ".less", ".pcss"];
 var WRAPPERS = ["layout", "template"];
@@ -13038,11 +13055,13 @@ function outsideRoutes(files, css) {
     for (const user of users)
       for (const next of by.get(user) ?? [])
         users.add(next);
-    const entries = new Set([...users].flatMap((user) => [user, ...wrappersOf(user, app)]));
-    if (wrappersOf(file, app).length === 0)
+    const wraps = (user) => isGlobalError(user, app) ? [] : wrappersOf(user, app);
+    const entries = new Set([...users].flatMap((user) => [user, ...wraps(user)]));
+    const global = [...users].some((user) => isGlobalError(user, app));
+    if (wrappersOf(file, app).length === 0 && !global)
       continue;
     if (![...entries].some((entry) => loadsSystem(entry, app, system, memo)))
-      found.set(file, ROUTE_WHY);
+      found.set(file, global ? GLOBAL_ERROR_WHY : ROUTE_WHY);
   }
   return found;
 }

@@ -378,6 +378,20 @@ export function checkStyles(
     const { tokens, written, own } = habitsIn.get(`${file} ${scale}`) ?? { ...NONE, own: 0 };
     return own >= ENOUGH && own >= OWN * (tokens + written - own);
   };
+  /** The start every token's name shares, `--mantine-`, by which names it sets as the page runs are its too. */
+  const systemPrefix = tokenPrefix.length > 3 ? tokenPrefix : undefined;
+  /**
+   * A file that reads none of the system's tokens and gives no component a step of its scale, and writes a size of
+   * its own, sizes things its own way, and one of its sizes that lands on a token's value does so by chance. Across
+   * five rounds on projects it hadn't seen, size errors in files like these were right 15 times in 48, against 150
+   * in 244 for the rest (accuracy/README.md, unseen17).
+   */
+  const isOffSystem = (file: string, scale: ScaleName) => {
+    const mentions = styles.mentions?.get(file) ?? project?.mentions?.get(file);
+    if (!mentions || mentions.steps > 0) return false;
+    if ([...mentions.reads].some((name) => names.has(name) || (systemPrefix && name.startsWith(systemPrefix)))) return false;
+    return (habitsIn.get(`${file} ${scale}`)?.own ?? 0) >= 1;
+  };
   for (const { property, value, disabled, file, context } of (project ?? styles).declarations) {
     const on = scalesOf(property).filter((scale) => scales.isScale(scale));
     if (on.length === 0 || disabled || context.some((rule) => /^font-face/.test(rule))) continue;
@@ -853,18 +867,20 @@ export function checkStyles(
         // space between things that the spacing scale is for (accuracy/README.md).
         const isOtherJob = first === 'zIndex' || property.startsWith('scroll-');
         const isOwnScale = keepsOwnScale(file, first);
+        const isOffSystemFile = !isOwnScale && isOffSystem(file, first);
         // A project that writes many of a scale's values and never one of its tokens hasn't taken that scale up, and a
         // value matches a token by chance. On every round, errors like these were right 6 times in 24, against more
         // than half the rest (accuracy/README.md).
         const isUnused = habit.tokens === 0 && habit.written >= PLENTY;
         report(
           OFF_SCALE,
-          isInside || isPaired || isWeight || isOtherJob || isOwnScale || isUnused || property.startsWith('--') ? 'warning' : 'error',
+          isInside || isPaired || isWeight || isOtherJob || isOwnScale || isOffSystemFile || isUnused || property.startsWith('--') ? 'warning' : 'error',
           written,
           `${property} has ${written} written in, which is the value of ${either(same)}. ` +
             `It won't move when the token does. Use ${either(same)}${pick}.` +
             (isPaired ? ` It's beside ${ownSize}, which no token has, so the two may have been chosen together.` : '') +
             (isOwnScale && !isPaired ? ` Most ${SCALE_LABEL[first]} values in this file are sizes no token has, so it may be on a scale of its own and match by chance.` : '') +
+            (isOffSystemFile && !isPaired ? ` Nothing in this file uses the system's tokens, and it has ${SCALE_LABEL[first]} values no token has, so it may size things its own way and match by chance.` : '') +
             (isHabit
               ? ''
               : isUnused

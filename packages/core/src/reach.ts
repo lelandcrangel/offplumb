@@ -86,6 +86,13 @@ export function unreached(files: Iterable<string>): Map<string, string> {
  * stylesheet the config reads or one from the system's package. An import that can't be followed counts as loading it.
  */
 const ROUTE_WHY = "This is in a Next.js route whose layouts never load the system's stylesheet, so its tokens don't reach it";
+/**
+ * `app/global-error.tsx` takes the root layout's place when the root layout itself fails, and renders an `<html>` of its
+ * own, so no layout wraps it. OwlRecruit's, from the seventeenth unseen round, writes plain sizes because it renders
+ * outside Mantine's provider and stylesheet, and readers judged both found there false.
+ */
+const GLOBAL_ERROR_WHY = "This is Next.js's global error page, which takes the root layout's place and loads none of the system's stylesheet, so its tokens don't reach it";
+const isGlobalError = (file: string, app: App) => dirname(file) === app.dir && /^global-error\.[cm]?[jt]sx?$/.test(basename(file));
 const CODE_FILES = ['.tsx', '.ts', '.jsx', '.js', '.mjs', '.cjs', '.mts', '.cts'];
 const STYLE_FILES = ['.css', '.scss', '.sass', '.less', '.pcss'];
 const WRAPPERS = ['layout', 'template'];
@@ -311,9 +318,11 @@ export function outsideRoutes(files: Iterable<string>, css: Iterable<string>): M
     // The file, and everything in `app/` that brings it in, with the layouts around each.
     const users = new Set([file]);
     for (const user of users) for (const next of by.get(user) ?? []) users.add(next);
-    const entries = new Set([...users].flatMap((user) => [user, ...wrappersOf(user, app)]));
-    if (wrappersOf(file, app).length === 0) continue;
-    if (![...entries].some((entry) => loadsSystem(entry, app, system, memo))) found.set(file, ROUTE_WHY);
+    const wraps = (user: string) => (isGlobalError(user, app) ? [] : wrappersOf(user, app));
+    const entries = new Set([...users].flatMap((user) => [user, ...wraps(user)]));
+    const global = [...users].some((user) => isGlobalError(user, app));
+    if (wrappersOf(file, app).length === 0 && !global) continue;
+    if (![...entries].some((entry) => loadsSystem(entry, app, system, memo))) found.set(file, global ? GLOBAL_ERROR_WHY : ROUTE_WHY);
   }
   return found;
 }

@@ -217,12 +217,12 @@ describe('a size', () => {
 
   it('goes by what its own file does, by the size of a rem, and not at all in a font\'s description', () => {
     const others = '.t { gap: var(--space-2) }'.repeat(20);
-    const file = '.a { gap: 8px; padding: 9px } .b { margin: 11px } .c { gap: 16px }';
+    const file = '.a { gap: 8px; padding: 9px } .b { margin: 11px } .c { gap: 16px } .d { color: var(--text) }';
     expect(new Set(found({ 'tokens.css': TOKENS, 'src/a.css': others, 'src/b.css': file }))).toEqual(
       new Set(['error off-scale 8px', 'warning off-scale 9px', 'warning off-scale 11px', 'error off-scale 16px']),
     );
     expect(inStyles('html { font-size: 16px } :root { font-size: 16px }')).toEqual([]);
-    expect(inStyles('html { font-size: 10px } .a { gap: 0.8rem } .b { gap: 0.5rem }')).toEqual(['error off-scale 0.8rem', 'warning off-scale 0.5rem']);
+    expect(inStyles('html { font-size: 10px } .a { gap: 0.8rem } .b { gap: 0.5rem } .c { color: var(--text) }')).toEqual(['error off-scale 0.8rem', 'warning off-scale 0.5rem']);
     expect(inStyles('@font-face { font-weight: 400; line-height: 1.5 }')).toEqual([]);
   });
 
@@ -323,7 +323,27 @@ describe('a size on a scale of its own', () => {
     expect(inStyles(own)).not.toContain('error off-scale 16px');
   });
   it('is still an error where the file mostly writes the scale by hand', () => {
-    expect(inStyles('.a { gap: 8px } .b { padding: 16px } .c { margin: 8px } .d { padding: 14px } .e { margin: 16px }')).toContain('error off-scale 16px');
+    expect(inStyles('.a { gap: 8px } .b { padding: 16px } .c { margin: 8px } .d { padding: 14px } .e { margin: 16px } .f { color: var(--text) }')).toContain('error off-scale 16px');
+  });
+  // CLI Manager's and TorBox's stylesheets, from the seventeenth unseen round, among others: across five rounds, size
+  // errors in files like these were right 15 times in 48.
+  it("is a warning in a file that uses none of the system's tokens and has a size of its own", () => {
+    const loose = '.a { gap: 8px } .b { padding: 16px } .c { margin: 8px } .d { padding: 14px }';
+    const root = mkdtempSync(join(tmpdir(), 'offplumb-'));
+    mkdirSync(join(root, 'src'));
+    writeFileSync(join(root, 'tokens.css'), TOKENS);
+    writeFileSync(join(root, 'src/a.css'), loose);
+    const themes = [{ name: 'light', selector: ':root' }, { name: 'dark', selector: "[data-theme='dark']" }];
+    const sixteen = check({ css: [join(root, 'tokens.css')], styles: [join(root, 'src')], root, themes }).findings.find(({ value }) => value === '16px');
+    expect(sixteen!.severity).toBe('warning');
+    expect(sixteen!.message).toContain("Nothing in this file uses the system's tokens");
+    // One token read, or none of its own, and it's an error.
+    expect(inStyles(`${loose} .e { color: var(--text) }`)).toContain('error off-scale 16px');
+    expect(inStyles('.a { gap: 8px } .b { padding: 16px }')).toContain('error off-scale 16px');
+  });
+  it('is an error in code that gives components a step of the scale', () => {
+    const code = "export const A = () => <Stack gap=\"md\"><div style={{ padding: '16px', margin: '14px' }} /></Stack>;";
+    expect(found({ 'tokens.css': TOKENS, 'src/a.tsx': code })).toContain('error off-scale 16px');
   });
 });
 

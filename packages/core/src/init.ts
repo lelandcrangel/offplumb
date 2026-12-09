@@ -275,6 +275,14 @@ const MANTINE = {
   ] as Theme[],
 };
 
+/**
+ * What lets a Mantine app turn dark: a default or forced scheme that isn't plainly light, a way to switch, or styles
+ * written for dark. Without any, it stays light: OwlRecruit, from the seventeenth unseen round, never leaves it, and
+ * readers judged the two pale borders called out for a dark page false (accuracy/README.md).
+ */
+const DARK_IN_CODE = /\b(?:defaultColorScheme|forceColorScheme)\s*[=:]\s*\{?\s*(?!['"`]light['"`])|\b(?:setColorScheme|toggleColorScheme|clearColorScheme|useMantineColorScheme|colorSchemeManager)\b/;
+const DARK_IN_CSS = /data-mantine-color-scheme=['"]?dark|light-dark\(|@mixin\s+(?:dark|light-dark)\b/;
+
 const posix = (path: string) => path.split(sep).join('/');
 
 /** The config for a site: its system's tokens and its own, its themes, and its styles. */
@@ -404,8 +412,15 @@ export function detect(root: string): Found[] {
         const names = unread.length > 3 ? `${unread.slice(0, 3).join(', ')} and ${unread.length - 3} more` : unread.join(', ');
         notes.push(`${posix(relative(root, file))} sets ${names} as the page runs, so the check knows ${unread.length > 1 ? 'those names' : 'that name'} and not ${unread.length > 1 ? 'their values' : 'its value'}.`);
       }
-      const own = tokenFiles(styles.flatMap(cssUnder), MANTINE.themes);
-      const config = configFor(root, tokens, own, [], MANTINE.themes, styles);
+      // Mantine starts light, and dark only comes when the app asks for it, so an app that never does has one theme.
+      const appCode = apps.flatMap((dir) => filesWith(dir, (text) => /@mantine\//.test(text), apps.filter((other) => other !== dir && other.startsWith(dir + sep)))).filter((file) => !NOT_THE_APP.test(file));
+      const goesDark =
+        appCode.some((file) => DARK_IN_CODE.test(readFileSync(file, 'utf8')) || DARK_IN_CSS.test(readFileSync(file, 'utf8'))) ||
+        styles.flatMap(cssUnder).some((file) => DARK_IN_CSS.test(readFileSync(file, 'utf8')));
+      const themes = goesDark ? MANTINE.themes : MANTINE.themes.filter(({ name }) => name === 'light');
+      if (!goesDark) notes.push("Nothing here sets Mantine's color scheme to dark or lets anyone switch to it, so only the light theme is checked.");
+      const own = tokenFiles(styles.flatMap(cssUnder), themes);
+      const config = configFor(root, tokens, own, [], themes, styles);
       // After Mantine's own tokens, which a theme changes, and before the app's stylesheets.
       config.css!.splice(1, 0, ...themed.map(({ file }) => posix(relative(root, file))));
       found.push({ system: 'Mantine', dir: root, config, notes });

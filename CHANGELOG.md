@@ -8,6 +8,12 @@ Until 1.0, a minor version can add rules, so it can find things the one before d
 
 - **`declare module '*.css'` no longer counts as loading every stylesheet.** Vite's templates put it in `vite-env.d.ts` to give stylesheets a type, and it matched the check for stylesheets loaded by a pattern, so no stylesheet in such a project was ever set aside as unimported. A real pattern, such as `import.meta.glob('./*.css')`, still counts ([accuracy](accuracy/README.md#a-stylesheet-nothing-imports-in-a-typescript-project)).
 
+- **A size that equals a token, in a file that uses none of the system's tokens, is a warning.** Where a file reads no token of the system's, gives no component a step of its scale (`p="md"`), and writes at least one size no token has, it sizes things its own way, and a value of its that a token shares is likelier chance than drift. Such a finding says so ([accuracy](accuracy/README.md#fixing-what-unseen17-found)).
+
+- **Next.js's `app/global-error.tsx` is set aside when it loads none of the system's stylesheet.** It takes the root layout's place and renders its own `<html>`, so no layout's stylesheet reaches it ([accuracy](accuracy/README.md#fixing-what-unseen17-found)).
+
+- **`init` checks a Mantine app in light only when nothing turns it dark.** Where no code sets `defaultColorScheme` or `forceColorScheme` to anything but `light`, nothing calls `useMantineColorScheme` or a color scheme manager, and no stylesheet styles `[data-mantine-color-scheme=dark]`, uses `light-dark()` or the `dark` mixin, the config has one theme and says why. A config already written stays as it is until `offplumb init --force` ([accuracy](accuracy/README.md#fixing-what-unseen17-found)).
+
 ## 0.8.5 (2026-12-07)
 
 Expect fewer errors than 0.8.4 on the same code where a project sizes things by the pixel and never uses a scale's tokens (those are warnings now), and in email templates and pages that load no stylesheet (those are set aside). `init` changed too, but a config it already wrote stays as it is until `offplumb init --force`. To stay put, use `@v0.8.4`.

@@ -44,7 +44,13 @@ export interface Styles {
   packaged?: Set<string>;
   /** Places that couldn't be read, so a clean result isn't taken to cover them. */
   unreadable: { file: string; line: number; reason: string }[];
+  /** For each file, the custom properties it reads, and how many size props it gives components by a token's step
+   * (`p="md"`), which is how a component library's tokens are used from code. */
+  mentions?: Map<string, { reads: Set<string>; steps: number }>;
 }
+
+/** A component library's size prop set to a step of its scale: Mantine's `p="md"`, `gap="xs"`, `fz="sm"`. */
+const STEP_PROP = /\b(?:p|px|py|pt|pb|pl|pr|ps|pe|m|mx|my|mt|mb|ml|mr|ms|me|gap|rowGap|columnGap|fz|size|radius|spacing|lh|h|w|miw|maw|mih|mah|gutter|verticalSpacing|horizontalSpacing)\s*=\s*\{?\s*["'`](?:xs|sm|md|lg|xl)["'`]/g;
 
 const SCRIPT = new Set(['.js', '.jsx', '.mjs', '.ts', '.tsx', '.mts']);
 const MARKUP = new Set(['.html', '.vue', '.svelte', '.astro']);
@@ -216,6 +222,9 @@ function jsxStyles(text: string): { property: string; value: string; offset: num
 /** Reads one file's text into `styles`. */
 function readText(file: string, text: string, styles: Styles) {
   const lineAt = (offset: number) => text.slice(0, offset).split('\n').length;
+  const reads = new Set([...text.matchAll(/var\(\s*(--[\w-]+)/g)].map((match) => match[1]!));
+  const steps = SCRIPT.has(extname(file)) || MARKUP.has(extname(file)) ? (text.match(STEP_PROP) ?? []).length : 0;
+  (styles.mentions ??= new Map()).set(file, { reads, steps });
 
   const known = new Map<unknown, string[]>();
   const setIn = (rule: Container | Document | undefined): string[] => {
@@ -360,6 +369,7 @@ const empty = (): Styles => ({
   optional: new Set(),
   scripts: false,
   unreadable: [],
+  mentions: new Map(),
 });
 
 /**
