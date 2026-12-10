@@ -2,7 +2,9 @@
 
 Until 1.0, a minor version can add rules, so it can find things the one before didn't.
 
-## Unreleased
+## 0.8.6 (2026-12-09)
+
+Expect fewer errors than 0.8.5 on the same code in a Next.js app router's routes that no layout loading the system wraps, in `app/global-error.tsx`, in stylesheets nothing imports in Vite projects, and in files that use none of the system's tokens, where a size that equals one is a warning now. `init` changed too, so a Mantine app nothing turns dark is checked in light only, but a config it already wrote stays as it is until `offplumb init --force`. To stay put, use `@v0.8.5`.
 
 - **A Next.js route whose layouts never load the system is set aside.** In an app router, a layout wraps only the routes in its folder, so where `app/(admin)/layout.tsx` loads Mantine's stylesheet, the public routes beside it never get Mantine's tokens, and their sizes aren't drift from them. A file under `app/` is set aside, as a page that loads no stylesheet is, when it, every file in `app/` that imports it, and every layout and template from its folder up to `app/` load no stylesheet the config reads and none from the system's package. An import that can't be followed counts as loading the system ([accuracy](accuracy/README.md#what-unseen16-found-fixed)).
 

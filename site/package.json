@@ -1,7 +1,7 @@
 {
   "name": "@offplumb/site",
   "private": true,
-  "version": "0.8.5",
+  "version": "0.8.6",
   "description": "offplumb.com: what Offplumb does, with the real rules running in the page.",
   "license": "MIT",
   "type": "module",
