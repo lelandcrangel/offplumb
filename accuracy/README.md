@@ -668,6 +668,44 @@ Errors went from 232 right of 414 (56%) to 226 of 382 (59%). The light-only fix 
 
 Two things limit what this says. It's a re-count on the findings the rule was drawn from, so it isn't evidence until a fresh round agrees. And it misses the chance matches unseen17 had most of: CLI Manager's and Ganymede's stylesheets each read a Mantine token or two, so the new rule leaves them errors. In unseen17 itself it took two errors, both right. Data in `offplumb-rounds/habits` (the measurement) and `offplumb-rounds/fixes19` (the re-count).
 
+#### A fresh round for the unseen17 fixes: unseen18
+
+24 projects no round had used, all on Mantine, chosen to bring up the three fixes: nine Next.js apps with an `app/global-error.tsx`, seven other Next.js apps and eight Vite apps. dhis2 and Indiebase were checked as their Mantine app as well as their docs. The old side is 5617191, the build just before the fixes. Since the fixes only take errors away, readers also judged 39 errors drawn from those only the old build had, numbered among the rest so nothing marked them out, and kept out of the score.
+
+The same four in-session readers as unseen17 judged 307 findings from the source. One had no search tools, and labeled one finding false because it thought a CSS module was never imported. A search found five components that import it and use the class; told that, the reader judged it again as taste.
+
+| | Right |
+| --- | --- |
+| Errors | 57 of 122 |
+| Sizes | 32 of 81 |
+| Colors | 22 of 38 |
+| Unknown tokens | 3 of 3 |
+| Warnings | 11 of 144 |
+| Errors only the old build had | 3 of 39 |
+
+Errors were right 47% of the time, against 46% in unseen17. The three fixes took 1337 errors down to 943, and of the 39 drawn from those, 3 were right:
+
+| Fix | Errors it took | Drawn | Right |
+| --- | --- | --- | --- |
+| Chance matches | 368, 345 of them in Codeplug Studio | 22 | 3 |
+| `global-error.tsx` | 12, in CLEAR and Micromanage | 9 | 0 |
+| Light only | 19, in the Diaper Bank's app and Logify | 8 | 0 |
+
+So both of the smaller fixes held on code they hadn't seen: every error they took was wrong. A third global error page, dhis2's, imports Mantine's stylesheet itself and is still checked, as it should be. The chance-match rule took mostly wrong errors too (19 of 22), and the three right ones it lost were hand-written sizes in apps that use the scale in other files: a 2rem padding in RegionRiders, a 1rem font size in Moonlit, and a 10px radius in Codeplug where its own `--dsv2-radius-panel` is 10px.
+
+Seven errors were bugs: two misspelled palettes in Next Level Blog (`--mantine-color-grey-0` and `-grey-9`) and a pale orange link it forces in both themes, `--mantine-primary-color-hover` in Excalihub, which Mantine doesn't declare, two fixed pale borders in PetClan that show as bright lines in dark mode, and a near-black heading in a CLEAR modal that disappears on the dark one. Two more bugs were warnings: a near-white notice box in Codeplug's dark-only app, and a translucent navy card in Exponential that stays dark on the light theme. The rest right were drift: Excalihub 7 of 7, CLEAR 9 of 17, Codeplug 6 of 21, Exponential 5 of 11.
+
+What was wrong (65):
+
+- **Values that match a token by chance** (39). Still the biggest group. Most are in files that give components numbers, not steps (`gap={8}`, `mb={16}`): PetClan 6, Micromanage 4, Logify 2. The new rule looks only for steps like `p="md"`, so a file with numbers counts as not using the scale only if it reads no token either. Others are in stylesheets of projects that never use Mantine's spacing in CSS: Exponential's auth pages, Next Level Blog's element resets, CLEAR's page modules.
+- **Another system beside Mantine** (part of the above). Codeplug Studio has its own `--dsv2-*` tokens for newer screens, with no line heights and a type scale of its own, so Mantine's suggestion is the wrong system there.
+- **A value for another job** (14): line heights that equal a token meant for another text size (Moonlit, Joye, Codeplug, the Diaper Bank), colors on map markers drawn over tiles (Codeplug), and a white tile behind partner logos.
+- **`next/og` images** (3). Moonlit's `opengraph-image.tsx` is rendered to a PNG, where no CSS variable exists. unseen9 found these too.
+- **Never rendered** (3): two Codeplug components nothing imports, and Vite's leftover root background in Cloudflare D1 Viewer.
+- **The rest** (6): a margin with no effect on an absolutely placed panel, a thumbnail's 2px radius, an 8px radius that makes a dot round, an emoji's font size, a gray in GBFR Logs' dark-only overlay, and a pale border in dhis2, whose app is light only. `init` kept its dark theme because a stylesheet copied from Mantine's UI examples uses `light-dark()`, though nothing lets the app turn dark.
+
+Data in `offplumb-rounds/unseen18`. `old-only-hidden.json` and `old-only-judged.json` there are the 39 errors only the old build had, and `judge-input-all.json` and `judged-all-*.json` are the files as the readers saw them.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.
