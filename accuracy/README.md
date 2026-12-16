@@ -706,6 +706,23 @@ What was wrong (65):
 
 Data in `offplumb-rounds/unseen18`. `old-only-hidden.json` and `old-only-judged.json` there are the 39 errors only the old build had, and `judge-input-all.json` and `judged-all-*.json` are the files as the readers saw them.
 
+#### Sizes in projects that size their components by number
+
+The biggest group unseen18 found wrong was chance matches, and the readers kept giving one reason: numbers are this codebase's way of sizing things (`gap={8}`, `mb={16}`), so a size that equals a token isn't a slip. It was measured before anything was written. Every judged size error the build still called an error, 348 across rounds 12 and 17 to 21, was tagged with how its file and its project give components sizes: by a step of the scale (`p="md"`), by a number in a prop (`gap={8}`, `p={rem(12)}`), or by a number in a style object (`fontSize: 12`).
+
+The file was the wrong place to look. Errors in files that give components numbers were right 76 times in 114, better than the rest, and PetClan's and Micromanage's wrong ones were in files with more steps than numbers. The project was the right place, but only for stylesheets:
+
+| Size errors | Project gives components numbers at least as often as steps | The rest |
+| --- | --- | --- |
+| In a stylesheet | 14 of 58 right | 68 of 124 |
+| In code | 21 of 31 | 87 of 135 |
+
+So a stylesheet's size that equals a token is a warning now in a project like that, with a note saying why, and one in code is still an error. It's a project that has steps at all: one with none, like a docs site on Infima, isn't counted. Six of the fourteen right ones were TorBox's; the wrong ones were spread over twelve projects, among them CLI Manager, Ganymede, Shoppy, LeagueManager, CLEAR, Moonlit and Next Level Blog.
+
+Counted again on the same judged findings ([RUNS.md](RUNS.md#re-counts)), it took 31 errors away and 6 of them were right: three in Mantine DevTools' stylesheets, a line height in Markup's docs, and two in Logify. TorBox's stayed errors, since the build counts only the files a config reads, and there steps outnumber numbers. Errors went from 270 right of 475 (57%) to 264 of 444 (59%). The key went from 88% of 41 to 92% of 37: four errors judged wrong are warnings now, two in Mantine's own components, one in Spectrum CSS and one in Web Awesome. The kit stays at 54 of 68.
+
+It doesn't touch PetClan's and Micromanage's chance matches, which are in code. Some projects weren't counted: another session cleared the rounds' installs while this ran, and Moonlit, Joye, Jupalyse, Micromanage, RegionRiders, Timely, dhis2, Indiebase and two of unseen17's had none left to check with. Like every re-count, this isn't evidence until a fresh round agrees. Data in `offplumb-rounds/numprops` (the measurement) and `offplumb-rounds/numfix` (the re-count).
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.
