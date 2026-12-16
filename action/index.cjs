@@ -7315,7 +7315,10 @@ var Node = import_postcss.default.Node;
 // packages/core/dist/styles.js
 var import_node_fs3 = require("node:fs");
 var import_node_path3 = require("node:path");
-var STEP_PROP = /\b(?:p|px|py|pt|pb|pl|pr|ps|pe|m|mx|my|mt|mb|ml|mr|ms|me|gap|rowGap|columnGap|fz|size|radius|spacing|lh|h|w|miw|maw|mih|mah|gutter|verticalSpacing|horizontalSpacing)\s*=\s*\{?\s*["'`](?:xs|sm|md|lg|xl)["'`]/g;
+var SIZE_PROPS = "p|px|py|pt|pb|pl|pr|ps|pe|m|mx|my|mt|mb|ml|mr|ms|me|gap|rowGap|columnGap|fz|size|radius|spacing|lh|h|w|miw|maw|mih|mah|gutter|verticalSpacing|horizontalSpacing";
+var STEP_PROP = new RegExp(`\\b(?:${SIZE_PROPS})\\s*=\\s*\\{?\\s*["'\`](?:xs|sm|md|lg|xl)["'\`]`, "g");
+var NUMBER_PROP = new RegExp(`\\b(?:${SIZE_PROPS})\\s*=\\s*\\{\\s*(?:-?\\d|r?em\\()`, "g");
+var STYLE_NUMBER = /\b(?:padding|margin|gap|fontSize|borderRadius|lineHeight|(?:padding|margin)(?:Top|Bottom|Left|Right|Inline|Block))\s*:\s*["'`]?-?\d/g;
 var SCRIPT = /* @__PURE__ */ new Set([".js", ".jsx", ".mjs", ".ts", ".tsx", ".mts"]);
 var MARKUP = /* @__PURE__ */ new Set([".html", ".vue", ".svelte", ".astro"]);
 var TAILWIND = "color font text spacing radius shadow ease animate container tracking leading blur default tw".split(" ").map((name) => `--${name}${name === "spacing" ? "" : "-"}`);
@@ -7468,8 +7471,9 @@ function jsxStyles(text2) {
 function readText(file, text2, styles) {
   const lineAt = (offset) => text2.slice(0, offset).split("\n").length;
   const reads = new Set([...text2.matchAll(/var\(\s*(--[\w-]+)/g)].map((match) => match[1]));
-  const steps = SCRIPT.has((0, import_node_path3.extname)(file)) || MARKUP.has((0, import_node_path3.extname)(file)) ? (text2.match(STEP_PROP) ?? []).length : 0;
-  (styles.mentions ??= /* @__PURE__ */ new Map()).set(file, { reads, steps });
+  const isCode = SCRIPT.has((0, import_node_path3.extname)(file)) || MARKUP.has((0, import_node_path3.extname)(file));
+  const count2 = (pattern) => isCode ? (text2.match(pattern) ?? []).length : 0;
+  (styles.mentions ??= /* @__PURE__ */ new Map()).set(file, { reads, steps: count2(STEP_PROP), numbers: count2(NUMBER_PROP) + count2(STYLE_NUMBER) });
   const known = /* @__PURE__ */ new Map();
   const setIn = (rule2) => {
     if (!known.has(rule2)) {
@@ -10678,6 +10682,13 @@ function checkStyles(styles, layers, config, project) {
       return false;
     return (habitsIn.get(`${file} ${scale}`)?.own ?? 0) >= 1;
   };
+  const sizing = { steps: 0, numbers: 0 };
+  for (const { steps, numbers } of (project ?? styles).mentions?.values() ?? []) {
+    sizing.steps += steps;
+    sizing.numbers += numbers;
+  }
+  const sizesByNumber = sizing.steps > 0 && sizing.numbers >= sizing.steps;
+  const isStylesheet2 = (file) => /\.(?:css|scss|sass|less|pcss|styl)$/i.test(file);
   for (const { property, value, disabled, file, context } of (project ?? styles).declarations) {
     const on = scalesOf(property).filter((scale) => scales.isScale(scale));
     if (on.length === 0 || disabled || context.some((rule2) => /^font-face/.test(rule2)))
@@ -11037,8 +11048,9 @@ function checkStyles(styles, layers, config, project) {
         const isOtherJob = first === "zIndex" || property.startsWith("scroll-");
         const isOwnScale = keepsOwnScale(file, first);
         const isOffSystemFile = !isOwnScale && isOffSystem(file, first);
+        const isByNumber = !isOwnScale && !isOffSystemFile && sizesByNumber && isStylesheet2(file);
         const isUnused = habit.tokens === 0 && habit.written >= PLENTY;
-        report(OFF_SCALE, isInside || isPaired || isWeight || isOtherJob || isOwnScale || isOffSystemFile || isUnused || property.startsWith("--") ? "warning" : "error", written, `${property} has ${written} written in, which is the value of ${either(same)}. It won't move when the token does. Use ${either(same)}${pick}.` + (isPaired ? ` It's beside ${ownSize}, which no token has, so the two may have been chosen together.` : "") + (isOwnScale && !isPaired ? ` Most ${SCALE_LABEL[first]} values in this file are sizes no token has, so it may be on a scale of its own and match by chance.` : "") + (isOffSystemFile && !isPaired ? ` Nothing in this file uses the system's tokens, and it has ${SCALE_LABEL[first]} values no token has, so it may size things its own way and match by chance.` : "") + (isHabit ? "" : isUnused ? ` All ${habit.written} ${SCALE_LABEL[first]} values here are written in, and none is a token, so the project may not use this scale at all: it's one decision to make rather than a slip.` : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written in like this, so it's one decision to make rather than a slip.`), { suggestions: same, ...!isHabit && { cause: `${OFF_SCALE} ${first}` } });
+        report(OFF_SCALE, isInside || isPaired || isWeight || isOtherJob || isOwnScale || isOffSystemFile || isByNumber || isUnused || property.startsWith("--") ? "warning" : "error", written, `${property} has ${written} written in, which is the value of ${either(same)}. It won't move when the token does. Use ${either(same)}${pick}.` + (isPaired ? ` It's beside ${ownSize}, which no token has, so the two may have been chosen together.` : "") + (isOwnScale && !isPaired ? ` Most ${SCALE_LABEL[first]} values in this file are sizes no token has, so it may be on a scale of its own and match by chance.` : "") + (isOffSystemFile && !isPaired ? ` Nothing in this file uses the system's tokens, and it has ${SCALE_LABEL[first]} values no token has, so it may size things its own way and match by chance.` : "") + (isByNumber && !isPaired ? ` This project gives its components sizes by number (${sizing.numbers} times) at least as often as by a step of the scale (${sizing.steps}), so it may not have settled on the scale, and this may match by chance.` : "") + (isHabit ? "" : isUnused ? ` All ${habit.written} ${SCALE_LABEL[first]} values here are written in, and none is a token, so the project may not use this scale at all: it's one decision to make rather than a slip.` : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written in like this, so it's one decision to make rather than a slip.`), { suggestions: same, ...!isHabit && { cause: `${OFF_SCALE} ${first}` } });
         return;
       }
       const near = first === "zIndex" ? void 0 : scales.almost(first, amount);

@@ -392,6 +392,19 @@ export function checkStyles(
     if ([...mentions.reads].some((name) => names.has(name) || (systemPrefix && name.startsWith(systemPrefix)))) return false;
     return (habitsIn.get(`${file} ${scale}`)?.own ?? 0) >= 1;
   };
+  /**
+   * A project that gives its components sizes by number (`gap={8}`, `fontSize: 12`) at least as often as by a step of
+   * the scale (`gap="xs"`) hasn't settled on the scale, and a stylesheet's size that lands on a token's value may do
+   * so by chance. Across seven rounds on projects it hadn't seen, stylesheet size errors in projects like these were
+   * right 14 times in 58, against 68 in 124 in the rest (accuracy/README.md, unseen18).
+   */
+  const sizing = { steps: 0, numbers: 0 };
+  for (const { steps, numbers } of (project ?? styles).mentions?.values() ?? []) {
+    sizing.steps += steps;
+    sizing.numbers += numbers;
+  }
+  const sizesByNumber = sizing.steps > 0 && sizing.numbers >= sizing.steps;
+  const isStylesheet = (file: string) => /\.(?:css|scss|sass|less|pcss|styl)$/i.test(file);
   for (const { property, value, disabled, file, context } of (project ?? styles).declarations) {
     const on = scalesOf(property).filter((scale) => scales.isScale(scale));
     if (on.length === 0 || disabled || context.some((rule) => /^font-face/.test(rule))) continue;
@@ -868,19 +881,23 @@ export function checkStyles(
         const isOtherJob = first === 'zIndex' || property.startsWith('scroll-');
         const isOwnScale = keepsOwnScale(file, first);
         const isOffSystemFile = !isOwnScale && isOffSystem(file, first);
+        const isByNumber = !isOwnScale && !isOffSystemFile && sizesByNumber && isStylesheet(file);
         // A project that writes many of a scale's values and never one of its tokens hasn't taken that scale up, and a
         // value matches a token by chance. On every round, errors like these were right 6 times in 24, against more
         // than half the rest (accuracy/README.md).
         const isUnused = habit.tokens === 0 && habit.written >= PLENTY;
         report(
           OFF_SCALE,
-          isInside || isPaired || isWeight || isOtherJob || isOwnScale || isOffSystemFile || isUnused || property.startsWith('--') ? 'warning' : 'error',
+          isInside || isPaired || isWeight || isOtherJob || isOwnScale || isOffSystemFile || isByNumber || isUnused || property.startsWith('--') ? 'warning' : 'error',
           written,
           `${property} has ${written} written in, which is the value of ${either(same)}. ` +
             `It won't move when the token does. Use ${either(same)}${pick}.` +
             (isPaired ? ` It's beside ${ownSize}, which no token has, so the two may have been chosen together.` : '') +
             (isOwnScale && !isPaired ? ` Most ${SCALE_LABEL[first]} values in this file are sizes no token has, so it may be on a scale of its own and match by chance.` : '') +
             (isOffSystemFile && !isPaired ? ` Nothing in this file uses the system's tokens, and it has ${SCALE_LABEL[first]} values no token has, so it may size things its own way and match by chance.` : '') +
+            (isByNumber && !isPaired
+              ? ` This project gives its components sizes by number (${sizing.numbers} times) at least as often as by a step of the scale (${sizing.steps}), so it may not have settled on the scale, and this may match by chance.`
+              : '') +
             (isHabit
               ? ''
               : isUnused

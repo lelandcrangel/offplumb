@@ -45,12 +45,19 @@ export interface Styles {
   /** Places that couldn't be read, so a clean result isn't taken to cover them. */
   unreadable: { file: string; line: number; reason: string }[];
   /** For each file, the custom properties it reads, and how many size props it gives components by a token's step
-   * (`p="md"`), which is how a component library's tokens are used from code. */
-  mentions?: Map<string, { reads: Set<string>; steps: number }>;
+   * (`p="md"`), which is how a component library's tokens are used from code, and how many it gives them by number
+   * (`gap={8}`, `fontSize: 12`), which isn't. */
+  mentions?: Map<string, { reads: Set<string>; steps: number; numbers: number }>;
 }
 
-/** A component library's size prop set to a step of its scale: Mantine's `p="md"`, `gap="xs"`, `fz="sm"`. */
-const STEP_PROP = /\b(?:p|px|py|pt|pb|pl|pr|ps|pe|m|mx|my|mt|mb|ml|mr|ms|me|gap|rowGap|columnGap|fz|size|radius|spacing|lh|h|w|miw|maw|mih|mah|gutter|verticalSpacing|horizontalSpacing)\s*=\s*\{?\s*["'`](?:xs|sm|md|lg|xl)["'`]/g;
+/** The props by which a component library's components are sized from code. */
+const SIZE_PROPS = 'p|px|py|pt|pb|pl|pr|ps|pe|m|mx|my|mt|mb|ml|mr|ms|me|gap|rowGap|columnGap|fz|size|radius|spacing|lh|h|w|miw|maw|mih|mah|gutter|verticalSpacing|horizontalSpacing';
+/** A size prop set to a step of its scale: Mantine's `p="md"`, `gap="xs"`, `fz="sm"`. */
+const STEP_PROP = new RegExp(`\\b(?:${SIZE_PROPS})\\s*=\\s*\\{?\\s*["'\`](?:xs|sm|md|lg|xl)["'\`]`, 'g');
+/** The same props given a number instead (`gap={8}`, `p={rem(12)}`), and sizes written as numbers in a style object
+ * (`fontSize: 12`, `padding: '12px 16px'`). */
+const NUMBER_PROP = new RegExp(`\\b(?:${SIZE_PROPS})\\s*=\\s*\\{\\s*(?:-?\\d|r?em\\()`, 'g');
+const STYLE_NUMBER = /\b(?:padding|margin|gap|fontSize|borderRadius|lineHeight|(?:padding|margin)(?:Top|Bottom|Left|Right|Inline|Block))\s*:\s*["'`]?-?\d/g;
 
 const SCRIPT = new Set(['.js', '.jsx', '.mjs', '.ts', '.tsx', '.mts']);
 const MARKUP = new Set(['.html', '.vue', '.svelte', '.astro']);
@@ -223,8 +230,9 @@ function jsxStyles(text: string): { property: string; value: string; offset: num
 function readText(file: string, text: string, styles: Styles) {
   const lineAt = (offset: number) => text.slice(0, offset).split('\n').length;
   const reads = new Set([...text.matchAll(/var\(\s*(--[\w-]+)/g)].map((match) => match[1]!));
-  const steps = SCRIPT.has(extname(file)) || MARKUP.has(extname(file)) ? (text.match(STEP_PROP) ?? []).length : 0;
-  (styles.mentions ??= new Map()).set(file, { reads, steps });
+  const isCode = SCRIPT.has(extname(file)) || MARKUP.has(extname(file));
+  const count = (pattern: RegExp) => (isCode ? (text.match(pattern) ?? []).length : 0);
+  (styles.mentions ??= new Map()).set(file, { reads, steps: count(STEP_PROP), numbers: count(NUMBER_PROP) + count(STYLE_NUMBER) });
 
   const known = new Map<unknown, string[]>();
   const setIn = (rule: Container | Document | undefined): string[] => {

@@ -345,6 +345,18 @@ describe('a size on a scale of its own', () => {
     const code = "export const A = () => <Stack gap=\"md\"><div style={{ padding: '16px', margin: '14px' }} /></Stack>;";
     expect(found({ 'tokens.css': TOKENS, 'src/a.tsx': code })).toContain('error off-scale 16px');
   });
+  // CLEAR's, Moonlit's and Next Level Blog's stylesheets, from the eighteenth unseen round, among others: across seven
+  // rounds, stylesheet size errors in projects that size components by number as often as by step were right 14 times in 58.
+  it('is a warning in a stylesheet of a project that sizes its components by number as often as by step', () => {
+    const sheet = '.a { padding: 16px; color: var(--text) }';
+    const byNumber = "export const A = () => <Stack gap={8} p=\"md\"><Box mt={12} /></Stack>;";
+    expect(found({ 'tokens.css': TOKENS, 'src/a.css': sheet, 'src/a.tsx': byNumber })).toContain('warning off-scale 16px');
+    // Steps more often than numbers, and it's an error, as it is in the code itself.
+    const bySteps = "export const A = () => <Stack gap=\"xs\" p=\"md\"><Box mt={12} /></Stack>;";
+    expect(found({ 'tokens.css': TOKENS, 'src/a.css': sheet, 'src/a.tsx': bySteps })).toContain('error off-scale 16px');
+    const inCode = "export const A = () => <Stack gap={8} p=\"md\"><div style={{ padding: '16px', color: 'var(--text)' }} /></Stack>;";
+    expect(found({ 'tokens.css': TOKENS, 'src/a.tsx': inCode })).toContain('error off-scale 16px');
+  });
 });
 
 // From five apps the rules hadn't seen (tldraw, qBittorrent, Docmost, VueUse's docs, Biome's site),
