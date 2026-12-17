@@ -723,6 +723,35 @@ Counted again on the same judged findings ([RUNS.md](RUNS.md#re-counts)), it too
 
 It doesn't touch PetClan's and Micromanage's chance matches, which are in code. Some projects weren't counted: another session cleared the rounds' installs while this ran, and Moonlit, Joye, Jupalyse, Micromanage, RegionRiders, Timely, dhis2, Indiebase and two of unseen17's had none left to check with. Like every re-count, this isn't evidence until a fresh round agrees. Data in `offplumb-rounds/numprops` (the measurement) and `offplumb-rounds/numfix` (the re-count).
 
+#### A fresh round for the number-sizing fix: unseen19
+
+24 Mantine projects no round had used, picked to bring the fix up. 250 apps that depend on `@mantine/core` were cloned and measured the way the build counts: 16 of the 24 give their components numbers at least as often as steps and write sizes in stylesheets, and 8 lean on steps, as a check. Nine keep the Mantine app in a subfolder. The old side is dc29032, the build just before the fix. As in unseen18, readers also judged errors drawn from those only the old build had, mixed in unmarked and kept out of the score.
+
+Four in-session readers, each given the reader's instructions, judged 379 findings from the source. The session ran outside the repo, so the hook that keeps readers away from the reports and configs wasn't there; their instructions told them not to open those.
+
+| | Right |
+| --- | --- |
+| Errors | 69 of 164 |
+| Sizes | 24 of 99 |
+| Colors | 27 of 46 |
+| Unknown tokens | 18 of 19 |
+| Warnings | 21 of 169 |
+| Errors only the old build had | 4 of 46 |
+
+The fix held. It took 2173 errors down to 902, 1271 of them stylesheet sizes (1081 in GameNode's clients alone, all 133 of LaraCollab's), and of the 46 drawn from those, 42 were wrong. The four right ones were a 12px font size in a shared view of GameNode's, where its own design notes ask for Mantine's scale; an 8px button radius there that stays round in a theme that squares every other button; a 20px gap in Linka's forms that its other stylesheets write as `--mantine-spacing-lg`; and a line height in SpaceshipIdle that repeats the one its theme sets for `sm`.
+
+Errors were right 42% of the time, against 47% in unseen18, because the size errors left are worse. Unknown tokens were right 18 times in 19, and colors 27 in 46. Eighteen errors were bugs: nine in GameNode, which writes `--mantine-colors-gray-0` where Mantine's name is `--mantine-color-gray-0`, so the color is lost; three misspelled or undeclared tokens in Puraxyz and two in Runestone (`--rs-radius-full`, where its scale has `--rs-radius-pill`); three fixed light colors in OpenGrades that show as bright lines or unreadable text in dark mode; and a `#666` note in HouseGig that's hard to read on its dark page.
+
+What was wrong (95):
+
+- **Sizes in code** (45 of 48 wrong). In projects that give components numbers as often as steps, size errors in code were right 2 times in 42: Flock 17 of 20 wrong, then Quanta, SwitchHosts, VolSeg and Flow. The readers gave the reason the fix was made for, but about `style={{ … }}`: numbers are how these projects size things. The measurement behind the fix found the opposite in code (21 of 31 right over seven rounds), so this needs measuring over every round before anything changes.
+- **Sizes in stylesheets** (30 of 51 wrong). Another system beside Mantine: Puraxyz's `--text-*` sizes (still errors, since its config reads only `vr/web`, where steps lead), Runestone's `--rs-*` tokens, Wikisim's `--hgap` and `--vgap`. Prose heading scales in OpenGrades and Runestone, a file of EASI's with its own small scale, and AeroTizen's layout module.
+- **Line heights**, in code and stylesheets both, were wrong 13 times in 13: each equals one of Mantine's, in projects that never use them, such as CodeMirror's 1.6 in Skillful.
+- **Colors** (19 of 46 wrong). Flow's block-editor previews and WordPress panels keep their own light palette (5), Flock's crash page and its macOS-style window buttons have fixed colors on purpose (5), and the rest are artwork, a brand button, a hazard sign and a status light with colors of their own.
+- **An unknown token** (1): a tooltip class nothing uses.
+
+Data in `offplumb-rounds/unseen19`. `cand/`, `cand-meta.json` and `cand-measure.json` are the candidates and how each was picked; `old-only-hidden.json` and `old-only-judged.json` are the 46 errors only the old build had, and `judge-input-all.json` and `judged-all-*.json` are the files as the readers saw them.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.
