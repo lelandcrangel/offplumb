@@ -30,13 +30,13 @@ const VITE = {
 };
 
 /** The files among these a project sets aside, by their path in it. */
-const aside = (root: string, files: string[]) => [...unrendered(files.map((file) => join(root, file))).keys()].map((file) => file.slice(root.length + 1)).sort();
+const aside = (root: string, files: string[]) => [...unrendered(files.map((file) => join(root, file))).keys()].map((file) => file.slice(root.length + 1).replaceAll('\\', '/')).sort();
 
 describe('code nothing renders', () => {
   it('has its findings set aside, kept for --strict and saying why', () => {
     const root = project(VITE);
     const config = { root, css: [join(root, 'src/tokens.css')], themes: [{ name: 'light', selector: ':root' }], styles: [join(root, 'src')] };
-    const where = (finding: { file: string; line: number }) => `${finding.file.slice(root.length + 1)}:${finding.line}`;
+    const where = (finding: { file: string; line: number }) => `${finding.file.slice(root.length + 1).replaceAll('\\', '/')}:${finding.line}`;
     expect(check(config).findings.filter(({ severity }) => severity === 'error').map(where).sort()).toEqual(['src/pages/Page.css:1', 'src/pages/Page.tsx:2']);
     const strict = check(config, { strict: true }).findings.filter(({ file }) => /Old\./.test(file));
     expect(strict.map(where).sort()).toEqual(['src/pages/Old.css:1', 'src/pages/Old.tsx:2']);
