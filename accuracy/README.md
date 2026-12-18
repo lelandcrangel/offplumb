@@ -752,6 +752,16 @@ What was wrong (95):
 
 Data in `offplumb-rounds/unseen19`. `cand/`, `cand-meta.json` and `cand-measure.json` are the candidates and how each was picked; `old-only-hidden.json` and `old-only-judged.json` are the 46 errors only the old build had, and `judge-input-all.json` and `judged-all-*.json` are the files as the readers saw them.
 
+#### Size errors in code, and line heights
+
+Unseen19's size errors in code were right 3 times in 48, against 21 of 31 in the measurement behind the number-sizing fix, so they were measured again over every round, 214 judged size errors in code that the build still calls errors. Taken together they were right 111 times in 214. In projects that give components numbers at least as often as steps, 18 of 67 were right, against 93 of 147 in the rest, but that's mostly unseen19: Flock, Flow, SwitchHosts, VolSeg and Wikisim had 31 wrong and none right, while Mantine DevTools, Markup, DashCam and SunoDL, with the same habit, had 11 right of 14. Nothing else split them. Neither the file's own habit, nor `style={{ … }}`, nor a bare number on the line, nor how far numbers lead (1.2 times the steps in Flock, 1.15 in DevTools) told right from wrong, so sizes in code are left as they are.
+
+What did split was the property. Line heights, in code and stylesheets both, were right 5 times in 49 over seven rounds, and never more than twice in a round. Each equaled one of Mantine's (1.4, 1.45, 1.55, 1.6, 1.65), and the readers kept saying why it was chance: a line height goes with the text it sets, Mantine's go with font sizes of their own, and 1.6 is also CodeMirror's, a prose default, anyone's. The five right ones paired a font size with its own line height, such as a `size="xs"` text at 1.4, Mantine's line height for `xs`.
+
+So a line height that equals only tokens a package sets, from `node_modules`, is a warning now, with a note saying why. A system's own line heights are still errors: in the answer key, written-in copies of them were drift 4 times in 5 (Mantine's own components, Shoelace, Vaadin, Web Awesome), and the key stays at 92% of 37. The kit stays at 54 of 68.
+
+Counted again on 32 projects with judged line-height errors ([RUNS.md](RUNS.md#re-counts)), with their installs put back first, it took 148 errors and only line heights. Of the 49 judged, 47 are warnings now, all five right ones among them; the two left are in projects that declare a line height of their own with the same value. Size errors went from 214 right of 447 (48%) to 209 of 400 (52%), and unseen19's errors from 69 of 164 to 69 of 151. Like every re-count, this isn't evidence until a fresh round agrees. Data in `offplumb-rounds/codesizes` (the measurement) and `offplumb-rounds/lhfix` (the re-count).
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.
