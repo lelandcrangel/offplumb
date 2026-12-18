@@ -787,6 +787,16 @@ The bugs: Hat's QR code border uses `--mantine-color-border`, which Mantine does
 
 Data in `offplumb-rounds/unseen20`.
 
+#### Code nothing renders
+
+Unseen20's biggest group of wrong errors was code that never renders, so the check now follows a React app's imports from its page. Where the app's page is an HTML file that loads its code (Vite, Electron, Tauri) or Create React App's `src/index`, every import is followed from there: lazy routes, aliases from the TypeScript and Vite configs, `.js` names for TypeScript files, globs and paths built under a fixed folder. Stories count as entries, since Storybook renders them, and so does any file a top-level config names. A finding in a file none of that reaches is set aside like one in a stylesheet nothing imports: a warning, kept for `--strict`, saying to delete the file if it's left over. Where an import can't be followed, or a framework loads files by where they are (Next.js, Remix, file-based routers, auto-imported components), the whole app counts as rendered. Of 232 Mantine React packages in the rounds, it can tell for 71.
+
+Across every judged round it sets aside 49 judged findings. Each file was checked by hand, and none is reached: Zhizhi's unrouted pages (18), Qclaw's `LoadingScreen`, `LogViewer` and a page only a test reads as text (13), and before unseen20 TapCanvas's agent panels, Surmai's `UserButton` whose only use is commented out, Veritas's `PromptRegistry`, SHM's `index.css` and `App.css`, and HouseGig's carousel (16). Readers judged 45 of them wrong. The four judged right, AssetMgr's `TriageFacets`, Hat's `PartyModifierCard` and two Veritas warnings, are in files nothing imports, which their readers didn't check; they're counted as lost all the same. None of the errors set aside before unseen20 was judged right (0 of 5).
+
+OpenStroid's four were a separate miss. Its settings page writes `id={`settings-${id}`}`, and the unused-class check took `settings-` as the start of class names built as the code runs, which kept every `.settings-*` rule as used. A name built for an `id`, `key`, `htmlFor`, `name`, `href` or a `data-` or `aria-` attribute, or after `#`, doesn't count as a class prefix now.
+
+Counted again with every installed project of rounds 12 and 17 to 23, 70 configs ([RUNS.md](RUNS.md#re-counts)), it took 178 errors and added nothing: 160 in code nothing renders (Zhizhi 148, Qclaw 8, Flock's three modals and status light that nothing imports, HouseGig's carousel) and OpenStroid's 18. Unseen20's errors go from 29 right of 95 (31%) to 29 of 71 (41%), its warnings from 18 of 149 to 17 of 134, and unseen19's errors from 69 of 164 to 69 of 163, the one taken being HouseGig's, judged taste. Like every re-count, this isn't evidence until a fresh round agrees. Data in `offplumb-rounds/unrendered`: `measure.mjs` and `rows.json` for the judged findings, `coverage.mjs`, and `run.sh` and `join.cjs` for the re-count.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.
