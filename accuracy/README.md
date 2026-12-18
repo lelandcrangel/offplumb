@@ -762,6 +762,31 @@ So a line height that equals only tokens a package sets, from `node_modules`, is
 
 Counted again on 32 projects with judged line-height errors ([RUNS.md](RUNS.md#re-counts)), with their installs put back first, it took 148 errors and only line heights. Of the 49 judged, 47 are warnings now, all five right ones among them; the two left are in projects that declare a line height of their own with the same value. Size errors went from 214 right of 447 (48%) to 209 of 400 (52%), and unseen19's errors from 69 of 164 to 69 of 151. Like every re-count, this isn't evidence until a fresh round agrees. Data in `offplumb-rounds/codesizes` (the measurement) and `offplumb-rounds/lhfix` (the re-count).
 
+#### A fresh round for the line-height change: unseen20
+
+The line-height change was tested on 23 Mantine apps no round had used, from the candidates unseen19 cloned and left. Seventeen write line heights equal to Mantine's, the case the change is for; six write none, as controls. PrintIT is on Mantine 6, which has no CSS tokens, so 22 were checked. The rules were at [9f9717a](https://github.com/lelandcrangel/offplumb/commit/9f9717a), against [a95fc89](https://github.com/lelandcrangel/offplumb/commit/a95fc89) for the old side. Four in-session readers judged 252 findings blind, with 18 errors only the old build had drawn in among them; as in unseen19, the session ran outside the repo, so their instructions, not the hook, kept them from the reports and configs.
+
+| | Right |
+| --- | --- |
+| Errors | 29 of 95 (31%) |
+| Sizes | 15 of 54 |
+| Colors | 13 of 27 |
+| Unknown tokens | 1 of 14 |
+| Warnings | 18 of 149 |
+| Errors only the old build had | 1 of 18 |
+
+The change held. It took 35 errors, all line heights, from 389 to 354, and of the 18 drawn, the readers found 17 wrong: 13 for the reason it was made for, a line height chosen for its text that equals Mantine's by chance (1.6 on monospace output, 1.65 on 13px prose), and four in code that never renders. The right one is Hat's `size="xs"` text set to 1.4, which is Mantine's line height for `xs` already. Illithid's two line heights stayed errors, since its theme sets its own, and both were judged taste.
+
+Errors were right less often than in any round since unseen8, and most of it is one thing:
+
+- **Code that never renders** (24 of 66 wrong). Zhizhi's pages that no route reaches import stylesheets full of undeclared tokens (`--sp-8`, `--fs-h3`, `--dur-base`): 13 errors, and the reason unknown tokens were right only once in 14. Qclaw's `LoadingScreen` and `LogViewer` are components nothing imports (7), and OpenStroid's settings stylesheet has classes no component uses (4). The build already sets aside stylesheets nothing imports and Next.js routes no layout loads, but not a component or page nothing reaches from the app's entry.
+- **Sizes chosen one at a time** (21). QuizApp (9), Hat and Illithid write sizes as numbers, and a 12px label or a 14px icon letter equals a token by chance.
+- **Outside the system** (11): ClinCalc's print and preview styles, LibreRambox's and PatentWB's own looks. **Another job** (6), **one theme** (3) and a wrong pairing (1) make up the rest.
+
+The bugs: Hat's QR code border uses `--mantine-color-border`, which Mantine doesn't have, so it draws nothing, and AgentCS's preview canvas is `#f8f9fa` in the dark scheme. Colors were drift more often than not, mostly Mantine's palette or the theme's own shades copied as hex (ComfySpaces' `#868e96`, `#51cf66` and `#ff6b6b`, FitRepacks' `brandDark` shades).
+
+Data in `offplumb-rounds/unseen20`.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.
