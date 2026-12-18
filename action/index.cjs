@@ -10688,6 +10688,10 @@ function checkStyles(styles, layers, config, project) {
     sizing.numbers += numbers;
   }
   const sizesByNumber = sizing.steps > 0 && sizing.numbers >= sizing.steps;
+  const fromPackage = (name) => {
+    const declared = [...layers.values()].flatMap((layer) => layer.get(name) ?? []);
+    return declared.length > 0 && declared.every(({ file }) => /[\\/]node_modules[\\/]/.test(file));
+  };
   const isStylesheet2 = (file) => /\.(?:css|scss|sass|less|pcss|styl)$/i.test(file);
   for (const { property, value, disabled, file, context } of (project ?? styles).declarations) {
     const on = scalesOf(property).filter((scale) => scales.isScale(scale));
@@ -11045,12 +11049,13 @@ function checkStyles(styles, layers, config, project) {
           return;
         const isPaired = !isInside && !!ownSize && ownSize !== written;
         const isWeight = first === "fontWeight";
+        const isLineHeight = first === "lineHeight" && same.every(fromPackage);
         const isOtherJob = first === "zIndex" || property.startsWith("scroll-");
         const isOwnScale = keepsOwnScale(file, first);
         const isOffSystemFile = !isOwnScale && isOffSystem(file, first);
         const isByNumber = !isOwnScale && !isOffSystemFile && sizesByNumber && isStylesheet2(file);
         const isUnused = habit.tokens === 0 && habit.written >= PLENTY;
-        report(OFF_SCALE, isInside || isPaired || isWeight || isOtherJob || isOwnScale || isOffSystemFile || isByNumber || isUnused || property.startsWith("--") ? "warning" : "error", written, `${property} has ${written} written in, which is the value of ${either(same)}. It won't move when the token does. Use ${either(same)}${pick}.` + (isPaired ? ` It's beside ${ownSize}, which no token has, so the two may have been chosen together.` : "") + (isOwnScale && !isPaired ? ` Most ${SCALE_LABEL[first]} values in this file are sizes no token has, so it may be on a scale of its own and match by chance.` : "") + (isOffSystemFile && !isPaired ? ` Nothing in this file uses the system's tokens, and it has ${SCALE_LABEL[first]} values no token has, so it may size things its own way and match by chance.` : "") + (isByNumber && !isPaired ? ` This project gives its components sizes by number (${sizing.numbers} times) at least as often as by a step of the scale (${sizing.steps}), so it may not have settled on the scale, and this may match by chance.` : "") + (isHabit ? "" : isUnused ? ` All ${habit.written} ${SCALE_LABEL[first]} values here are written in, and none is a token, so the project may not use this scale at all: it's one decision to make rather than a slip.` : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written in like this, so it's one decision to make rather than a slip.`), { suggestions: same, ...!isHabit && { cause: `${OFF_SCALE} ${first}` } });
+        report(OFF_SCALE, isInside || isPaired || isWeight || isLineHeight || isOtherJob || isOwnScale || isOffSystemFile || isByNumber || isUnused || property.startsWith("--") ? "warning" : "error", written, `${property} has ${written} written in, which is the value of ${either(same)}. It won't move when the token does. Use ${either(same)}${pick}.` + (isPaired ? ` It's beside ${ownSize}, which no token has, so the two may have been chosen together.` : "") + (isLineHeight && !isPaired && !isOwnScale && !isOffSystemFile && !isByNumber ? " A line height goes with the text it sets, so this may match a token meant for another size by chance." : "") + (isOwnScale && !isPaired ? ` Most ${SCALE_LABEL[first]} values in this file are sizes no token has, so it may be on a scale of its own and match by chance.` : "") + (isOffSystemFile && !isPaired ? ` Nothing in this file uses the system's tokens, and it has ${SCALE_LABEL[first]} values no token has, so it may size things its own way and match by chance.` : "") + (isByNumber && !isPaired ? ` This project gives its components sizes by number (${sizing.numbers} times) at least as often as by a step of the scale (${sizing.steps}), so it may not have settled on the scale, and this may match by chance.` : "") + (isHabit ? "" : isUnused ? ` All ${habit.written} ${SCALE_LABEL[first]} values here are written in, and none is a token, so the project may not use this scale at all: it's one decision to make rather than a slip.` : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written in like this, so it's one decision to make rather than a slip.`), { suggestions: same, ...!isHabit && { cause: `${OFF_SCALE} ${first}` } });
         return;
       }
       const near = first === "zIndex" ? void 0 : scales.almost(first, amount);

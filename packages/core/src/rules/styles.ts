@@ -404,6 +404,11 @@ export function checkStyles(
     sizing.numbers += numbers;
   }
   const sizesByNumber = sizing.steps > 0 && sizing.numbers >= sizing.steps;
+  /** A token every theme gets from an installed package, not from the project's own files. */
+  const fromPackage = (name: string) => {
+    const declared = [...layers.values()].flatMap((layer) => layer.get(name) ?? []);
+    return declared.length > 0 && declared.every(({ file }) => /[\\/]node_modules[\\/]/.test(file));
+  };
   const isStylesheet = (file: string) => /\.(?:css|scss|sass|less|pcss|styl)$/i.test(file);
   for (const { property, value, disabled, file, context } of (project ?? styles).declarations) {
     const on = scalesOf(property).filter((scale) => scales.isScale(scale));
@@ -875,6 +880,11 @@ export function checkStyles(
         // Few weights, so a match is often chance, and many projects write every one: right 7 times in 16 on
         // fifteen apps it hadn't seen (accuracy/README.md).
         const isWeight = first === 'fontWeight';
+        // A line height goes with the text it's on, and a few values (1.4, 1.5, 1.6) are everyone's, so one that equals
+        // a line height a package sets, such as Mantine's, mostly matches one meant for another text size: right 5 times
+        // in 49 across seven rounds of apps, and in no round more than twice. A system's own line heights are another
+        // matter: in the answer key, written-in copies of them were drift 4 times in 5 (accuracy/README.md).
+        const isLineHeight = first === 'lineHeight' && same.every(fromPackage);
         // A layer's token is named for its layer, and a number like 100 is anyone's: a z-index matched to a
         // dropdown's or a modal's was wrong 3 times in 3 on projects it hadn't seen. And a scroll offset isn't the
         // space between things that the spacing scale is for (accuracy/README.md).
@@ -888,11 +898,12 @@ export function checkStyles(
         const isUnused = habit.tokens === 0 && habit.written >= PLENTY;
         report(
           OFF_SCALE,
-          isInside || isPaired || isWeight || isOtherJob || isOwnScale || isOffSystemFile || isByNumber || isUnused || property.startsWith('--') ? 'warning' : 'error',
+          isInside || isPaired || isWeight || isLineHeight || isOtherJob || isOwnScale || isOffSystemFile || isByNumber || isUnused || property.startsWith('--') ? 'warning' : 'error',
           written,
           `${property} has ${written} written in, which is the value of ${either(same)}. ` +
             `It won't move when the token does. Use ${either(same)}${pick}.` +
             (isPaired ? ` It's beside ${ownSize}, which no token has, so the two may have been chosen together.` : '') +
+            (isLineHeight && !isPaired && !isOwnScale && !isOffSystemFile && !isByNumber ? ' A line height goes with the text it sets, so this may match a token meant for another size by chance.' : '') +
             (isOwnScale && !isPaired ? ` Most ${SCALE_LABEL[first]} values in this file are sizes no token has, so it may be on a scale of its own and match by chance.` : '') +
             (isOffSystemFile && !isPaired ? ` Nothing in this file uses the system's tokens, and it has ${SCALE_LABEL[first]} values no token has, so it may size things its own way and match by chance.` : '') +
             (isByNumber && !isPaired

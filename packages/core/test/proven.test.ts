@@ -434,4 +434,17 @@ describe('a value that is a token’s', () => {
     expect(styled('.a { line-height: 1.25 }').join()).not.toContain('error');
     expect(styled('.a { line-height: 1.2 }')).toEqual(['error off-scale 1.2']);
   });
+
+  // Right 5 times in 49 across seven rounds of apps: CodeMirror's 1.6, a prose 1.55, a badge's 1.4, each equal to one
+  // of Mantine's line heights, which go with a font size of their own. A system's own are still errors, as above.
+  it("or a line height a package sets, which goes with the text it's for", () => {
+    const root = mkdtempSync(join(tmpdir(), 'offplumb-'));
+    mkdirSync(join(root, 'node_modules/ui'), { recursive: true });
+    mkdirSync(join(root, 'src'));
+    writeFileSync(join(root, 'node_modules/ui/vars.css'), ":root { --line-height-sm: 1.4; --line-height-md: 1.55; --space-2: 8px; --space-4: 16px } [data-theme='dark'] { --space-4: 16px }");
+    writeFileSync(join(root, 'src/a.css'), '.a { line-height: 1.4; margin: 16px }');
+    const themes = [{ name: 'light', selector: ':root' }, { name: 'dark', selector: "[data-theme='dark']" }];
+    const { findings } = check({ css: [join(root, 'node_modules/ui/vars.css')], styles: [join(root, 'src')], root, themes }, { strict: true });
+    expect(findings.map(({ severity, value }) => `${severity} ${value}`)).toEqual(['warning 1.4', 'error 16px']);
+  });
 });
