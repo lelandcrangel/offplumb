@@ -14,6 +14,7 @@ import { loadTokenLayers } from './tokens.js';
 import { setByPackages } from './packages.js';
 import { forgetUsage, unusedKey, unusedStyles, type Unused } from './unused.js';
 import { outsideRoutes, unreached } from './reach.js';
+import { unrendered } from './render.js';
 import { hasLightDark, isDark, pickScheme } from './scheme.js';
 import type { Finding, OffplumbConfig, Report, ThemeConfig } from './types.js';
 
@@ -88,7 +89,8 @@ function runRules(config: OffplumbConfig, layers: ThemeLayers, before?: { view: 
   const stats = withMore(result.stats, more);
   setAside(findings, unusedStyles(styles.declarations, config.root ?? process.cwd(), cssOf(config)), stats);
   const files = findings.map(({ file }) => file);
-  setAsideUnreached(findings, new Map([...outsideRoutes(files, cssOf(config)), ...unreached(files)]), stats);
+  // Where more than one applies, the more particular why wins: an email or a route outside the system over code nothing renders.
+  setAsideUnreached(findings, new Map([...unrendered(files), ...outsideRoutes(files, cssOf(config)), ...unreached(files)]), stats);
   return {
     findings: [...themes.findings, ...findings],
     stats: { ...themes.stats, styles: stats },
@@ -115,8 +117,8 @@ function setAside(findings: Finding[], unused: Unused, stats: Report['stats']['s
 }
 
 /**
- * Findings in an email, or in a page that loads none of the system, can't be fixed with a token, so they're set
- * aside too, with why: kept for a diff and `--strict`, as warnings.
+ * Findings in an email, in a page that loads none of the system, or in code nothing renders, can't be fixed with a
+ * token, so they're set aside too, with why: kept for a diff and `--strict`, as warnings.
  */
 function setAsideUnreached(findings: Finding[], unreached: Map<string, string>, stats: Report['stats']['styles']) {
   for (const finding of findings) {

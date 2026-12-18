@@ -93,13 +93,13 @@ const ROUTE_WHY = "This is in a Next.js route whose layouts never load the syste
  */
 const GLOBAL_ERROR_WHY = "This is Next.js's global error page, which takes the root layout's place and loads none of the system's stylesheet, so its tokens don't reach it";
 const isGlobalError = (file: string, app: App) => dirname(file) === app.dir && /^global-error\.[cm]?[jt]sx?$/.test(basename(file));
-const CODE_FILES = ['.tsx', '.ts', '.jsx', '.js', '.mjs', '.cjs', '.mts', '.cts'];
-const STYLE_FILES = ['.css', '.scss', '.sass', '.less', '.pcss'];
+export const CODE_FILES = ['.tsx', '.ts', '.jsx', '.js', '.mjs', '.cjs', '.mts', '.cts'];
+export const STYLE_FILES = ['.css', '.scss', '.sass', '.less', '.pcss'];
 const WRAPPERS = ['layout', 'template'];
 /** Following more files than this from one place is too much to tell; then it counts as loading the system. */
 const MAX_FOLLOWED = 4000;
 
-interface App {
+export interface App {
   /** The `app` folder. */
   dir: string;
   /** The folder of the package it's in, whose node_modules and tsconfig paths resolve its imports. */
@@ -107,10 +107,10 @@ interface App {
   aliases: { prefix: string; suffix: string; targets: string[] }[];
 }
 
-const isStylesheet = (path: string) => STYLE_FILES.includes(extname(path).toLowerCase());
-const packageName = (specifier: string) => specifier.split('/').slice(0, specifier.startsWith('@') ? 2 : 1).join('/');
+export const isStylesheet = (path: string) => STYLE_FILES.includes(extname(path).toLowerCase());
+export const packageName = (specifier: string) => specifier.split('/').slice(0, specifier.startsWith('@') ? 2 : 1).join('/');
 
-function readJson(path: string): Record<string, unknown> | undefined {
+export function readJson(path: string): Record<string, unknown> | undefined {
   try {
     const text = readFileSync(path, 'utf8');
     // tsconfig allows comments and trailing commas; strings are kept whole, since `"@/*"` has a `/*` in it.
@@ -151,7 +151,7 @@ function readApp(dir: string, pkg: string): App | undefined {
 }
 
 /** The file a path names, trying the extensions and index files a bundler would, and Sass's partials. */
-function fileAt(path: string): string | undefined {
+export function fileAt(path: string): string | undefined {
   const name = basename(path);
   const candidates = [path, ...[...CODE_FILES, ...STYLE_FILES].map((extension) => path + extension), join(dirname(path), `_${name}.scss`), join(dirname(path), `_${name}`)];
   candidates.push(...[...CODE_FILES, '.scss', '.css'].flatMap((extension) => [join(path, `index${extension}`), join(path, `_index${extension}`)]));
@@ -168,7 +168,7 @@ function fileAt(path: string): string | undefined {
 }
 
 /** What a file imports: code's `import`, `export … from`, `require()` and `import()`, and a stylesheet's `@import`, `@use` and `@forward`. */
-function importsOf(file: string, text: string): string[] {
+export function importsOf(file: string, text: string): string[] {
   if (isStylesheet(file)) {
     return [...text.matchAll(/@(?:import|use|forward)\s+(?:url\(\s*)?['"]([^'"]+)['"]/g)].map((match) => match[1]!);
   }
@@ -179,10 +179,10 @@ function importsOf(file: string, text: string): string[] {
   return found;
 }
 
-type Target = { file: string } | { package: string } | { unknown: true } | undefined;
+export type Target = { file: string } | { package: string } | { unknown: true } | undefined;
 
 /** Where an import leads: a file of the project's, an installed package, or somewhere that can't be told. */
-function follow(specifier: string, from: string, app: App): Target {
+export function follow(specifier: string, from: string, app: App): Target {
   let spec = specifier.replace(/[?#].*$/, '');
   if (/^(?:node|sass|data|https?|virtual|bun):/.test(spec) || builtinModules.includes(spec)) return undefined;
   if (spec.startsWith('.') || spec.startsWith('/')) {

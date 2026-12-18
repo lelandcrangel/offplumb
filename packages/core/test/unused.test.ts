@@ -52,6 +52,17 @@ describe('rules that can never apply', () => {
     expect(result.maybes).toBe(1);
   });
 
+  it('doesn’t take a name built for an id as a class prefix', () => {
+    // OpenStroid, from the twentieth unseen round: `id={`settings-${id}`}` kept every `.settings-*` class as used.
+    const root = project({
+      ...APP,
+      'src/main.tsx':
+        "import './app.css';\nexport const Section = ({ id }) => <section id={`settings-${id}`} className=\"settings-section\"><a href={`#settings-${id}`} /></section>;",
+      'src/app.css': '.settings-section { color: #334155 }\n.settings-thanks-status { color: #334155 }',
+    });
+    expect(verdicts(root, ['src/app.css']).aside).toEqual(['settings-thanks-status']);
+  });
+
   it("sets aside a stylesheet nothing imports, unless the code puts stylesheet names together", () => {
     const files = {
       ...APP,

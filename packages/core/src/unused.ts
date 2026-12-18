@@ -143,8 +143,12 @@ function readUsage(folder: string): Usage | undefined {
       const parts = pattern!.split(/\[[\w:]+\]/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
       usage.scoped.push(new RegExp(`^${parts.join('[\\w-]+')}$`));
     }
-    for (const [, start] of plain.matchAll(/([A-Za-z_][\w-]*[-_])\$\{/g)) prefixes.add(start!);
-    for (const [, , start] of plain.matchAll(/(['"])([A-Za-z_][\w-]*[-_])\1\s*\+/g)) prefixes.add(start!);
+    // A name built for an id, a key or a data attribute isn't a class (`id={`settings-${id}`}`), and nor is an id
+    // selector's (`#settings-${id}`): OpenStroid's section ids hid 13 of its stylesheet's unused classes
+    // (accuracy/README.md, unseen20).
+    const classy = plain.replace(/(?<![\w-])(?:id|htmlFor|for|key|name|href|to|aria-[\w-]+|data-[\w-]+)\s*[=:]\s*\{?\s*`[^`]*`/g, '');
+    for (const [, start] of classy.matchAll(/(?<![\w#-])([A-Za-z_][\w-]*[-_])\$\{/g)) prefixes.add(start!);
+    for (const [, , start] of classy.matchAll(/(['"])([A-Za-z_][\w-]*[-_])\1\s*\+/g)) prefixes.add(start!);
   };
   const walk = (dir: string): boolean => {
     let entries;
