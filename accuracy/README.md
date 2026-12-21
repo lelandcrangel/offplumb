@@ -797,6 +797,36 @@ OpenStroid's four were a separate miss. Its settings page writes `id={`settings-
 
 Counted again with every installed project of rounds 12 and 17 to 23, 70 configs ([RUNS.md](RUNS.md#re-counts)), it took 178 errors and added nothing: 160 in code nothing renders (Zhizhi 148, Qclaw 8, Flock's three modals and status light that nothing imports, HouseGig's carousel) and OpenStroid's 18. Unseen20's errors go from 29 right of 95 (31%) to 29 of 71 (41%), its warnings from 18 of 149 to 17 of 134, and unseen19's errors from 69 of 164 to 69 of 163, the one taken being HouseGig's, judged taste. Like every re-count, this isn't evidence until a fresh round agrees. Data in `offplumb-rounds/unrendered`: `measure.mjs` and `rows.json` for the judged findings, `coverage.mjs`, and `run.sh` and `join.cjs` for the re-count.
 
+#### A fresh round for code nothing renders: unseen21
+
+The change was tested on Mantine apps no round had used, from the candidates unseen19 cloned and left. Each was measured first with the new build's `unrendered()` on its sources alone, and 24 were drawn by seed: 16 where it sets files aside, the 4 where it can tell and sets none aside, and 4 where it can't tell, two of them Next.js. In those 24 the change took 12 warnings and no error, because most of the files it sets aside there are main-process code, scripts and tests, which hold no findings. So nine more were added before anything was judged: every unused candidate where it sets aside at least two interface files (a stylesheet, or a file that imports Mantine). The two groups are counted apart below. Of the 33, 30 had findings. The rules were at [c567dd4](https://github.com/lelandcrangel/offplumb/commit/c567dd4), against [e28c43c](https://github.com/lelandcrangel/offplumb/commit/e28c43c) for the old side. Four in-session readers judged 301 findings blind, with 30 findings only the old build had drawn in among them: warnings as well as errors this time, since only one was an error. As in the last two rounds, their instructions, not the hook, kept them from the reports and configs.
+
+| | Right |
+| --- | --- |
+| Errors | 20 of 97 (21%) |
+| in the 24 drawn | 11 of 63 |
+| in the 9 added | 9 of 34 |
+| Sizes | 7 of 78 |
+| Colors | 9 of 15 |
+| Unknown tokens | 4 of 4 |
+| Warnings | 9 of 174 |
+| Findings only the old build had | 1 of 30 (the one error: wrong) |
+
+The change held, and did little. Across the 33 it took one error of 318 and 52 warnings of 2,453, and added nothing. Of the 30 drawn, readers judged 29 wrong, nine of them as never rendered (Mooreseditor's `DataSidebar` and `App.css`, Quantframe's `RivenPreview` stylesheet) and the rest as taste or false for what the value was. All 13 files were checked by hand and none is reached: Govee Bar's `LightList`, `LightItem` and `Footer`, Homm5 Runtime's repack panel, whose only use is commented out, and its cost editor, Chemdah's `AgentProperties` and `ApiCenterModal`, Autozone QA's `UsersNewButton`, and Sitesurf's two artifact components. The one judged right is a size in Sitesurf's `ArtifactToolMessage`, which nothing imports and its reader didn't check; it counts as lost all the same. So dead interface code is rarer than unseen20 made it look: there, two projects held 156 of the 160 errors the re-count took.
+
+Errors were right less often than in any round since the fifth, and nearly all of it is sizes: 7 right of 78, where colors were 9 of 15 and unknown tokens 4 of 4. The readers' tags for the 77 wrong errors:
+
+- **Outside the system** (33). Code that draws where Mantine's tokens don't reach or aren't the system: Kavynex's error fallback, which renders above `MantineProvider` (4), Echo's indicator window, which loads its own stylesheet and no Mantine (2), CDE's own interface around Mantine modals (3), Cursor Canvas's shim, which copies another product's look (3), and Latelier, which has its own tokens for gaps and writes padding and margins by hand (6).
+- **A one-off value** (25) and **one decision** (11). A 16px padding or a 4px corner that equals a token in a project that writes every size of that kind by hand: MiCinema (5), Quantframe (8), Electron Scripts Creator, Personal APIs, Story Viz.
+- **Small shapes**, under several tags: scrollbar thumbs (5: Drive Sonar, Electron Scripts Creator, Kavynex, Tablix, Quantframe), a radius of half the element's size that makes a circle or a pill (3: Latelier twice, Personal APIs), and 2px corners on swatches and bars.
+- **Never rendered** (4), which the change doesn't reach: Mooreseditor's `SortableRow` in a package of its own that nothing exports, and rules in Electron Scripts Creator's theme stylesheet for Mantine components the app never uses. Tablix's is a select at opacity 0.
+
+The readers differed as much as the rounds do: 3 right of 18 errors, 6 of 24, 2 of 30 and 9 of 25. Each had different projects, so the round can't say how much of that is the reader.
+
+The bugs: Quantframe reads three tokens Mantine doesn't have (`--mantine-color-primary`, `--mantine-color-primary-invert`, `--mantine-color-gray`), so a loader's text color and a border do nothing; Medium to Markdown's 404 page does the same with `--mantine-primary-color-hover`; and Chemdah's `#74c0fc` badge text can't be read in the light theme. The drift was mostly Mantine's grays or the theme's own colors copied as hex (Kill the Clipboard's `#f8f9fa`, `#495057` and `#e9ecef`, Wuhu's `#66c0f4`, Latelier's `#7c6af7`).
+
+Data in `offplumb-rounds/unseen21`: `measure-cand.mjs` and `pick.cjs` for the draw, `measure-ui.mjs` for the nine added, `tally.cjs` for the score.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.
