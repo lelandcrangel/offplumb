@@ -918,6 +918,20 @@ The bugs: Civ7 Mods Hub reads `--mantine-color-text-1`, which nothing declares, 
 
 Data in `offplumb-rounds/unseen22`: `pick.cjs` for the draw, `measure-cand.mjs` for the nine added, `tally.cjs` for the score, `taken.cjs` for the taken sizes and the second reading.
 
+#### A theme picked as the page runs
+
+Simple Start's 62 errors in unseen22 came from one line: `colors: selectedTheme.colors`, where `selectedTheme` is a ternary between the user's saved theme and a table of built-in ones read by the theme's name. The theme reader didn't read anything worked out by an operator, so the theme had no colors and every `--mantine-color-background-N` was a token that isn't there.
+
+A choice between values is read as either of them now ([3c9493d](https://github.com/lelandcrangel/offplumb/commit/3c9493d)): a ternary, `a || b`, `a ?? b`, and a table read by a key that isn't known, as in `themes[name]`. What every side agrees on keeps its value. Where the sides differ, or one can't be read, the names are declared and their values aren't known, which is how the reader already treated `generateColors()`. Any other operator is still not read.
+
+Simple Start also needed its import followed. `@/theme/themeColors` is an alias from `.wxt/tsconfig.json`, which the project's `tsconfig.json` extends and WXT writes when the project is installed; the rounds install without scripts, so the file wasn't there. The reader now follows a tsconfig's `extends` and `references`, and where no config gives an alias it tries `@/x` and `~/x` as `src/x` and then `x` in the nearest package.
+
+Measured from sources alone on all 341 project folders the rounds hold, a few of them twice (259 with a theme in a script), what the reader declares differs in five projects, and in each it only gains names. Three pick a theme as the page runs: Simple Start, Shoppy (`createTheme(SITE_CONFIG_MAP[site].mantine)`) and Volseg (`theme={themes[currentThemeType]}`). Two import their theme through an alias the reader couldn't follow: Codebloom and Envim, whose `tsconfig.json` only refers to others.
+
+Counted again on all 136 installed configs of rounds 12 and 17 to 25 ([RUNS.md](RUNS.md#re-counts)), errors went from 1,759 to 1,697 and nothing changed outside Simple Start: its 62 unknown-token errors and one warning are gone, and 39 size warnings are left. In the other four projects no finding read the names gained. Nine of the 63 were in unseen22's sample, all judged false, so that round's errors go from 37 right of 73 to 37 of 65, and its unknown tokens from 1 of 9 to 1 of 1. The other 71 unknown-token errors in those configs are untouched; they are misspelled or invented names (`--mantine-colors-gray-1`, `--mantine-color-primary-6`), not names a theme adds.
+
+The key stays at 92% of 37 and the kit at 54 of 68. Like every re-count, this isn't evidence until a fresh round agrees, and the pattern is rare enough (three projects among some 250 with a theme) that a plain draw may not bring it up. Data in `offplumb-rounds/themepick`: `names.mjs` for the sources, `run.sh` and `join.cjs` for the reports.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.
