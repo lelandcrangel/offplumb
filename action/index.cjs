@@ -8836,6 +8836,68 @@ function member(value, key2, at2) {
     return value.items[Number(key2)] ?? unknown(at2);
   return unknown(at2);
 }
+function namesOnly(value) {
+  if (value.kind === "object")
+    return { ...value, entries: new Map([...value.entries].map(([key2, inner]) => [key2, namesOnly(inner)])) };
+  if (value.kind === "array")
+    return { ...value, items: value.items.map(namesOnly) };
+  return unknown(value.at);
+}
+function either(a, b) {
+  if (a.kind === "unknown")
+    return namesOnly(b);
+  if (b.kind === "unknown")
+    return namesOnly(a);
+  if (a.kind === "object" && b.kind === "object") {
+    const entries = /* @__PURE__ */ new Map();
+    for (const key2 of /* @__PURE__ */ new Set([...a.entries.keys(), ...b.entries.keys()])) {
+      const one = a.entries.get(key2);
+      const other = b.entries.get(key2);
+      entries.set(key2, one && other ? either(one, other) : namesOnly(one ?? other));
+    }
+    return { at: a.at, kind: "object", entries };
+  }
+  if (a.kind === "array" && b.kind === "array") {
+    const items = Array.from({ length: Math.max(a.items.length, b.items.length) }, (_, index) => {
+      const one = a.items[index];
+      const other = b.items[index];
+      return one && other ? either(one, other) : namesOnly(one ?? other);
+    });
+    return { at: a.at, kind: "array", items };
+  }
+  if ((a.kind === "string" || a.kind === "number") && a.kind === b.kind && a.value === b.value)
+    return a;
+  if (a.kind === "virtual" && b.kind === "virtual" && a.name === b.name && a.light === b.light && a.dark === b.dark)
+    return a;
+  return unknown(a.at);
+}
+function anyOf(value) {
+  const inner = value.kind === "object" ? [...value.entries.values()] : value.kind === "array" ? value.items : [];
+  return inner.length ? inner.reduce(either) : unknown(value.at);
+}
+function choices(text2, start, stop) {
+  const found = [];
+  for (let index = start; index < stop; index++) {
+    const char = text2[index];
+    if (char === '"' || char === "'" || char === "`")
+      index = stringEnd(text2, index) - 1;
+    else if (char === "(" || char === "[" || char === "{")
+      index = closing2(text2, index) - 1;
+    else if (text2.startsWith("=>", index))
+      break;
+    else if (char === "?" && text2[index + 1] === "?")
+      found.push({ at: index++, operator: "??" });
+    else if (char === "?" && text2[index + 1] === "." && !/\d/.test(text2[index + 2] ?? ""))
+      index++;
+    else if (char === "?")
+      found.push({ at: index, operator: "?" });
+    else if (char === ":")
+      found.push({ at: index, operator: ":" });
+    else if (char === "|" && text2[index + 1] === "|")
+      found.push({ at: index++, operator: "||" });
+  }
+  return found;
+}
 function objectCall(name, args, at2) {
   const [first] = args;
   switch (name) {
@@ -8953,17 +9015,27 @@ function exports2(source, name) {
   return false;
 }
 function moduleAt(source, path) {
-  const base = /^\.{1,2}\//.test(path) ? (0, import_node_path4.resolve)((0, import_node_path4.dirname)(source.file), path) : aliased(source, path) ?? packageEntry(source, path);
-  if (!base)
-    return void 0;
-  const typed = base.match(/^(.*)\.([cm]?)js(x?)$/);
-  const candidates = [...ENDINGS.map((ending) => base + ending), ...typed ? [`${typed[1]}.${typed[2]}ts${typed[3]}`] : []];
-  for (const file of candidates) {
-    const text2 = file === base && !/\.[cm]?[jt]sx?$/.test(file) ? void 0 : source.read(file);
-    if (text2 !== void 0 && text2.length <= MAX_SIZE)
-      return sourceAt(file, text2, source);
+  const one = /^\.{1,2}\//.test(path) ? (0, import_node_path4.resolve)((0, import_node_path4.dirname)(source.file), path) : aliased(source, path) ?? packageEntry(source, path);
+  for (const base of one ? [one] : byConvention(source, path)) {
+    const typed = base.match(/^(.*)\.([cm]?)js(x?)$/);
+    const candidates = [...ENDINGS.map((ending) => base + ending), ...typed ? [`${typed[1]}.${typed[2]}ts${typed[3]}`] : []];
+    for (const file of candidates) {
+      const text2 = file === base && !/\.[cm]?[jt]sx?$/.test(file) ? void 0 : source.read(file);
+      if (text2 !== void 0 && text2.length <= MAX_SIZE)
+        return sourceAt(file, text2, source);
+    }
   }
   return void 0;
+}
+function byConvention(source, path) {
+  if (!/^[@~]\//.test(path))
+    return [];
+  for (let dir = (0, import_node_path4.dirname)(source.file); ; dir = (0, import_node_path4.dirname)(dir)) {
+    if (source.read((0, import_node_path4.resolve)(dir, "package.json")) !== void 0)
+      return [(0, import_node_path4.resolve)(dir, "src", path.slice(2)), (0, import_node_path4.resolve)(dir, path.slice(2))];
+    if ((0, import_node_path4.dirname)(dir) === dir)
+      return [];
+  }
 }
 function mantineNames(source) {
   const names = /* @__PURE__ */ new Map();
@@ -9012,26 +9084,45 @@ function exportFor(exports3, subpath) {
 function aliased(source, path) {
   for (let dir = (0, import_node_path4.dirname)(source.file); ; dir = (0, import_node_path4.dirname)(dir)) {
     for (const name of ["tsconfig.json", "jsconfig.json"]) {
-      const text2 = source.read((0, import_node_path4.resolve)(dir, name));
-      if (text2 === void 0)
-        continue;
-      const options = parse3(text2)?.compilerOptions;
-      const base = (0, import_node_path4.resolve)(dir, options?.baseUrl ?? ".");
-      for (const [pattern, targets] of Object.entries(options?.paths ?? {})) {
-        const [before, after = ""] = pattern.split("*");
-        const wild = pattern.includes("*");
-        if (wild ? !(path.startsWith(before) && path.endsWith(after) && path.length >= before.length + after.length) : path !== pattern)
-          continue;
-        const rest = wild ? path.slice(before.length, path.length - after.length) : "";
-        const [target] = targets;
-        if (target)
-          return (0, import_node_path4.resolve)(base, target.replace("*", rest));
-      }
-      return void 0;
+      if (source.read((0, import_node_path4.resolve)(dir, name)) !== void 0)
+        return aliasedIn(source, (0, import_node_path4.resolve)(dir, name), path, /* @__PURE__ */ new Set());
     }
     if ((0, import_node_path4.dirname)(dir) === dir)
       return void 0;
   }
+}
+function aliasedIn(source, config, path, seen) {
+  if (seen.has(config) || seen.size > 8)
+    return void 0;
+  seen.add(config);
+  const text2 = source.read(config);
+  if (text2 === void 0)
+    return void 0;
+  const json = parse3(text2);
+  const dir = (0, import_node_path4.dirname)(config);
+  const options = json?.compilerOptions;
+  const base = (0, import_node_path4.resolve)(dir, options?.baseUrl ?? ".");
+  for (const [pattern, targets] of Object.entries(options?.paths ?? {})) {
+    const [before, after = ""] = pattern.split("*");
+    const wild = pattern.includes("*");
+    if (wild ? !(path.startsWith(before) && path.endsWith(after) && path.length >= before.length + after.length) : path !== pattern)
+      continue;
+    const rest = wild ? path.slice(before.length, path.length - after.length) : "";
+    const [target] = targets;
+    if (target)
+      return (0, import_node_path4.resolve)(base, target.replace("*", rest));
+  }
+  const others = [
+    ...[json?.extends ?? []].flat().filter((one) => typeof one === "string" && one.startsWith(".")),
+    ...(json?.references ?? []).flatMap((one) => typeof one?.path === "string" ? [one.path] : [])
+  ];
+  for (const other of others) {
+    const file = (0, import_node_path4.resolve)(dir, other);
+    const found = aliasedIn(source, file.endsWith(".json") ? file : source.read(`${file}.json`) !== void 0 ? `${file}.json` : (0, import_node_path4.resolve)(file, "tsconfig.json"), path, seen);
+    if (found)
+      return found;
+  }
+  return void 0;
 }
 var Reading = class _Reading {
   source;
@@ -9045,15 +9136,50 @@ var Reading = class _Reading {
   /** The value of the expression at `index`, and where it ends. */
   expression(index, scope = /* @__PURE__ */ new Map()) {
     const { text: text2 } = this.source;
-    let { value, end } = this.primary(skipSpace(text2, index), scope);
+    const start = skipSpace(text2, index);
+    let { value, end } = this.primary(start, scope);
     const next = skipSpace(text2, end);
     if (text2.slice(end, next).includes("\n") && /[\w$'"`@#{}<]/.test(text2[next] ?? ""))
       return { value, end };
     end = next;
     if (end < text2.length && !/[,;)\]}]/.test(text2[end])) {
-      return { value: unknown(value.at), end: expressionEnd(text2, end) };
+      const stop = expressionEnd(text2, end);
+      return { value: this.chosen(start, stop, scope) ?? unknown(value.at), end: stop };
     }
     return { value, end };
+  }
+  /** What `a ? b : c`, `a || b` or `a ?? b` between two places may be, or undefined where that isn't what is there. */
+  chosen(start, stop, scope) {
+    const found = choices(this.source.text, start, stop);
+    const question = found.findIndex(({ operator }) => operator === "?");
+    if (question !== -1) {
+      let inner = 0;
+      for (const { at: at2, operator } of found.slice(question + 1)) {
+        if (operator === "?")
+          inner++;
+        else if (operator === ":" && inner-- === 0)
+          return either(this.between(found[question].at + 1, at2, scope), this.between(at2 + 1, stop, scope));
+      }
+      return void 0;
+    }
+    if (found.length === 0 || found.some(({ operator }) => operator === ":"))
+      return void 0;
+    const edges = [start, ...found.flatMap(({ at: at2 }) => [at2, at2 + 2]), stop];
+    const parts = [];
+    for (let index = 0; index < edges.length; index += 2)
+      parts.push(this.between(edges[index], edges[index + 1], scope));
+    return parts.reduce(either);
+  }
+  /** The value of the expression that fills `start` to `stop`. */
+  between(start, stop, scope) {
+    const { text: text2 } = this.source;
+    const from = skipSpace(text2, start);
+    if (from >= stop)
+      return unknown(start);
+    const { value, end } = this.primary(from, scope);
+    if (skipSpace(text2, end) >= stop)
+      return value;
+    return this.chosen(from, stop, scope) ?? unknown(from);
   }
   primary(index, scope) {
     const { text: text2 } = this.source;
@@ -9138,7 +9264,7 @@ var Reading = class _Reading {
       else if (text2[next] === "[") {
         const close = closing2(text2, next);
         const key2 = this.expression(next + 1, scope).value;
-        value = key2.kind === "string" || key2.kind === "number" ? member(value, String(key2.value), value.at) : unknown(value.at);
+        value = key2.kind === "string" || key2.kind === "number" ? member(value, String(key2.value), value.at) : anyOf(value);
         index = close;
       } else if (text2[next] === "." && WORD.test(text2[next + 1] ?? "")) {
         const key2 = readWord(text2, next + 1);
@@ -10505,7 +10631,7 @@ var BUNDLE = 5e3;
 var NONE = { tokens: 0, written: 0 };
 var SCALES = Object.keys(SCALE_LABEL);
 var unique = (items) => [...new Set(items)];
-var either = (names) => names.join(" or ");
+var either2 = (names) => names.join(" or ");
 var isText = (property, role) => role === "text" || !role && /^(?:fill|stroke)$|^--.*-color$/.test(kebab2(property));
 var isFaint = ({ property, value }) => property === "opacity" && parseFloat(value) < (value.endsWith("%") ? 100 : 1);
 function rootSize(declarations) {
@@ -10824,7 +10950,7 @@ function checkStyles(styles, layers, config, project) {
           // Text with no color takes the one around it, which may be what's meant.
           property === "color" ? "warning" : "error",
           `var(${name})`,
-          `${name} is only set in ${either(only)}, so in ${base} ${property} gets no value from it.`,
+          `${name} is only set in ${either2(only)}, so in ${base} ${property} gets no value from it.`,
           {},
           name
         );
@@ -10888,14 +11014,14 @@ function checkStyles(styles, layers, config, project) {
         const isPlain = BLACK_OR_WHITE.test(written);
         if (pair?.isOnOwn && !isUnreadable) {
           const still = tokensFor(written, role).filter((name) => !moves(name)).slice(0, 3);
-          report(RAW_COLOR, still.some((name) => !isForAThing(name, systemWords)) && !isPlain && !isShaded && !isKept && !isFixed ? "error" : "warning", written, `${property} has the color ${written} written in, on ${pair.partner.value}, which is a surface of its own in every theme, so it's right that it doesn't follow the theme. ` + (still.length ? `It won't change with the palette, though. ${either(still)} has the same color and stays the same in every theme.` : `No token that stays the same in every theme has this color.`), { suggestions: still, ...isFixed && { maybe: true } });
+          report(RAW_COLOR, still.some((name) => !isForAThing(name, systemWords)) && !isPlain && !isShaded && !isKept && !isFixed ? "error" : "warning", written, `${property} has the color ${written} written in, on ${pair.partner.value}, which is a surface of its own in every theme, so it's right that it doesn't follow the theme. ` + (still.length ? `It won't change with the palette, though. ${either2(still)} has the same color and stays the same in every theme.` : `No token that stays the same in every theme has this color.`), { suggestions: still, ...isFixed && { maybe: true } });
           return;
         }
         const pool = isExact ? copied : themed.length ? themed : tokensFor(written, role);
         const fit = pool.filter((name) => !isForAThing(name, systemWords));
         const any = [...fit, ...pool.filter((name) => !fit.includes(name))].slice(0, 3);
         const strays = fit.length > 0 && !isPlain || !!why;
-        report(RAW_COLOR, isUnreadable || strays && !isShaded && !isKept && !isFixed ? "error" : "warning", written, `${property} has the color ${written} written in, so it can't follow the theme or a change to the palette.${isUnreadable}${why} ` + (any.length ? `The same color is ${either(any)}.` : colored(written).length ? `No ${role ? `${role} ` : ""}token that follows the theme has this color.${misfit(written, role)}` : `No token has this color.`), { suggestions: any, ...!isUnreadable && isFixed && { maybe: true } });
+        report(RAW_COLOR, isUnreadable || strays && !isShaded && !isKept && !isFixed ? "error" : "warning", written, `${property} has the color ${written} written in, so it can't follow the theme or a change to the palette.${isUnreadable}${why} ` + (any.length ? `The same color is ${either2(any)}.` : colored(written).length ? `No ${role ? `${role} ` : ""}token that follows the theme has this color.${misfit(written, role)}` : `No token has this color.`), { suggestions: any, ...!isUnreadable && isFixed && { maybe: true } });
       };
       const walk = (nodes, isFallback = false) => {
         for (const node of nodes) {
@@ -10928,7 +11054,7 @@ function checkStyles(styles, layers, config, project) {
         const picked = config.themes.map((theme) => ({ theme: theme.name, text: tidy(pickScheme(switched, isDark(theme))) }));
         const same = [...names].filter((name) => picked.every(({ theme, text: text2 }) => tidy(resolver.declaration(name, theme)?.value ?? "") === text2)).filter((name) => suits(name, role) >= 0 && name !== property && !stateOfToken(name) && !/-(?:code|placeholder|backdrop|skeleton)(?:-|$)/.test(name)).sort((a, b) => rank(b, role) - rank(a, role)).slice(0, 3);
         if (same.length && new Set(picked.map(({ text: text2 }) => text2)).size > 1) {
-          report(RAW_COLOR, "warning", switched, `${property} writes out what ${either(same)} is in each theme, so it won't change with it. Use the token.`, { suggestions: same });
+          report(RAW_COLOR, "warning", switched, `${property} writes out what ${either2(same)} is in each theme, so it won't change with it. Use the token.`, { suggestions: same });
         }
       }
       if (themes.length > 1 && !follows) {
@@ -10967,7 +11093,7 @@ function checkStyles(styles, layers, config, project) {
           }
           const themed = instead.slice(0, 3);
           const isGlaring = why === GLARE && !pair?.isOnOwn && !pair?.stays;
-          report(PRIMITIVE_COLOR, isUnreadable || isGlaring ? "error" : "warning", `var(${name})`, `${property} uses ${name} directly. It is ${color} in every theme, so this can't follow the theme.${isUnreadable}${why}` + (themed.length ? ` Did you mean ${either(themed)}?` : misfit(color, role)), { suggestions: themed, values: valuesOf(name), chain: [name], ...!isUnreadable && !isGlaring && !why && themed.length === 0 && { maybe: true } }, name);
+          report(PRIMITIVE_COLOR, isUnreadable || isGlaring ? "error" : "warning", `var(${name})`, `${property} uses ${name} directly. It is ${color} in every theme, so this can't follow the theme.${isUnreadable}${why}` + (themed.length ? ` Did you mean ${either2(themed)}?` : misfit(color, role)), { suggestions: themed, values: valuesOf(name), chain: [name], ...!isUnreadable && !isGlaring && !why && themed.length === 0 && { maybe: true } }, name);
         }
       }
     }
@@ -10983,7 +11109,7 @@ function checkStyles(styles, layers, config, project) {
       const base0 = own2 && own2 !== wanted ? resolver.resolve(name, base).value : "";
       const same = base0 ? tokensFor(base0, wanted).filter((token) => token !== name && roleOfToken(token) === wanted && moves(token)).sort((a, b) => Number(JSON.stringify(valuesOf(b)) === value2) - Number(JSON.stringify(valuesOf(a)) === value2)).slice(0, 3) : [];
       if (same.length && !isLine && !isInverted) {
-        report(WRONG_ROLE, "warning", `var(${name})`, `${property} uses ${name}, which is a ${own2} token. It's the right color today, until ${own2 === "text" ? "text" : `${own2}s`} change. Did you mean ${either(same)}?`, { suggestions: same, values: valuesOf(name), chain: [name] }, name);
+        report(WRONG_ROLE, "warning", `var(${name})`, `${property} uses ${name}, which is a ${own2} token. It's the right color today, until ${own2 === "text" ? "text" : `${own2}s`} change. Did you mean ${either2(same)}?`, { suggestions: same, values: valuesOf(name), chain: [name] }, name);
       }
     }
     let ownSize;
@@ -11013,7 +11139,7 @@ function checkStyles(styles, layers, config, project) {
           // With no token of the right kind to use, it may be the size of the other thing that's meant.
           same.length ? "error" : "warning",
           `var(${name})`,
-          `${property} uses ${name}, which is a ${either(on.map((scale) => SCALE_LABEL[scale]))} token` + (chain.length > 1 ? ` (${chain.join(" → ")})` : "") + `. The value may look right today, but changing that scale would change this too. ` + (same.length ? `The ${SCALE_LABEL[expected[0]]} token with the same value is ${either(same)}.` : expected.length ? `Use a ${either(expected.map((scale) => SCALE_LABEL[scale]))} token.` : `There are no ${either(onto.map((scale) => SCALE_LABEL[scale]))} tokens to use.`),
+          `${property} uses ${name}, which is a ${either2(on.map((scale) => SCALE_LABEL[scale]))} token` + (chain.length > 1 ? ` (${chain.join(" → ")})` : "") + `. The value may look right today, but changing that scale would change this too. ` + (same.length ? `The ${SCALE_LABEL[expected[0]]} token with the same value is ${either2(same)}.` : expected.length ? `Use a ${either2(expected.map((scale) => SCALE_LABEL[scale]))} token.` : `There are no ${either2(onto.map((scale) => SCALE_LABEL[scale]))} tokens to use.`),
           { suggestions: same, chain, ...expected.length === 0 && { maybe: true } },
           name
         );
@@ -11043,7 +11169,7 @@ function checkStyles(styles, layers, config, project) {
       if (expected.includes("shadow") && references.length === 0 && value !== "none") {
         const same = scales.matching("shadow", value).map((token) => token.name);
         if (same.length) {
-          report(OFF_SCALE, "error", value, `${property} writes out the value of ${either(same)}. Use the token.`, { suggestions: same });
+          report(OFF_SCALE, "error", value, `${property} writes out the value of ${either2(same)}. Use the token.`, { suggestions: same });
         } else if (!follows && !/^(?:inherit|initial|unset|revert|revert-layer)$/.test(value)) {
           report(OFF_SCALE, "warning", value, `${property} is written by hand, and none of the shadow tokens is the same.`);
         }
@@ -11054,7 +11180,7 @@ function checkStyles(styles, layers, config, project) {
         return;
       const written = import_postcss_value_parser2.default.stringify(node);
       if (on.includes("easing") && node.type === "word" && EASING_WORD.test(written)) {
-        report(OFF_SCALE, "warning", written, `${property} uses ${written}, the browser's own curve. The easing tokens are ${either(scales.on("easing").slice(0, 3).map(({ name }) => name))}.`);
+        report(OFF_SCALE, "warning", written, `${property} uses ${written}, the browser's own curve. The easing tokens are ${either2(scales.on("easing").slice(0, 3).map(({ name }) => name))}.`);
         return;
       }
       const amount = property === "font-weight" && /^bold$/i.test(written) ? "700" : written;
@@ -11072,7 +11198,7 @@ function checkStyles(styles, layers, config, project) {
         return;
       if (written.startsWith("-"))
         return;
-      const labels = either(fits.map((scale) => SCALE_LABEL[scale]));
+      const labels = either2(fits.map((scale) => SCALE_LABEL[scale]));
       const forThis = (name) => {
         const [heading] = kebab2(name).match(/(?<=-)h[1-6]$/) ?? [];
         return !heading || declaration.within.some((rule2) => new RegExp(`\\b${heading}\\b`).test(rule2));
@@ -11101,7 +11227,7 @@ function checkStyles(styles, layers, config, project) {
           return length?.kind === "length" && length.amount > 0 && size.amount * 2 >= length.amount;
         }) : void 0;
         const isPlain = !isPaired && !isOwnScale && !isOffSystemFile && !isByNumber && !isUnused;
-        report(OFF_SCALE, isInside || isPaired || isWeight || isLineHeight || isOtherJob || isOwnScale || isOffSystemFile || isByNumber || isUnused || isRare || isScrollbar || round || property.startsWith("--") ? "warning" : "error", written, `${property} has ${written} written in, which is the value of ${either(same)}. It won't move when the token does. Use ${either(same)}${pick}.` + (isPaired ? ` It's beside ${ownSize}, which no token has, so the two may have been chosen together.` : "") + (isLineHeight && !isPaired && !isOwnScale && !isOffSystemFile && !isByNumber ? " A line height goes with the text it sets, so this may match a token meant for another size by chance." : "") + (isOwnScale && !isPaired ? ` Most ${SCALE_LABEL[first]} values in this file are sizes no token has, so it may be on a scale of its own and match by chance.` : "") + (isOffSystemFile && !isPaired ? ` Nothing in this file uses the system's tokens, and it has ${SCALE_LABEL[first]} values no token has, so it may size things its own way and match by chance.` : "") + (isByNumber && !isPaired ? ` This project gives its components sizes by number (${sizing.numbers} times) at least as often as by a step of the scale (${sizing.steps}), so it may not have settled on the scale, and this may match by chance.` : "") + (isScrollbar && isPlain ? ` A scrollbar's parts are the browser's, and no scale is meant for them, so this may match by chance.` : "") + (round && !isScrollbar && isPlain ? ` It's half of the ${round.property} beside it (${round.value}) or more, so it rounds the whole end and isn't a step of the scale.` : "") + (isRare && !isScrollbar && !round && isPlain ? usedTimes === 0 ? ` Nothing in the project uses ${either(same)}, and it writes this value ${times(writtenTimes)}, so it may not have taken this step up, and this may match by chance.` : ` The project uses ${either(same)} ${times(usedTimes)} and writes this value ${times(writtenTimes)}, so it may not have taken this step up, and this may match by chance.` : "") + (isHabit ? "" : isUnused ? ` All ${habit.written} ${SCALE_LABEL[first]} values here are written in, and none is a token, so the project may not use this scale at all: it's one decision to make rather than a slip.` : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written in like this, so it's one decision to make rather than a slip.`), { suggestions: same, ...!isHabit && { cause: `${OFF_SCALE} ${first}` } });
+        report(OFF_SCALE, isInside || isPaired || isWeight || isLineHeight || isOtherJob || isOwnScale || isOffSystemFile || isByNumber || isUnused || isRare || isScrollbar || round || property.startsWith("--") ? "warning" : "error", written, `${property} has ${written} written in, which is the value of ${either2(same)}. It won't move when the token does. Use ${either2(same)}${pick}.` + (isPaired ? ` It's beside ${ownSize}, which no token has, so the two may have been chosen together.` : "") + (isLineHeight && !isPaired && !isOwnScale && !isOffSystemFile && !isByNumber ? " A line height goes with the text it sets, so this may match a token meant for another size by chance." : "") + (isOwnScale && !isPaired ? ` Most ${SCALE_LABEL[first]} values in this file are sizes no token has, so it may be on a scale of its own and match by chance.` : "") + (isOffSystemFile && !isPaired ? ` Nothing in this file uses the system's tokens, and it has ${SCALE_LABEL[first]} values no token has, so it may size things its own way and match by chance.` : "") + (isByNumber && !isPaired ? ` This project gives its components sizes by number (${sizing.numbers} times) at least as often as by a step of the scale (${sizing.steps}), so it may not have settled on the scale, and this may match by chance.` : "") + (isScrollbar && isPlain ? ` A scrollbar's parts are the browser's, and no scale is meant for them, so this may match by chance.` : "") + (round && !isScrollbar && isPlain ? ` It's half of the ${round.property} beside it (${round.value}) or more, so it rounds the whole end and isn't a step of the scale.` : "") + (isRare && !isScrollbar && !round && isPlain ? usedTimes === 0 ? ` Nothing in the project uses ${either2(same)}, and it writes this value ${times(writtenTimes)}, so it may not have taken this step up, and this may match by chance.` : ` The project uses ${either2(same)} ${times(usedTimes)} and writes this value ${times(writtenTimes)}, so it may not have taken this step up, and this may match by chance.` : "") + (isHabit ? "" : isUnused ? ` All ${habit.written} ${SCALE_LABEL[first]} values here are written in, and none is a token, so the project may not use this scale at all: it's one decision to make rather than a slip.` : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written in like this, so it's one decision to make rather than a slip.`), { suggestions: same, ...!isHabit && { cause: `${OFF_SCALE} ${first}` } });
         return;
       }
       const near = first === "zIndex" ? void 0 : scales.almost(first, amount);

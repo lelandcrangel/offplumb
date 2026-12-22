@@ -221,6 +221,67 @@ function member(value: Value, key: string, at: number): Value {
   return unknown(at);
 }
 
+/** A value with its names and shape kept and nothing known of what they hold. */
+function namesOnly(value: Value): Value {
+  if (value.kind === 'object') return { ...value, entries: new Map([...value.entries].map(([key, inner]) => [key, namesOnly(inner)])) };
+  if (value.kind === 'array') return { ...value, items: value.items.map(namesOnly) };
+  return unknown(value.at);
+}
+
+/**
+ * What a value is when it may be either of two, as in `dark ? night : day`: what the two share. Where they differ, or
+ * one can't be read, the names stay and the values aren't known, so a theme picked as the page runs still declares
+ * its colors.
+ */
+function either(a: Value, b: Value): Value {
+  if (a.kind === 'unknown') return namesOnly(b);
+  if (b.kind === 'unknown') return namesOnly(a);
+  if (a.kind === 'object' && b.kind === 'object') {
+    const entries = new Map<string, Value>();
+    for (const key of new Set([...a.entries.keys(), ...b.entries.keys()])) {
+      const one = a.entries.get(key);
+      const other = b.entries.get(key);
+      entries.set(key, one && other ? either(one, other) : namesOnly((one ?? other)!));
+    }
+    return { at: a.at, kind: 'object', entries };
+  }
+  if (a.kind === 'array' && b.kind === 'array') {
+    const items = Array.from({ length: Math.max(a.items.length, b.items.length) }, (_, index) => {
+      const one = a.items[index];
+      const other = b.items[index];
+      return one && other ? either(one, other) : namesOnly((one ?? other)!);
+    });
+    return { at: a.at, kind: 'array', items };
+  }
+  if ((a.kind === 'string' || a.kind === 'number') && a.kind === b.kind && a.value === b.value) return a;
+  if (a.kind === 'virtual' && b.kind === 'virtual' && a.name === b.name && a.light === b.light && a.dark === b.dark) return a;
+  return unknown(a.at);
+}
+
+/** What `table[key]` may be when the key isn't known: any of the table's entries. */
+function anyOf(value: Value): Value {
+  const inner = value.kind === 'object' ? [...value.entries.values()] : value.kind === 'array' ? value.items : [];
+  return inner.length ? inner.reduce(either) : unknown(value.at);
+}
+
+/** The operators outside any brackets between two places that choose between values: a ternary's `?` and `:`, `||` and `??`. */
+function choices(text: string, start: number, stop: number): { at: number; operator: '?' | ':' | '||' | '??' }[] {
+  const found: { at: number; operator: '?' | ':' | '||' | '??' }[] = [];
+  for (let index = start; index < stop; index++) {
+    const char = text[index]!;
+    if (char === '"' || char === "'" || char === '`') index = stringEnd(text, index) - 1;
+    else if (char === '(' || char === '[' || char === '{') index = closing(text, index) - 1;
+    // A function's body is its own.
+    else if (text.startsWith('=>', index)) break;
+    else if (char === '?' && text[index + 1] === '?') found.push({ at: index++, operator: '??' });
+    else if (char === '?' && text[index + 1] === '.' && !/\d/.test(text[index + 2] ?? '')) index++;
+    else if (char === '?') found.push({ at: index, operator: '?' });
+    else if (char === ':') found.push({ at: index, operator: ':' });
+    else if (char === '|' && text[index + 1] === '|') found.push({ at: index++, operator: '||' });
+  }
+  return found;
+}
+
 /** `Object.entries`, `Object.values`, `Object.keys`, `Object.fromEntries` and `Object.assign`, on what can be read. */
 function objectCall(name: string, args: Value[], at: number): Value {
   const [first] = args;
@@ -344,15 +405,28 @@ function exports(source: Source, name: string): boolean {
  * extension is tried as the TypeScript one too.
  */
 function moduleAt(source: Source, path: string): Source | undefined {
-  const base = /^\.{1,2}\//.test(path) ? resolve(dirname(source.file), path) : (aliased(source, path) ?? packageEntry(source, path));
-  if (!base) return undefined;
-  const typed = base.match(/^(.*)\.([cm]?)js(x?)$/);
-  const candidates = [...ENDINGS.map((ending) => base + ending), ...(typed ? [`${typed[1]}.${typed[2]}ts${typed[3]}`] : [])];
-  for (const file of candidates) {
-    const text = file === base && !/\.[cm]?[jt]sx?$/.test(file) ? undefined : source.read(file);
-    if (text !== undefined && text.length <= MAX_SIZE) return sourceAt(file, text, source);
+  const one = /^\.{1,2}\//.test(path) ? resolve(dirname(source.file), path) : (aliased(source, path) ?? packageEntry(source, path));
+  for (const base of one ? [one] : byConvention(source, path)) {
+    const typed = base.match(/^(.*)\.([cm]?)js(x?)$/);
+    const candidates = [...ENDINGS.map((ending) => base + ending), ...(typed ? [`${typed[1]}.${typed[2]}ts${typed[3]}`] : [])];
+    for (const file of candidates) {
+      const text = file === base && !/\.[cm]?[jt]sx?$/.test(file) ? undefined : source.read(file);
+      if (text !== undefined && text.length <= MAX_SIZE) return sourceAt(file, text, source);
+    }
   }
   return undefined;
+}
+
+/**
+ * Where `@/theme` or `~/theme` usually goes when no config says: `src/theme` in the nearest package, or `theme` at its
+ * top. Vite sets the alias in its own config, and WXT and Nuxt in a tsconfig they write when the project is installed.
+ */
+function byConvention(source: Source, path: string): string[] {
+  if (!/^[@~]\//.test(path)) return [];
+  for (let dir = dirname(source.file); ; dir = dirname(dir)) {
+    if (source.read(resolve(dir, 'package.json')) !== undefined) return [resolve(dir, 'src', path.slice(2)), resolve(dir, path.slice(2))];
+    if (dirname(dir) === dir) return [];
+  }
 }
 
 /** The names this file imports Mantine's functions under → Mantine's own: `cd` → `createTheme` for `createTheme as cd`. */
@@ -408,22 +482,42 @@ export function exportFor(exports: unknown, subpath: string): string | undefined
 function aliased(source: Source, path: string): string | undefined {
   for (let dir = dirname(source.file); ; dir = dirname(dir)) {
     for (const name of ['tsconfig.json', 'jsconfig.json']) {
-      const text = source.read(resolve(dir, name));
-      if (text === undefined) continue;
-      const options = (parse(text) as { compilerOptions?: { baseUrl?: string; paths?: Record<string, string[]> } } | undefined)?.compilerOptions;
-      const base = resolve(dir, options?.baseUrl ?? '.');
-      for (const [pattern, targets] of Object.entries(options?.paths ?? {})) {
-        const [before, after = ''] = pattern.split('*');
-        const wild = pattern.includes('*');
-        if (wild ? !(path.startsWith(before!) && path.endsWith(after) && path.length >= before!.length + after.length) : path !== pattern) continue;
-        const rest = wild ? path.slice(before!.length, path.length - after.length) : '';
-        const [target] = targets;
-        if (target) return resolve(base, target.replace('*', rest));
-      }
-      return undefined;
+      if (source.read(resolve(dir, name)) !== undefined) return aliasedIn(source, resolve(dir, name), path, new Set());
     }
     if (dirname(dir) === dir) return undefined;
   }
+}
+
+/** The same from one config, then from those it extends or refers to: Vite's `tsconfig.app.json`, WXT's `.wxt/tsconfig.json`. */
+function aliasedIn(source: Source, config: string, path: string, seen: Set<string>): string | undefined {
+  if (seen.has(config) || seen.size > 8) return undefined;
+  seen.add(config);
+  const text = source.read(config);
+  if (text === undefined) return undefined;
+  const json = parse(text) as
+    | { compilerOptions?: { baseUrl?: string; paths?: Record<string, string[]> }; extends?: string | string[]; references?: { path?: string }[] }
+    | undefined;
+  const dir = dirname(config);
+  const options = json?.compilerOptions;
+  const base = resolve(dir, options?.baseUrl ?? '.');
+  for (const [pattern, targets] of Object.entries(options?.paths ?? {})) {
+    const [before, after = ''] = pattern.split('*');
+    const wild = pattern.includes('*');
+    if (wild ? !(path.startsWith(before!) && path.endsWith(after) && path.length >= before!.length + after.length) : path !== pattern) continue;
+    const rest = wild ? path.slice(before!.length, path.length - after.length) : '';
+    const [target] = targets;
+    if (target) return resolve(base, target.replace('*', rest));
+  }
+  const others = [
+    ...[json?.extends ?? []].flat().filter((one) => typeof one === 'string' && one.startsWith('.')),
+    ...(json?.references ?? []).flatMap((one) => (typeof one?.path === 'string' ? [one.path] : [])),
+  ];
+  for (const other of others) {
+    const file = resolve(dir, other);
+    const found = aliasedIn(source, file.endsWith('.json') ? file : source.read(`${file}.json`) !== undefined ? `${file}.json` : resolve(file, 'tsconfig.json'), path, seen);
+    if (found) return found;
+  }
+  return undefined;
 }
 
 /** Reads the values of expressions in one file. */
@@ -438,16 +532,48 @@ class Reading {
   /** The value of the expression at `index`, and where it ends. */
   expression(index: number, scope: Scope = new Map()): { value: Value; end: number } {
     const { text } = this.source;
-    let { value, end } = this.primary(skipSpace(text, index), scope);
+    const start = skipSpace(text, index);
+    let { value, end } = this.primary(start, scope);
     const next = skipSpace(text, end);
     // A line break before a new statement ends it, where a semicolon was left out.
     if (text.slice(end, next).includes('\n') && /[\w$'"`@#{}<]/.test(text[next] ?? '')) return { value, end };
     end = next;
-    // Anything worked out from operators, like a ternary or `a || b`, isn't read.
+    // A choice between values, like a ternary or `a || b`, is either of them. Anything else worked out from operators isn't read.
     if (end < text.length && !/[,;)\]}]/.test(text[end]!)) {
-      return { value: unknown(value.at), end: expressionEnd(text, end) };
+      const stop = expressionEnd(text, end);
+      return { value: this.chosen(start, stop, scope) ?? unknown(value.at), end: stop };
     }
     return { value, end };
+  }
+
+  /** What `a ? b : c`, `a || b` or `a ?? b` between two places may be, or undefined where that isn't what is there. */
+  private chosen(start: number, stop: number, scope: Scope): Value | undefined {
+    const found = choices(this.source.text, start, stop);
+    const question = found.findIndex(({ operator }) => operator === '?');
+    if (question !== -1) {
+      // Its own `:` is the first that doesn't belong to a ternary inside it.
+      let inner = 0;
+      for (const { at, operator } of found.slice(question + 1)) {
+        if (operator === '?') inner++;
+        else if (operator === ':' && inner-- === 0) return either(this.between(found[question]!.at + 1, at, scope), this.between(at + 1, stop, scope));
+      }
+      return undefined;
+    }
+    if (found.length === 0 || found.some(({ operator }) => operator === ':')) return undefined;
+    const edges = [start, ...found.flatMap(({ at }) => [at, at + 2]), stop];
+    const parts: Value[] = [];
+    for (let index = 0; index < edges.length; index += 2) parts.push(this.between(edges[index]!, edges[index + 1]!, scope));
+    return parts.reduce(either);
+  }
+
+  /** The value of the expression that fills `start` to `stop`. */
+  private between(start: number, stop: number, scope: Scope): Value {
+    const { text } = this.source;
+    const from = skipSpace(text, start);
+    if (from >= stop) return unknown(start);
+    const { value, end } = this.primary(from, scope);
+    if (skipSpace(text, end) >= stop) return value;
+    return this.chosen(from, stop, scope) ?? unknown(from);
   }
 
   private primary(index: number, scope: Scope): { value: Value; end: number } {
@@ -527,7 +653,7 @@ class Reading {
       else if (text[next] === '[') {
         const close = closing(text, next);
         const key = this.expression(next + 1, scope).value;
-        value = key.kind === 'string' || key.kind === 'number' ? member(value, String(key.value), value.at) : unknown(value.at);
+        value = key.kind === 'string' || key.kind === 'number' ? member(value, String(key.value), value.at) : anyOf(value);
         index = close;
       } else if (text[next] === '.' && WORD.test(text[next + 1] ?? '')) {
         const key = readWord(text, next + 1);

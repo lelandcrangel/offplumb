@@ -77,10 +77,81 @@ describe("a Mantine theme's", () => {
     expect(found).toContain('2 all --mantine-color-ruffle-orange-4 #ffad33');
   });
 
+  it('colors from an alias in a config the tsconfig extends or refers to, and from @/ with no config at all', () => {
+    const files = {
+      'package.json': '{}',
+      'src/theme.ts': 'export const theme = createTheme({ colors: { "ruffle-orange": colorsTuple("#ffad33") } });',
+      'src/app/layout.tsx': 'import { theme } from "@/theme";\n<MantineProvider theme={theme}>',
+    };
+    const paths = '{ "compilerOptions": { "paths": { "@/*": ["../src/*"] } } }';
+    for (const configs of [
+      { 'tsconfig.json': '{ "extends": "./.wxt/tsconfig.json" }', '.wxt/tsconfig.json': paths },
+      { 'tsconfig.json': '{ "files": [], "references": [{ "path": "./config/tsconfig.app.json" }] }', 'config/tsconfig.app.json': paths },
+      // The config that would say is written when the project is installed, and isn't there.
+      { 'tsconfig.json': '{ "extends": "./.wxt/tsconfig.json" }' },
+      {},
+    ]) {
+      expect(sets({ ...files, ...configs }, 'src/app/layout.tsx'), Object.keys(configs).join(' ')).toContain('2 all --mantine-color-ruffle-orange-4 #ffad33');
+    }
+    // A package named `@/…` can't exist, but one named `@acme/theme` can, and isn't looked for under src.
+    expect(sets({ ...files, 'src/app/layout.tsx': 'import { theme } from "@acme/theme";\n<MantineProvider theme={theme}>' }, 'src/app/layout.tsx')).toEqual([]);
+  });
+
   it("colors worked out when the page runs, by name alone", () => {
     expect(sets({ 'src/theme.tsx': "createTheme({ colors: { brand: generateColors('#fa9549') } })" })).toContain(
       '1 all --mantine-color-brand-0 ?',
     );
+  });
+
+  // Simple Start (unseen22) picks its theme from the user's setting as the page runs.
+  it('colors from a theme picked as the page runs, by name where the choices differ', () => {
+    const themes =
+      'export const themes = {\n  light: { colors: { background: ["#fff", "#f3f3f3", "#e9ecef", "#dee2e6", "#ced4da", "#adb5bd", "#868e96", "#495057", "#333", "#111"], brand: colorsTuple("#fa9549") } },\n' +
+      '  dark: { colors: { background: ["#181818", "#2f2f2f", "#464646", "#5d5d5d", "#747474", "#8c8c8c", "#a3a3a3", "#bababa", "#d1d1d1", "#e8e8e8"], brand: colorsTuple("#fa9549") } },\n};';
+    const found = sets({
+      'src/themes.ts': themes,
+      'src/theme.tsx':
+        'import { themes } from "./themes";\nexport const App = () => {\n  const { name, custom } = useTheme();\n  const saved = custom.find((one) => one.name === name);\n' +
+        '  const picked =\n    name.includes("saved") && saved !== undefined\n      ? saved\n      : isBuiltIn(name)\n        ? themes[name]\n        : themes.light;\n' +
+        '  const theme = createTheme({\n    colors: picked.colors,\n    primaryColor: saved !== undefined ? "custom" : "blue",\n  });\n  return <MantineProvider theme={theme} />;\n};',
+    });
+    // Placed where the table of themes is named, on line 9 or 10.
+    const has = (name: string) => found.some((line) => new RegExp(`^(?:9|10) ${name.replace(/[?()]/g, '\\$&')}$`).test(line));
+    expect(has('all --mantine-color-background-0 ?')).toBe(true);
+    expect(has('all --mantine-color-background-9 ?')).toBe(true);
+    expect(has('light --mantine-color-background-filled var(--mantine-color-background-6)')).toBe(true);
+    // What every choice that can be read agrees on is still not known here: one choice is the user's own theme.
+    expect(has('all --mantine-color-brand-4 ?')).toBe(true);
+    // A string that may be one of two isn't known, so nothing is said about the primary color.
+    expect(found.some((line) => line.includes('--mantine-primary-color-'))).toBe(false);
+  });
+
+  it('colors from either side of ||, ?? or a ternary, and a table read by a key that is not known', () => {
+    const tables = 'const day = { ink: colorsTuple("#111") };\nconst night = { ink: colorsTuple("#eee"), glow: colorsTuple("#0ff") };\nconst all = { day, night };\n';
+    for (const colors of ['dark ? night : day', 'props.colors || day', 'stored?.colors ?? night', 'all[mode]', 'ready && dark ? night : day']) {
+      const found = sets({ 'src/theme.tsx': `${tables}createTheme({ colors: ${colors}, fontFamily: "Inter" })` });
+      // Each on the line of the table it is from.
+      expect(found.some((line) => / all --mantine-color-ink-0 \?$/.test(line)), colors).toBe(true);
+      expect(found, colors).toContain('4 all --mantine-font-family Inter');
+      if (colors !== 'props.colors || day') expect(found, colors).toContain('2 all --mantine-color-glow-0 ?');
+    }
+  });
+
+  it('a value every choice agrees on, kept', () => {
+    const found = sets({
+      'src/theme.tsx': 'const day = { ink: colorsTuple("#111"), paper: colorsTuple("#fff") };\nconst night = { ink: colorsTuple("#111"), paper: colorsTuple("#000") };\ncreateTheme({ colors: dark ? night : day })',
+    });
+    expect(found.some((line) => / all --mantine-color-ink-3 #111$/.test(line))).toBe(true);
+    expect(found.some((line) => / all --mantine-color-paper-3 \?$/.test(line))).toBe(true);
+  });
+
+  it('nothing from other operators: a sum, a comparison or && is not a choice between values', () => {
+    const tables = 'const day = { ink: colorsTuple("#111") };\n';
+    for (const colors of ['dark && day', 'merge(day) + 1', 'day === night', 'dark ? pick(day) : build()']) {
+      const found = sets({ 'src/theme.tsx': `${tables}createTheme({ colors: ${colors}, fontFamily: "Inter" })` });
+      expect(found.some((line) => line.includes('--mantine-color-ink')), colors).toBe(false);
+      expect(found, colors).toContain('2 all --mantine-font-family Inter');
+    }
   });
 
   it('virtual colors, a shade of one color in each scheme', () => {
