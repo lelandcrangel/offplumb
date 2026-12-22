@@ -103,6 +103,7 @@ On Linux, Windows and macOS, with the history in [GitHub Actions](https://github
 | --- | --- | --- |
 | 2026-11-30 | The MCP server with real agents, some with it and some without | `CLAUDE.md`, Testing the MCP server |
 | 2026-12-01 | Pages loaded in headless Chrome in each theme | `experiments/pages/README.md` |
+| 2026-12-22 | `sizekinds`: all 314 judged size errors still errors (rounds 12 and 17 to 24, 72 projects), tagged by where the token is declared and how often the project uses the step. Nothing changed | [README](README.md), Size errors, by how often the project uses the step |
 
 [ac95e0c]: https://github.com/lelandcrangel/offplumb/commit/ac95e0c
 [cf4bc25]: https://github.com/lelandcrangel/offplumb/commit/cf4bc25

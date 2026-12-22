@@ -827,6 +827,34 @@ The bugs: Quantframe reads three tokens Mantine doesn't have (`--mantine-color-p
 
 Data in `offplumb-rounds/unseen21`: `measure-cand.mjs` and `pick.cjs` for the draw, `measure-ui.mjs` for the nine added, `tally.cjs` for the score.
 
+#### Size errors, by how often the project uses the step
+
+Unseen21's size errors were right 7 times in 78, so every judged size error the build still calls an error was tagged again before anything was changed: 314 in 72 projects, from unseen9 and unseen14 to unseen21. Each was tagged with its property, what it's on (a scrollbar, a raw element, a component), where the token it matched is declared, and how often the project uses that very step (`gap="md"`, `var(--mantine-spacing-md)`, `theme.spacing.md`) against how often it writes the same value by hand.
+
+| Size errors | Right | Up to unseen18 | Unseen19 to 21 |
+| --- | --- | --- | --- |
+| All | 121 of 314 | 81 of 115 | 40 of 199 |
+| The project declares the token itself | 50 of 93 | 29 of 38 | 21 of 55 |
+| Only a package declares it | 71 of 221 | 52 of 77 | 19 of 144 |
+| and the project uses the step less often than it writes the value | 5 of 62 | 5 of 7 | 0 of 55 |
+| and it uses the step at least as often | 66 of 159 | 47 of 70 | 19 of 89 |
+| A scrollbar's thumb | 0 of 5 | | 0 of 5 |
+| A radius of half the thing's size or more | 0 of 8 | 0 of 1 | 0 of 7 |
+| In code, in a file that imports nothing from Mantine | 5 of 32 | 3 of 11 | 2 of 21 |
+
+The biggest split is the rounds themselves, and no tag explains it. Up to unseen18, size errors were right 81 times in 115; in the three rounds since, 40 in 199, and every row of the table splits the same way. The readers' prompt hasn't changed since unseen17. The later projects have fewer stars (a median of 6, against 40), but stars don't follow it either: the four later projects with 100 or more were right 0 times in 27. The early side is thin, only the 20 projects whose installs were put back for the line-height re-count, so some of the gap may be which projects those were.
+
+What did split, on both sides:
+
+- **Where the token is declared.** A size that equals a token the project declares itself, in its theme or as a token of its own, was right about half the time: Torbox's and Joye's themes set their own spacing and radius, and EASI and Puraxyz keep tokens under names of their own. One that equals only Mantine's defaults was right a third of the time.
+- **How often the project uses the step.** Among those, where the project uses the matched step less often than it writes the value by hand, errors were right 5 times in 62, in 30 projects: Latelier (8), Puraxyz's matches to Mantine's font sizes (7), Wikisim (4), Cursor Canvas, GameNode. In 21 projects the step is never used at all (1 of 32). All five right ones are from before unseen17: three in AusSpeedruns, which uses the `md` spacing step 70 times and writes 1rem 99 times, and one each in Truevote and DashCam.
+- **A raw element or a component, in code.** A size on a raw element (`<div style={{ … }}>`) was right 19 times in 82, against 46 in 99 on a component, and it holds with the step-use group taken out: 18 of 59 against 45 of 83.
+- **Small shapes.** Scrollbar thumbs (0 of 5) and radii that only make a circle or a pill (0 of 8). A radius on a thing 16px or less was right 1 time in 12, and that one is a button the tag misread, taking the 12px icon inside it for its size.
+
+What didn't: the property (radius 38 of 95, font size 26 of 87, spacing 57 of 128), a stylesheet or code (56 of 132, 65 of 182), and how much of the whole scale is written by hand (90% or more, 31 of 113; less, 68 of 150).
+
+Nothing was changed. Making the step-use group and the two shapes warnings would take 72 of these errors, 6 of them right, and leave 115 right of 242 (48%). It wouldn't fix the later rounds: unseen19 to 21 would go from 40 of 199 to 39 of 135, and unseen21 from 7 of 78 to 6 of 42. The counts of each step's uses are a search of the sources, not the build's, which counts tokens by scale and not by step; and the cut was found on these same findings, so like a re-count it isn't evidence until a fresh round. Data in `offplumb-rounds/sizekinds`: `measure.cjs`, `tokens.mjs` and `uses.cjs` write the tags to `rows.json`, and `tally.cjs`, `tally2.cjs` and `cuts.cjs` count them.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.
