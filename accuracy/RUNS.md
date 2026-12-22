@@ -73,6 +73,7 @@ The same judged findings counted again under a change. They say what a change do
 | 2026-12-16 | `numprops`, `numfix` | [f511e34] a stylesheet's size is a warning in a project that gives components numbers at least as often as steps | rounds 12 and 17 to 21, 98 projects (installs for 11 more were gone) | 270 of 475 → 264 of 444; round 21 46 of 95 → 44 of 87 |
 | 2026-12-17 | `codesizes`, `lhfix` | [5d4e6a7] a line height equal only to a package's token is a warning | 32 projects from rounds 12 and 17 to 22 with judged line-height errors | size errors 214 of 447 → 209 of 400; round 22 69 of 164 → 69 of 151 |
 | 2026-12-18 | `unrendered` | [d4ac2de] code nothing renders set aside; an id's built name isn't a class prefix | 70 installed configs from rounds 12 and 17 to 23 | round 23 29 of 95 → 29 of 71; round 22 69 of 164 → 69 of 163 |
+| 2026-12-22 | `sizefix` | [61a162d] a size is a warning on a step the project uses less often than it writes the value, in a scrollbar's rule, or as a radius that makes a circle or a pill | all 103 installed configs of rounds 12 and 17 to 24 | size errors 121 of 314 → 115 of 241; round 24 20 of 97 → 20 of 63 |
 | 2026-12-07 | `unseen16/fixer`, `unseen16/recount-lead`, `fixes17` | [6b2871e] a file in a Next.js route whose layouts never load the system is set aside; made by the `offplumb-fixer` agent | round 19, and rounds 12, 17 and 18 (52 projects) | 20 of 33 → 20 of 31 in round 19, one warning judged right lost; the rest unchanged |
 | 2026-12-07 | `unseen16/fix18`, `fixes18` | [6991d5b] TypeScript's `declare module '*.css'` no longer keeps unimported stylesheets from being set aside; made by hand, following `offplumb-fixer.md` | round 19, and rounds 12, 17 and 18 (44 projects) | 20 of 31 → 20 of 30 in round 19 (20 of 33 → 20 of 30 against the round); 69 of 107 → 68 of 106 in round 12, feishin-1 (drift, in a stylesheet nothing loads) lost; rounds 17 and 18 unchanged |
 
@@ -155,3 +156,4 @@ On Linux, Windows and macOS, with the history in [GitHub Actions](https://github
 [a95fc89]: https://github.com/lelandcrangel/offplumb/commit/a95fc89
 [c567dd4]: https://github.com/lelandcrangel/offplumb/commit/c567dd4
 [e28c43c]: https://github.com/lelandcrangel/offplumb/commit/e28c43c
+[61a162d]: https://github.com/lelandcrangel/offplumb/commit/61a162d

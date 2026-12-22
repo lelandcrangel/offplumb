@@ -855,6 +855,24 @@ What didn't: the property (radius 38 of 95, font size 26 of 87, spacing 57 of 12
 
 Nothing was changed. Making the step-use group and the two shapes warnings would take 72 of these errors, 6 of them right, and leave 115 right of 242 (48%). It wouldn't fix the later rounds: unseen19 to 21 would go from 40 of 199 to 39 of 135, and unseen21 from 7 of 78 to 6 of 42. The counts of each step's uses are a search of the sources, not the build's, which counts tokens by scale and not by step; and the cut was found on these same findings, so like a re-count it isn't evidence until a fresh round. Data in `offplumb-rounds/sizekinds`: `measure.cjs`, `tokens.mjs` and `uses.cjs` write the tags to `rows.json`, and `tally.cjs`, `tally2.cjs` and `cuts.cjs` count them.
 
+#### A size on a step the project hardly uses
+
+Three kinds of size error from that measurement are warnings now ([61a162d](https://github.com/lelandcrangel/offplumb/commit/61a162d)), each with a note saying why:
+
+- **A step the project hardly uses.** Where only a package declares the token a size equals, and the project's files use that step less often than they write its value in, the size is a warning and gives both counts. A use is a `var()` that reads the token, the step given to a component (`gap="md"`, `radius="sm"`, `fz="sm"`, or `size="sm"` on a component that is text), or the step read off the theme object (`theme.spacing.md`). It covers spacing, radius and font size. A token the project declares itself stays an error, used or not.
+- **A scrollbar.** Any size in a `::-webkit-scrollbar` rule, whose parts are the browser's.
+- **A circle or a pill.** A radius of half the width or height beside it, or more, in the same rule or the same `style={{ … }}`.
+
+The build counts what's written by token, so 16px and 1rem count together as `md`'s value. The measurement counted each spelling apart.
+
+Counted again on all 103 installed configs of rounds 12 and 17 to 24 ([RUNS.md](RUNS.md#re-counts)), it took 500 errors of 2,050 and changed nothing else: 473 for the step, 19 circles and pills, and 8 in scrollbars. Latelier lost 132, AusSpeedruns 110, Puraxyz 72, Flow 32, Flock 30 and Quanta 19, and unseen21's 33 projects went from 317 errors to 130. The old side was the report each project already had, from the last re-count or from unseen21, since the rules hadn't changed between.
+
+Of the 314 judged size errors it took 73, in 33 projects, and 6 were right. Size errors go from 121 right of 314 (39%) to 115 of 241 (48%), those of unseen19 to 21 from 40 of 199 to 40 of 136, and unseen21's errors from 20 of 97 to 20 of 63.
+
+All six right ones are from before unseen17, and four are AusSpeedruns's, where the rule is wrong. That project uses Mantine's `md` spacing 67 times and writes its value 106 times, and readers judged 9 of its 10 size errors drift; four of those are warnings now. The other two are a keycap's 4px radius in DashCam, which never uses `--mantine-radius-sm`, and a 4px radius in Truevote. Counting by token took five judged errors the measurement hadn't, one of them AusSpeedruns's.
+
+The key stays at 92% of 37: one finding in it is a warning now, the 1rem radius on Bootstrap's range track, which is 0.5rem tall. The kit stays at 54 of 68. Like every re-count, this isn't evidence until a fresh round agrees. Data in `offplumb-rounds/sizefix`: `run.sh`, `join.cjs` and `judged.json`.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.
