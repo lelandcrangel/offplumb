@@ -22,6 +22,8 @@ export interface StyleDeclaration {
   sets: string[];
   /** Everything in the same rule, this included. */
   siblings: { property: string; value: string }[];
+  /** For one in a JSX `style={{ … }}`, the object's other entries, this included. */
+  inline?: { property: string; value: string }[];
   /** A comment tells a linter to let this be. */
   disabled: boolean;
 }
@@ -46,8 +48,9 @@ export interface Styles {
   unreadable: { file: string; line: number; reason: string }[];
   /** For each file, the custom properties it reads, and how many size props it gives components by a token's step
    * (`p="md"`), which is how a component library's tokens are used from code, and how many it gives them by number
-   * (`gap={8}`, `fontSize: 12`), which isn't. */
-  mentions?: Map<string, { reads: Set<string>; steps: number; numbers: number }>;
+   * (`gap={8}`, `fontSize: 12`), which isn't. `uses` counts each use: a token's name for every `var()` that reads it,
+   * and a scale and step (`space md`) for every prop or theme read that names the step. */
+  mentions?: Map<string, { reads: Set<string>; steps: number; numbers: number; uses: Map<string, number> }>;
 }
 
 /** The props by which a component library's components are sized from code. */
@@ -57,6 +60,19 @@ const STEP_PROP = new RegExp(`\\b(?:${SIZE_PROPS})\\s*=\\s*\\{?\\s*["'\`](?:xs|s
 /** The same props given a number instead (`gap={8}`, `p={rem(12)}`), and sizes written as numbers in a style object
  * (`fontSize: 12`, `padding: '12px 16px'`). */
 const NUMBER_PROP = new RegExp(`\\b(?:${SIZE_PROPS})\\s*=\\s*\\{\\s*(?:-?\\d|r?em\\()`, 'g');
+/** Where code names one step of a scale: a spacing prop (`gap="md"`), `radius="md"`, a font size (`fz="sm"`, or
+ * `size="sm"` on a component that is text), and the theme object (`theme.spacing.md`). */
+const SPACE_PROPS = 'p|px|py|pt|pb|pl|pr|ps|pe|m|mx|my|mt|mb|ml|mr|ms|me|gap|rowGap|columnGap|spacing|gutter|verticalSpacing|horizontalSpacing';
+const A_STEP = `\\s*=\\s*\\{?\\s*["'\`]([a-z\\d]+)["'\`]`;
+const STEP_USES: [RegExp, string][] = [
+  [new RegExp(`\\b(?:${SPACE_PROPS})${A_STEP}`, 'g'), 'space'],
+  [new RegExp(`\\bradius${A_STEP}`, 'g'), 'radius'],
+  [new RegExp(`\\b(?:fz|fontSize)${A_STEP}`, 'g'), 'fontSize'],
+  [new RegExp(`<(?:Text|Title|Anchor|Code|Highlight|Blockquote|List|Mark)\\b[^>]*\\bsize${A_STEP}`, 'g'), 'fontSize'],
+  [/\btheme\.spacing\.([a-z\d]+)\b/g, 'space'],
+  [/\btheme\.radius\.([a-z\d]+)\b/g, 'radius'],
+  [/\btheme\.fontSizes\.([a-z\d]+)\b/g, 'fontSize'],
+];
 const STYLE_NUMBER = /\b(?:padding|margin|gap|fontSize|borderRadius|lineHeight|(?:padding|margin)(?:Top|Bottom|Left|Right|Inline|Block))\s*:\s*["'`]?-?\d/g;
 
 const SCRIPT = new Set(['.js', '.jsx', '.mjs', '.ts', '.tsx', '.mts']);
@@ -205,21 +221,24 @@ const kebab = (name: string) =>
 const UNITLESS = /^(?:opacity|z-index|font-weight|line-height|flex|flex-grow|flex-shrink|order|zoom)$/;
 
 /** The plain strings and numbers in a JSX `style={{ … }}`. */
-function jsxStyles(text: string): { property: string; value: string; offset: number }[] {
-  const found: { property: string; value: string; offset: number }[] = [];
+function jsxStyles(text: string): { property: string; value: string; offset: number; inline: { property: string; value: string }[] }[] {
+  const found: { property: string; value: string; offset: number; inline: { property: string; value: string }[] }[] = [];
   for (const match of text.matchAll(/\bstyle=\{\s*\{/g)) {
     const open = match.index + match[0].length - 1;
     const body = text.slice(open + 1, closing(text, open) - 1);
     const pair = /(?:^|[,{\n])\s*(?:(['"])([\w-]+)\1|(\w+))\s*:\s*(?:(['"])([^'"\n]*)\4|(-?[\d.]+))\s*(?=,|$|\n)/g;
+    const inline: { property: string; value: string }[] = [];
     for (const entry of body.matchAll(pair)) {
       const property = kebab(entry[2] ?? entry[3]!);
       const number = entry[6];
       const unit = number && number !== '0' && !UNITLESS.test(property) ? 'px' : '';
       const leading = entry[0].match(/^[,{\s]*/)![0].length;
+      inline.push({ property, value: entry[5] ?? `${number}${unit}` });
       found.push({
         property,
         value: entry[5] ?? `${number}${unit}`,
         offset: open + 1 + entry.index + leading,
+        inline,
       });
     }
   }
@@ -232,7 +251,11 @@ function readText(file: string, text: string, styles: Styles) {
   const reads = new Set([...text.matchAll(/var\(\s*(--[\w-]+)/g)].map((match) => match[1]!));
   const isCode = SCRIPT.has(extname(file)) || MARKUP.has(extname(file));
   const count = (pattern: RegExp) => (isCode ? (text.match(pattern) ?? []).length : 0);
-  (styles.mentions ??= new Map()).set(file, { reads, steps: count(STEP_PROP), numbers: count(NUMBER_PROP) + count(STYLE_NUMBER) });
+  const uses = new Map<string, number>();
+  const use = (key: string) => void uses.set(key, (uses.get(key) ?? 0) + 1);
+  for (const match of text.matchAll(/var\(\s*(--[\w-]+)/g)) use(match[1]!);
+  if (isCode) for (const [pattern, scale] of STEP_USES) for (const match of text.matchAll(pattern)) use(`${scale} ${match[1]}`);
+  (styles.mentions ??= new Map()).set(file, { reads, steps: count(STEP_PROP), numbers: count(NUMBER_PROP) + count(STYLE_NUMBER), uses });
 
   const known = new Map<unknown, string[]>();
   const setIn = (rule: Container | Document | undefined): string[] => {
@@ -336,10 +359,10 @@ function readText(file: string, text: string, styles: Styles) {
     }
     declareInStrings(code);
     for (const { css, offset } of cssTemplates(code)) readCss(css, offset);
-    for (const { property, value, offset } of jsxStyles(code)) {
+    for (const { property, value, offset, inline } of jsxStyles(code)) {
       if (property.startsWith('--')) styles.declared.add(property);
       const line = lineAt(offset);
-      styles.declarations.push({ property, value, file, line, endLine: line, context: [], selectors: [], within: [], onlyCustom: false, sets: [], siblings: [], disabled: false });
+      styles.declarations.push({ property, value, file, line, endLine: line, context: [], selectors: [], within: [], onlyCustom: false, sets: [], siblings: [], inline, disabled: false });
     }
   } else {
     const markup = text.replace(/<!--[\s\S]*?-->/g, blank);

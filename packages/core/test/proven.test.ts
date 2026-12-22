@@ -442,9 +442,72 @@ describe('a value that is a token’s', () => {
     mkdirSync(join(root, 'node_modules/ui'), { recursive: true });
     mkdirSync(join(root, 'src'));
     writeFileSync(join(root, 'node_modules/ui/vars.css'), ":root { --line-height-sm: 1.4; --line-height-md: 1.55; --space-2: 8px; --space-4: 16px } [data-theme='dark'] { --space-4: 16px }");
-    writeFileSync(join(root, 'src/a.css'), '.a { line-height: 1.4; margin: 16px }');
+    writeFileSync(join(root, 'src/a.css'), '.a { line-height: 1.4; margin: 16px } .b { gap: var(--space-4) }');
     const themes = [{ name: 'light', selector: ':root' }, { name: 'dark', selector: "[data-theme='dark']" }];
     const { findings } = check({ css: [join(root, 'node_modules/ui/vars.css')], styles: [join(root, 'src')], root, themes }, { strict: true });
     expect(findings.map(({ severity, value }) => `${severity} ${value}`)).toEqual(['warning 1.4', 'error 16px']);
+  });
+});
+
+// Across nine rounds of apps, a size that equaled only a package's token, in a project that used that step less often
+// than it wrote the value, was right 5 times in 62, and never in the last three rounds: Latelier, Wikisim and Cursor
+// Canvas write their sizes by hand, and one of them lands on Mantine's `md` by chance.
+describe('a size that is a step the project hardly uses', () => {
+  const PACKAGE = ":root { --ui-spacing-md: 16px; --ui-spacing-lg: 20px; --ui-radius-sm: 4px; --ui-font-size-sm: 14px; --ui-font-size-lg: 18px } [data-theme='dark'] { --ui-spacing-md: 16px }";
+  const inApp = (files: Record<string, string>, own = '') => {
+    const root = mkdtempSync(join(tmpdir(), 'offplumb-'));
+    for (const [name, text] of Object.entries({ 'node_modules/ui/vars.css': PACKAGE, 'src/theme.css': own, ...files })) {
+      mkdirSync(dirname(join(root, name)), { recursive: true });
+      writeFileSync(join(root, name), text);
+    }
+    const themes = [{ name: 'light', selector: ':root' }, { name: 'dark', selector: "[data-theme='dark']" }];
+    const css = [join(root, 'node_modules/ui/vars.css'), ...(own ? [join(root, 'src/theme.css')] : [])];
+    const { findings } = check({ css, styles: [join(root, 'src')], root, themes }, { strict: true });
+    return findings.filter(({ rule }) => rule === 'off-scale').map(({ severity, value }) => `${severity} ${value}`);
+  };
+
+  it('is a warning where nothing uses the step', () => {
+    expect(inApp({ 'src/a.css': '.a { margin: 16px }' })).toEqual(['warning 16px']);
+  });
+
+  it('or where the project writes the value more often than it uses the step', () => {
+    expect(inApp({ 'src/a.css': '.a { margin: 16px } .b { padding: 16px } .c { gap: var(--ui-spacing-md) }' })).toEqual(['warning 16px', 'warning 16px']);
+  });
+
+  it('and an error where it uses the step at least as often', () => {
+    expect(inApp({ 'src/a.css': '.a { margin: 16px } .b { gap: var(--ui-spacing-md) }' })).toEqual(['error 16px']);
+  });
+
+  it('counts a step given to a component or read off the theme', () => {
+    const app = `export const A = ({ theme }) => <Stack gap="md" p="md"><Text size="sm" style={{ margin: 16, padding: 16, fontSize: 14 }}>a</Text></Stack>;`;
+    expect(inApp({ 'src/A.tsx': app })).toEqual(['error 16px', 'error 16px', 'error 14px']);
+    expect(inApp({ 'src/A.tsx': app.replace('gap="md" p="md"', 'gap={8}').replace(' size="sm"', '') })).toEqual(['warning 16px', 'warning 16px', 'warning 14px']);
+    expect(inApp({ 'src/A.tsx': `const a = { margin: theme.spacing.md };\nexport const A = () => <div style={{ margin: 16 }} />;` })).toEqual(['error 16px']);
+  });
+
+  it('but a token the project declares itself is its own, used or not', () => {
+    expect(inApp({ 'src/a.css': '.a { margin: 20px }' }, ':root { --ui-spacing-lg: 20px }')).toEqual(['error 20px']);
+  });
+});
+
+// Scrollbar thumbs were wrong 5 times in 5 on apps it hadn't seen, and radii that make a circle or a pill 8 times in 8.
+describe('a size on a shape no scale is for', () => {
+  const tokens = TOKENS.replace(':root {', ':root { --radius-sm: 4px; --radius-md: 8px; ');
+  const styled = (css: string) => found({ 'tokens.css': tokens, 'src/a.css': `.use { border-radius: var(--radius-sm); border-radius: var(--radius-md) } ${css}` });
+
+  it('is an error on a card', () => {
+    expect(styled('.card { width: 200px; height: 80px; border-radius: 8px }')).toEqual(['error off-scale 8px']);
+  });
+
+  it('is a warning on a scrollbar, which is the browser’s', () => {
+    expect(styled('.list::-webkit-scrollbar-thumb { border-radius: 4px }')).toEqual(['warning off-scale 4px']);
+    expect(styled('.list { &::-webkit-scrollbar-thumb { border-radius: 4px } }')).toEqual(['warning off-scale 4px']);
+  });
+
+  it('and where the radius is half the thing or more, which makes a circle or a pill', () => {
+    expect(styled('.dot { width: 8px; height: 8px; border-radius: 4px }')).toEqual(['warning off-scale 4px']);
+    expect(styled('.pill { height: 1rem; border-radius: 8px }')).toEqual(['warning off-scale 8px']);
+    expect(found({ 'tokens.css': tokens, 'src/A.tsx': 'export const A = () => <span style={{ width: 7, height: 7, borderRadius: 4 }} />;' })).toEqual(['warning off-scale 4px']);
+    expect(found({ 'tokens.css': tokens, 'src/A.tsx': 'export const A = () => <div style={{ width: 240, borderRadius: 4 }} />;' })).toEqual(['error off-scale 4px']);
   });
 });

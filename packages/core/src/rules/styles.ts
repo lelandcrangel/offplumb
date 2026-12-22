@@ -410,6 +410,25 @@ export function checkStyles(
     return declared.length > 0 && declared.every(({ file }) => /[\\/]node_modules[\\/]/.test(file));
   };
   const isStylesheet = (file: string) => /\.(?:css|scss|sass|less|pcss|styl)$/i.test(file);
+  /**
+   * How often the project's files use each token, and how often they write its value in. A use is a `var()` that reads
+   * it, or the step it's named for given to a component or read off the theme object (`gap="md"`, `theme.spacing.md`).
+   * Where only a package declares the token and the project uses it less often than it writes the value, the project
+   * hasn't taken that step up, and a size that lands on it mostly does so by chance: across nine rounds on projects it
+   * hadn't seen, size errors like these were right 5 times in 62, and never in the last three rounds
+   * (accuracy/README.md, sizes by how often the project uses the step).
+   */
+  const used = new Map<string, number>();
+  for (const { uses } of (project ?? styles).mentions?.values() ?? []) {
+    for (const [key, times] of uses ?? []) used.set(key, (used.get(key) ?? 0) + times);
+  }
+  const usesOf = (name: string, scale: ScaleName) => {
+    const [, step] = name.match(/-([a-z\d]+)$/i) ?? [];
+    return (used.get(name) ?? 0) + (step ? (used.get(`${scale} ${step}`) ?? 0) : 0);
+  };
+  const writtenAs = new Map<string, number>();
+  const STEPPED = new Set<ScaleName>(['space', 'radius', 'fontSize']);
+  const times = (count: number) => (count === 1 ? 'once' : `${count} times`);
   for (const { property, value, disabled, file, context } of (project ?? styles).declarations) {
     const on = scalesOf(property).filter((scale) => scales.isScale(scale));
     if (on.length === 0 || disabled || context.some((rule) => /^font-face/.test(rule))) continue;
@@ -429,7 +448,9 @@ export function checkStyles(
       const size = measure(node.value, rem);
       const scale = on.find((candidate) => size?.kind === KIND[candidate] && size && !isTrivial(candidate, size.amount));
       if (scale) addIn(file, scale, 'written');
-      if (scale && scales.matching(scale, node.value).length) add(scale, 'written');
+      const matched = scale ? scales.matching(scale, node.value) : [];
+      for (const { name } of matched) writtenAs.set(name, (writtenAs.get(name) ?? 0) + 1);
+      if (scale && matched.length) add(scale, 'written');
       else if (scale) addIn(file, scale, 'own');
       return undefined;
     });
@@ -896,9 +917,23 @@ export function checkStyles(
         // value matches a token by chance. On every round, errors like these were right 6 times in 24, against more
         // than half the rest (accuracy/README.md).
         const isUnused = habit.tokens === 0 && habit.written >= PLENTY;
+        const usedTimes = same.reduce((sum, name) => sum + usesOf(name, first), 0);
+        const writtenTimes = Math.max(1, ...same.map((name) => writtenAs.get(name) ?? 0));
+        const isRare = STEPPED.has(first) && same.every(fromPackage) && usedTimes < writtenTimes;
+        // A scrollbar's parts are the browser's, and no scale is for them: wrong 5 times in 5 (accuracy/README.md).
+        const isScrollbar = [...declaration.selectors, ...declaration.within].some((rule) => /::-webkit-scrollbar/.test(rule));
+        // A radius of half the thing's width or height rounds its whole end. It makes a circle or a pill, and isn't
+        // a step of the radius scale: wrong 8 times in 8 (accuracy/README.md).
+        const round = first === 'radius' && size
+          ? [...declaration.siblings, ...(declaration.inline ?? [])].find(({ property: of, value: across }) => {
+              const length = /^(?:min-)?(?:width|height|block-size|inline-size)$/.test(of) ? measure(across, rem) : undefined;
+              return length?.kind === 'length' && length.amount > 0 && size.amount * 2 >= length.amount;
+            })
+          : undefined;
+        const isPlain = !isPaired && !isOwnScale && !isOffSystemFile && !isByNumber && !isUnused;
         report(
           OFF_SCALE,
-          isInside || isPaired || isWeight || isLineHeight || isOtherJob || isOwnScale || isOffSystemFile || isByNumber || isUnused || property.startsWith('--') ? 'warning' : 'error',
+          isInside || isPaired || isWeight || isLineHeight || isOtherJob || isOwnScale || isOffSystemFile || isByNumber || isUnused || isRare || isScrollbar || round || property.startsWith('--') ? 'warning' : 'error',
           written,
           `${property} has ${written} written in, which is the value of ${either(same)}. ` +
             `It won't move when the token does. Use ${either(same)}${pick}.` +
@@ -908,6 +943,13 @@ export function checkStyles(
             (isOffSystemFile && !isPaired ? ` Nothing in this file uses the system's tokens, and it has ${SCALE_LABEL[first]} values no token has, so it may size things its own way and match by chance.` : '') +
             (isByNumber && !isPaired
               ? ` This project gives its components sizes by number (${sizing.numbers} times) at least as often as by a step of the scale (${sizing.steps}), so it may not have settled on the scale, and this may match by chance.`
+              : '') +
+            (isScrollbar && isPlain ? ` A scrollbar's parts are the browser's, and no scale is meant for them, so this may match by chance.` : '') +
+            (round && !isScrollbar && isPlain ? ` It's half of the ${round.property} beside it (${round.value}) or more, so it rounds the whole end and isn't a step of the scale.` : '') +
+            (isRare && !isScrollbar && !round && isPlain
+              ? usedTimes === 0
+                ? ` Nothing in the project uses ${either(same)}, and it writes this value ${times(writtenTimes)}, so it may not have taken this step up, and this may match by chance.`
+                : ` The project uses ${either(same)} ${times(usedTimes)} and writes this value ${times(writtenTimes)}, so it may not have taken this step up, and this may match by chance.`
               : '') +
             (isHabit
               ? ''

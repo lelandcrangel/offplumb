@@ -1,12 +1,12 @@
 {
  "totals": {
-  "error": 626,
-  "warning": 1345
+  "error": 619,
+  "warning": 1352
  },
  "reported": {
   "bootstrap": {
    "off-scale | bootstrap-built/dist/css/bootstrap.css | 399 | border-radius | 0.25rem": "error",
-   "off-scale | bootstrap-built/dist/css/bootstrap.css | 2554 | border-radius | 1rem": "error",
+   "off-scale | bootstrap-built/dist/css/bootstrap.css | 2554 | border-radius | 1rem": "warning",
    "off-scale | bootstrap-built/dist/css/bootstrap.css | 5352 | border-radius | 0.375rem": "warning",
    "raw-color | bootstrap-built/dist/css/bootstrap.css | 1950 | --bs-table-hover-bg | #bfd1ec": "none",
    "raw-color | bootstrap-built/dist/css/bootstrap.css | 1987 | --bs-table-border-color | #a6c3ca": "none",

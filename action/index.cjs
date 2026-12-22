@@ -7318,6 +7318,17 @@ var import_node_path3 = require("node:path");
 var SIZE_PROPS = "p|px|py|pt|pb|pl|pr|ps|pe|m|mx|my|mt|mb|ml|mr|ms|me|gap|rowGap|columnGap|fz|size|radius|spacing|lh|h|w|miw|maw|mih|mah|gutter|verticalSpacing|horizontalSpacing";
 var STEP_PROP = new RegExp(`\\b(?:${SIZE_PROPS})\\s*=\\s*\\{?\\s*["'\`](?:xs|sm|md|lg|xl)["'\`]`, "g");
 var NUMBER_PROP = new RegExp(`\\b(?:${SIZE_PROPS})\\s*=\\s*\\{\\s*(?:-?\\d|r?em\\()`, "g");
+var SPACE_PROPS = "p|px|py|pt|pb|pl|pr|ps|pe|m|mx|my|mt|mb|ml|mr|ms|me|gap|rowGap|columnGap|spacing|gutter|verticalSpacing|horizontalSpacing";
+var A_STEP = `\\s*=\\s*\\{?\\s*["'\`]([a-z\\d]+)["'\`]`;
+var STEP_USES = [
+  [new RegExp(`\\b(?:${SPACE_PROPS})${A_STEP}`, "g"), "space"],
+  [new RegExp(`\\bradius${A_STEP}`, "g"), "radius"],
+  [new RegExp(`\\b(?:fz|fontSize)${A_STEP}`, "g"), "fontSize"],
+  [new RegExp(`<(?:Text|Title|Anchor|Code|Highlight|Blockquote|List|Mark)\\b[^>]*\\bsize${A_STEP}`, "g"), "fontSize"],
+  [/\btheme\.spacing\.([a-z\d]+)\b/g, "space"],
+  [/\btheme\.radius\.([a-z\d]+)\b/g, "radius"],
+  [/\btheme\.fontSizes\.([a-z\d]+)\b/g, "fontSize"]
+];
 var STYLE_NUMBER = /\b(?:padding|margin|gap|fontSize|borderRadius|lineHeight|(?:padding|margin)(?:Top|Bottom|Left|Right|Inline|Block))\s*:\s*["'`]?-?\d/g;
 var SCRIPT = /* @__PURE__ */ new Set([".js", ".jsx", ".mjs", ".ts", ".tsx", ".mts"]);
 var MARKUP = /* @__PURE__ */ new Set([".html", ".vue", ".svelte", ".astro"]);
@@ -7454,15 +7465,18 @@ function jsxStyles(text2) {
     const open = match.index + match[0].length - 1;
     const body = text2.slice(open + 1, closing(text2, open) - 1);
     const pair = /(?:^|[,{\n])\s*(?:(['"])([\w-]+)\1|(\w+))\s*:\s*(?:(['"])([^'"\n]*)\4|(-?[\d.]+))\s*(?=,|$|\n)/g;
+    const inline = [];
     for (const entry of body.matchAll(pair)) {
       const property = kebab(entry[2] ?? entry[3]);
       const number = entry[6];
       const unit2 = number && number !== "0" && !UNITLESS.test(property) ? "px" : "";
       const leading = entry[0].match(/^[,{\s]*/)[0].length;
+      inline.push({ property, value: entry[5] ?? `${number}${unit2}` });
       found.push({
         property,
         value: entry[5] ?? `${number}${unit2}`,
-        offset: open + 1 + entry.index + leading
+        offset: open + 1 + entry.index + leading,
+        inline
       });
     }
   }
@@ -7473,7 +7487,15 @@ function readText(file, text2, styles) {
   const reads = new Set([...text2.matchAll(/var\(\s*(--[\w-]+)/g)].map((match) => match[1]));
   const isCode = SCRIPT.has((0, import_node_path3.extname)(file)) || MARKUP.has((0, import_node_path3.extname)(file));
   const count2 = (pattern) => isCode ? (text2.match(pattern) ?? []).length : 0;
-  (styles.mentions ??= /* @__PURE__ */ new Map()).set(file, { reads, steps: count2(STEP_PROP), numbers: count2(NUMBER_PROP) + count2(STYLE_NUMBER) });
+  const uses = /* @__PURE__ */ new Map();
+  const use = (key2) => void uses.set(key2, (uses.get(key2) ?? 0) + 1);
+  for (const match of text2.matchAll(/var\(\s*(--[\w-]+)/g))
+    use(match[1]);
+  if (isCode)
+    for (const [pattern, scale] of STEP_USES)
+      for (const match of text2.matchAll(pattern))
+        use(`${scale} ${match[1]}`);
+  (styles.mentions ??= /* @__PURE__ */ new Map()).set(file, { reads, steps: count2(STEP_PROP), numbers: count2(NUMBER_PROP) + count2(STYLE_NUMBER), uses });
   const known = /* @__PURE__ */ new Map();
   const setIn = (rule2) => {
     if (!known.has(rule2)) {
@@ -7576,11 +7598,11 @@ function readText(file, text2, styles) {
     declareInStrings(code);
     for (const { css, offset } of cssTemplates(code))
       readCss(css, offset);
-    for (const { property, value, offset } of jsxStyles(code)) {
+    for (const { property, value, offset, inline } of jsxStyles(code)) {
       if (property.startsWith("--"))
         styles.declared.add(property);
       const line = lineAt(offset);
-      styles.declarations.push({ property, value, file, line, endLine: line, context: [], selectors: [], within: [], onlyCustom: false, sets: [], siblings: [], disabled: false });
+      styles.declarations.push({ property, value, file, line, endLine: line, context: [], selectors: [], within: [], onlyCustom: false, sets: [], siblings: [], inline, disabled: false });
     }
   } else {
     const markup = text2.replace(/<!--[\s\S]*?-->/g, blank);
@@ -10661,7 +10683,7 @@ function checkStyles(styles, layers, config, project) {
   };
   const habits = new Map(SCALES.map((scale) => [scale, { tokens: 0, written: 0 }]));
   const add = (scale, how) => void habits.get(scale)[how]++;
-  const isUsual = ({ tokens, written }, times = 1) => tokens + written < ENOUGH || tokens >= written * (tokens + written < PLENTY ? 1 : times);
+  const isUsual = ({ tokens, written }, times2 = 1) => tokens + written < ENOUGH || tokens >= written * (tokens + written < PLENTY ? 1 : times2);
   const habitsIn = /* @__PURE__ */ new Map();
   const addIn = (file, scale, how) => {
     const key2 = `${file} ${scale}`;
@@ -10693,6 +10715,18 @@ function checkStyles(styles, layers, config, project) {
     return declared.length > 0 && declared.every(({ file }) => /[\\/]node_modules[\\/]/.test(file));
   };
   const isStylesheet2 = (file) => /\.(?:css|scss|sass|less|pcss|styl)$/i.test(file);
+  const used = /* @__PURE__ */ new Map();
+  for (const { uses } of (project ?? styles).mentions?.values() ?? []) {
+    for (const [key2, times2] of uses ?? [])
+      used.set(key2, (used.get(key2) ?? 0) + times2);
+  }
+  const usesOf = (name, scale) => {
+    const [, step] = name.match(/-([a-z\d]+)$/i) ?? [];
+    return (used.get(name) ?? 0) + (step ? used.get(`${scale} ${step}`) ?? 0 : 0);
+  };
+  const writtenAs = /* @__PURE__ */ new Map();
+  const STEPPED = /* @__PURE__ */ new Set(["space", "radius", "fontSize"]);
+  const times = (count2) => count2 === 1 ? "once" : `${count2} times`;
   for (const { property, value, disabled, file, context } of (project ?? styles).declarations) {
     const on = scalesOf(property).filter((scale) => scales.isScale(scale));
     if (on.length === 0 || disabled || context.some((rule2) => /^font-face/.test(rule2)))
@@ -10701,10 +10735,10 @@ function checkStyles(styles, layers, config, project) {
       if (node.type === "function" && node.value === "var") {
         const name = node.nodes.find((part) => part.type === "word")?.value ?? "";
         const scale2 = on.find((candidate) => aliasesFrom(name).some((step) => scales.of(step).includes(candidate)));
-        const used = scale2 ?? (names.has(name) ? on[0] : void 0);
-        if (used) {
-          add(used, "tokens");
-          addIn(file, used, "tokens");
+        const used2 = scale2 ?? (names.has(name) ? on[0] : void 0);
+        if (used2) {
+          add(used2, "tokens");
+          addIn(file, used2, "tokens");
         }
         return false;
       }
@@ -10714,7 +10748,10 @@ function checkStyles(styles, layers, config, project) {
       const scale = on.find((candidate) => size?.kind === KIND[candidate] && size && !isTrivial(candidate, size.amount));
       if (scale)
         addIn(file, scale, "written");
-      if (scale && scales.matching(scale, node.value).length)
+      const matched = scale ? scales.matching(scale, node.value) : [];
+      for (const { name } of matched)
+        writtenAs.set(name, (writtenAs.get(name) ?? 0) + 1);
+      if (scale && matched.length)
         add(scale, "written");
       else if (scale)
         addIn(file, scale, "own");
@@ -11055,7 +11092,16 @@ function checkStyles(styles, layers, config, project) {
         const isOffSystemFile = !isOwnScale && isOffSystem(file, first);
         const isByNumber = !isOwnScale && !isOffSystemFile && sizesByNumber && isStylesheet2(file);
         const isUnused = habit.tokens === 0 && habit.written >= PLENTY;
-        report(OFF_SCALE, isInside || isPaired || isWeight || isLineHeight || isOtherJob || isOwnScale || isOffSystemFile || isByNumber || isUnused || property.startsWith("--") ? "warning" : "error", written, `${property} has ${written} written in, which is the value of ${either(same)}. It won't move when the token does. Use ${either(same)}${pick}.` + (isPaired ? ` It's beside ${ownSize}, which no token has, so the two may have been chosen together.` : "") + (isLineHeight && !isPaired && !isOwnScale && !isOffSystemFile && !isByNumber ? " A line height goes with the text it sets, so this may match a token meant for another size by chance." : "") + (isOwnScale && !isPaired ? ` Most ${SCALE_LABEL[first]} values in this file are sizes no token has, so it may be on a scale of its own and match by chance.` : "") + (isOffSystemFile && !isPaired ? ` Nothing in this file uses the system's tokens, and it has ${SCALE_LABEL[first]} values no token has, so it may size things its own way and match by chance.` : "") + (isByNumber && !isPaired ? ` This project gives its components sizes by number (${sizing.numbers} times) at least as often as by a step of the scale (${sizing.steps}), so it may not have settled on the scale, and this may match by chance.` : "") + (isHabit ? "" : isUnused ? ` All ${habit.written} ${SCALE_LABEL[first]} values here are written in, and none is a token, so the project may not use this scale at all: it's one decision to make rather than a slip.` : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written in like this, so it's one decision to make rather than a slip.`), { suggestions: same, ...!isHabit && { cause: `${OFF_SCALE} ${first}` } });
+        const usedTimes = same.reduce((sum, name) => sum + usesOf(name, first), 0);
+        const writtenTimes = Math.max(1, ...same.map((name) => writtenAs.get(name) ?? 0));
+        const isRare = STEPPED.has(first) && same.every(fromPackage) && usedTimes < writtenTimes;
+        const isScrollbar = [...declaration.selectors, ...declaration.within].some((rule2) => /::-webkit-scrollbar/.test(rule2));
+        const round = first === "radius" && size ? [...declaration.siblings, ...declaration.inline ?? []].find(({ property: of, value: across }) => {
+          const length = /^(?:min-)?(?:width|height|block-size|inline-size)$/.test(of) ? measure(across, rem) : void 0;
+          return length?.kind === "length" && length.amount > 0 && size.amount * 2 >= length.amount;
+        }) : void 0;
+        const isPlain = !isPaired && !isOwnScale && !isOffSystemFile && !isByNumber && !isUnused;
+        report(OFF_SCALE, isInside || isPaired || isWeight || isLineHeight || isOtherJob || isOwnScale || isOffSystemFile || isByNumber || isUnused || isRare || isScrollbar || round || property.startsWith("--") ? "warning" : "error", written, `${property} has ${written} written in, which is the value of ${either(same)}. It won't move when the token does. Use ${either(same)}${pick}.` + (isPaired ? ` It's beside ${ownSize}, which no token has, so the two may have been chosen together.` : "") + (isLineHeight && !isPaired && !isOwnScale && !isOffSystemFile && !isByNumber ? " A line height goes with the text it sets, so this may match a token meant for another size by chance." : "") + (isOwnScale && !isPaired ? ` Most ${SCALE_LABEL[first]} values in this file are sizes no token has, so it may be on a scale of its own and match by chance.` : "") + (isOffSystemFile && !isPaired ? ` Nothing in this file uses the system's tokens, and it has ${SCALE_LABEL[first]} values no token has, so it may size things its own way and match by chance.` : "") + (isByNumber && !isPaired ? ` This project gives its components sizes by number (${sizing.numbers} times) at least as often as by a step of the scale (${sizing.steps}), so it may not have settled on the scale, and this may match by chance.` : "") + (isScrollbar && isPlain ? ` A scrollbar's parts are the browser's, and no scale is meant for them, so this may match by chance.` : "") + (round && !isScrollbar && isPlain ? ` It's half of the ${round.property} beside it (${round.value}) or more, so it rounds the whole end and isn't a step of the scale.` : "") + (isRare && !isScrollbar && !round && isPlain ? usedTimes === 0 ? ` Nothing in the project uses ${either(same)}, and it writes this value ${times(writtenTimes)}, so it may not have taken this step up, and this may match by chance.` : ` The project uses ${either(same)} ${times(usedTimes)} and writes this value ${times(writtenTimes)}, so it may not have taken this step up, and this may match by chance.` : "") + (isHabit ? "" : isUnused ? ` All ${habit.written} ${SCALE_LABEL[first]} values here are written in, and none is a token, so the project may not use this scale at all: it's one decision to make rather than a slip.` : ` ${habit.written} of ${habit.written + habit.tokens} ${SCALE_LABEL[first]} values here are written in like this, so it's one decision to make rather than a slip.`), { suggestions: same, ...!isHabit && { cause: `${OFF_SCALE} ${first}` } });
         return;
       }
       const near = first === "zIndex" ? void 0 : scales.almost(first, amount);
