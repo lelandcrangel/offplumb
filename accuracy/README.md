@@ -873,6 +873,51 @@ All six right ones are from before unseen17, and four are AusSpeedruns's, where 
 
 The key stays at 92% of 37: one finding in it is a warning now, the 1rem radius on Bootstrap's range track, which is 0.5rem tall. The kit stays at 54 of 68. Like every re-count, this isn't evidence until a fresh round agrees. Data in `offplumb-rounds/sizefix`: `run.sh`, `join.cjs` and `judged.json`.
 
+#### A fresh round for the step-use rule: unseen22
+
+The change was tested on Mantine apps no round had used, from the candidates unseen19 cloned and left. This time 24 were drawn by seed alone, with nothing measured first. In those the change took 19 errors of 135, in 7 projects, so before anything was judged more were added: every unused candidate where a count from the sources alone said the step rule could take eight sizes or more. That was ten, and one had no Mantine code, so nine. The two groups are counted apart below. Of the 33, 31 had findings. The rules were at [61a162d](https://github.com/lelandcrangel/offplumb/commit/61a162d), against [65c3e00](https://github.com/lelandcrangel/offplumb/commit/65c3e00) for the old side. Four in-session readers judged 268 findings blind, with 21 errors only the old build had drawn in among them. Their instructions, not the hook, kept them from the reports and configs.
+
+| | Right |
+| --- | --- |
+| Errors | 37 of 73 (51%) |
+| in the 24 drawn | 28 of 49 |
+| in the 9 added | 9 of 24 |
+| Sizes | 26 of 44 |
+| Colors | 10 of 20 |
+| Unknown tokens | 1 of 9 |
+| Warnings | 12 of 174 |
+| Errors only the old build had | 4 of 21 |
+
+The change held, at a higher cost than the re-count showed. Across the 33 it took 54 errors of 263, 19 in the drawn and 35 in the added, and changed nothing else. All 54 were for the step: none of these projects has a size in a scrollbar's rule or a radius that makes a circle, so those two parts weren't tested. Of the 21 drawn, readers judged 4 right, where the re-count had 6 of 73. With them the sample's errors would have been 41 right of 94 and its sizes 30 of 65. The size errors the rule kept were right 26 times of 44.
+
+Five more of the taken sizes were in the sample as warnings, so 26 were judged, and 7 were right:
+
+| | Right |
+| --- | --- |
+| Radius | 5 of 11 |
+| Spacing | 2 of 9 |
+| Font size | 0 of 6 |
+| The project never uses the step | 3 of 13 |
+| Uses it under half as often as it writes the value | 1 of 5 |
+| Half as often or more | 3 of 8 |
+
+What it lost is mostly radius. Hashcoin uses the `md` radius step 8 times and writes 8px 12 times, and both its readers called the 8px corners on a toast and a section box drift; Civ7 Mods Hub never uses the `sm` or `md` step and writes each value twice, on a mod's icon and an info box. The rule was right about font sizes (Koliko's three headings, Todobig's badge) and about most spacing, where the miss is a 0.75rem padding in React Query Builder's Mantine adapter, beside `gap="sm"`. All seven were read by hand: each is a plain value equal to a Mantine step, in the interface of an app built on Mantine. Whether that is drift when the project hardly uses the step is the judgment readers split on.
+
+Readers agree less on these than on anything else. A second reader, also blind, judged the 12 projects where errors were taken, 122 findings. The two agreed on right or wrong for 111, but for only 18 of the 26 taken. Each called 7 right, and only 3 were the same: Hashcoin's two 8px corners and React Query Builder's padding. On the scored errors they read twice the two agreed on 27 of 30. So about a quarter of what the rule takes is right by either reader, and which quarter isn't settled.
+
+Errors were right more often than in any of the last five rounds (21% to 47%), though which projects a round draws decides much of that: Simple Start alone holds 62 of the 209 errors left, all wrong. The 36 wrong errors, by the readers' tags:
+
+- **Set at run time** (11). Simple Start gives Mantine a color named `background`, but through a variable (`colors: selectedTheme.colors`), so the tokens Mantine makes from it, `--mantine-color-background-0` to `-9`, aren't found. All 62 of its errors are that one family, and the 8 sampled are every wrong unknown token in the round. React Query Builder redefines its gray tokens under a dark-scheme attribute in another stylesheet (3).
+- **Outside the system** (10) and **a one-off value** (4). Sizes that equal a token where the project writes that kind by hand: Mantine Dashboard's layout padding, which steps through values mostly off the scale (3), STL Sherpa's inline numbers (2), DB Warden's (2). Obsidian Chess Studio's error screen renders before `MantineProvider`, and two colors are in React Query Builder's Bootstrap demo.
+- **A different job** or **a coincidental match** (6). A 4px corner on a color swatch, 32px under a sticky header.
+- The rest: a dark text color on a pill that stays light, a border on a box that is white in both schemes, a site with one theme, a margin on an `<option>`, and a theme that sets `spacing-sm` to another value than the one matched.
+
+The first four readers differed again: 17 right of 23 errors, 3 of 22, 16 of 20 and 1 of 8. The reader with 3 of 22 had Simple Start and React Query Builder, 15 errors with none right, which is the projects more than the reader.
+
+The bugs: Civ7 Mods Hub reads `--mantine-color-text-1`, which nothing declares, so a hover color does nothing; ExChem's header sets a border's color and no style, so no border draws; and two light borders stay light in the dark scheme (Obsidian Chess Studio's games table, and a feed header in Fae's app). The drift was Mantine's grays and blues copied as hex (Fae's `#f8f9fa` and `#e9ecef`, Hashcoin's `#A5D8FF` and `#339AF0`, IT ISQS Community's `#f1f3f5`) and spacing written by hand where the project has the step: Obsidian Chess Studio (11 of 13 errors right), Koliko, whose own `--ds-space-*` tokens hold the same values (4 of 5), IT ISQS Community (4 of 4) and Saidia (2 of 2).
+
+Data in `offplumb-rounds/unseen22`: `pick.cjs` for the draw, `measure-cand.mjs` for the nine added, `tally.cjs` for the score, `taken.cjs` for the taken sizes and the second reading.
+
 ## What it misses
 
 The rules added after that were made from what readers had found by hand, and tested on lists they hadn't been made from. Both lists below were sealed until the rules were left alone.

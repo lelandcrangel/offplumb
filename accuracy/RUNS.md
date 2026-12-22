@@ -34,6 +34,7 @@ Projects no round had seen, with the rules left alone and a reader who couldn't 
 | 22 | 2026-12-17 | `unseen19` | [5d8102d] | [dc29032] | 24, 23 with findings | 69 of 164 | 4 of 46 drawn from the errors only it had | 21 of 169 |
 | 23 | 2026-12-17 | `unseen20` | [9f9717a] | [a95fc89] | 23, 22 checked | 29 of 95 | 1 of 18 drawn from the errors only it had | 18 of 149 |
 | 24 | 2026-12-21 | `unseen21` | [c567dd4] | [e28c43c] | 33 (24 drawn, 9 added), 30 with findings | 20 of 97 | 1 of 30 drawn from the findings only it had (1 error, wrong) | 9 of 174 |
+| 25 | 2026-12-22 | `unseen22` | [61a162d] | [65c3e00] | 33 (24 drawn, 9 added), 31 with findings | 37 of 73 | 4 of 21 drawn from the errors only it had | 12 of 174 |
 
 Rounds 1 to 3 were judged in groups of the same cause, and their data from before `offplumb-rounds` existed wasn't all kept.
 
@@ -156,4 +157,5 @@ On Linux, Windows and macOS, with the history in [GitHub Actions](https://github
 [a95fc89]: https://github.com/lelandcrangel/offplumb/commit/a95fc89
 [c567dd4]: https://github.com/lelandcrangel/offplumb/commit/c567dd4
 [e28c43c]: https://github.com/lelandcrangel/offplumb/commit/e28c43c
+[65c3e00]: https://github.com/lelandcrangel/offplumb/commit/65c3e00
 [61a162d]: https://github.com/lelandcrangel/offplumb/commit/61a162d
